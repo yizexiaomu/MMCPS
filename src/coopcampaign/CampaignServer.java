@@ -1,0 +1,456 @@
+package coopcampaign;
+
+import mindustry.server.ServerControl;
+
+import arc.*;
+import arc.assets.AssetManager;
+import arc.files.Fi;
+import arc.util.*;
+import mindustry.content.*;
+import mindustry.ctype.UnlockableContent;
+import mindustry.core.GameState.State;
+import mindustry.game.*;
+import mindustry.game.EventType.*;
+import mindustry.gen.*;
+import mindustry.io.SaveIO;
+import mindustry.net.*;
+import mindustry.type.*;
+import java.util.*;
+import static mindustry.Vars.*;
+
+/** Server-side campaign owner. World mutations run on the application thread. */
+public final class CampaignServer implements ApplicationListener{
+    static final String tag = "coop-tech-160";
+    private static final String lastPlanet = "coop-last-planet";
+    private final Fi dir = dataDirectory.child("campaign");
+    private final Saves slots;
+    private final Research research;
+    static final List<Planet> planets = Arrays.asList(Planets.serpulo, Planets.erekir);
+    static Planet planet(String name){
+        for(Planet p : planets) if(name.equalsIgnoreCase(p.name) || name.equals(p.localizedName)) return p;
+        return null;
+    }
+    private final CampaignClock clock;
+    private final CampaignAtlas atlas;
+    final CampaignMenus menus;
+    final Parallel multi;
+    Sector view(){return multi!=null && multi.view!=null?multi.view:state.getSector();}
+    void bindSlot(Sector s){if(s.save==null)s.save=slots.new SaveSlot(file(s));}
+    private final Set<Sector> broken = new HashSet<>();
+    private Sector active;
+    private boolean switching, emptyPause, pendingSave;
+    private long lastSave, lastTick, restartAt, retrySaveAt;
+    private int session;
+
+    CampaignServer(ServerControl server){
+        // Saves only supplies native SaveSlot identities. Use SaveIO directly since previews require GL.
+        if(Core.assets == null) Core.assets = new AssetManager();
+        slots = new Saves();
+        dir.mkdirs();
+        for(Planet planet : planets){
+            for(Sector s : planet.sectors){
+                Fi f = file(s);
+                if(!f.exists() && !SaveIO.backupFileFor(f).exists()){
+                    if(Compat.visited(s) && s.info.hasCore) broken.add(s);
+                    continue;
+                }
+                if(!SaveIO.isSaveValid(f.exists() ? f : SaveIO.backupFileFor(f)) || !Core.settings.has(planet.name + "-s-" + s.id + "-info")){
+                    broken.add(s);
+                    Log.err("Campaign save or sector metadata missing/corrupt. Protected: @", f);
+                    continue;
+                }
+                s.save = slots.new SaveSlot(f);
+            }
+            planet.updateBaseCoverage();
+        }
+        research = new Research(this);
+        menus = new CampaignMenus(this, research);
+        atlas = new CampaignAtlas(this,menus);
+        clock = new CampaignClock(this,server.handler);
+        multi=new Parallel(this,server.handler);
+        commands(server.handler);
+        menus.register(netServer.clientCommands);
+        Compat.gameOver(server, this::running, event -> {
+            state.gameOver = true;
+            checkpointSafe();
+            Call.updateGameOver(event.winner);
+            Call.sendMessage("[scarlet]区块失守。[] 10 秒后返回可用基地，若没有基地则重新着陆起始区块。");
+            restartAt = Time.millis() + 10000L;
+        });
+        Events.on(PlayerJoin.class, e -> {
+            if(running()) e.player.sendMessage("[accent]联机战役 · " + label(multi.home()) + "[]\n/planetmap 星球地图   /multi 并行区块   /tech 共享科技树   /campaign 战况   /speed 全服倍率");
+        });
+        Events.on(PlayerLeave.class, e -> {
+            menus.forget(e.player);
+            if(running()) pendingSave = true;
+        });
+        Events.on(UnlockEvent.class, e -> {
+            if(running()){
+                Compat.markResearched(e.content);
+                research.needAuto = true;
+            }
+        });
+        Events.on(SectorCaptureEvent.class, e -> {
+            if(e.sector != active) return;
+            int token = session;
+            // Attack mode is cleared by Logic after this event returns.
+            Core.app.post(() -> {
+                if(token != session || !running()) return;
+                // v7 SectorComplete reads the cached sector flags even on the active map.
+                syncCombatFlags(active);
+                research.auto();
+                checkpointSafe();
+                Call.sendMessage("[green]已占领 " + label(active) + "[]，用 /sectors 查看下一站。");
+            });
+        });
+        Events.on(StateChangeEvent.class, e -> {
+            if(e.to == State.menu && active != null && !switching){
+                if(running()) checkpointSafe();
+                multi.shutdown();
+                clock.reset();
+                detach();
+            }
+        });
+        Log.info("Coop Campaign | campaign [serpulo|erekir] [sector] | techperm all | speed 1 | campsave");
+    }
+
+    boolean hasSync(Player p){return clock.synced(p);}
+    boolean running(){ return active != null && state.isGame() && state.getSector() == active && !switching; }
+    static String label(Sector s){
+        return s.preset == null || !Compat.visible(s.preset)
+            || s.preset.localizedName.startsWith("sector-"+s.planet.name+"-")
+            ? "#" + s.id : s.preset.localizedName + " #" + s.id;
+    }
+    static String text(String[] a, int i){ return a.length > i ? a[i] : ""; }
+    Fi file(Sector s){ return dir.child(s.planet.name + "-" + s.id + ".msav"); }
+    private void detach(){
+        active = null;
+        session++;
+        restartAt = 0;
+        emptyPause = pendingSave = false;
+        menus.clear();
+    }
+
+    String select(String[] a){
+        String name = a.length == 0 ? Core.settings.getString(lastPlanet, "serpulo") : a[0];
+        Planet planet = planet(name);
+        if(planet == null) return "campaign [serpulo|erekir] [sector]";
+        Sector dest = a.length > 1 ? resolve(planet,a[1]) : planet.getLastSector();
+        if(a.length < 2 && !dest.hasBase() && !broken.contains(dest)) dest = home(planet);
+        return go(dest,"");
+    }
+    private void commands(CommandHandler h){
+        h.register("campaign", "[planet] [sector]", "Start or resume: serpulo, erekir.", a -> report(select(a)));
+        h.register("sector", "<sector> [cargo...]", "Travel by ID or name. Optional cargo: copper=500 lead=200.", a ->
+            report(running() ? go(resolve(active.planet,a[0]),text(a,1)) : "请先用 campaign 开服。"));
+        h.register("camproute", "[destination] [source]", "View or set a launch-pad route between bases.", a -> report(route(a)));
+        h.register("sectors", "List bases, available sectors and locked presets.", a -> {
+            if(!running()){ Log.info("Campaign inactive."); return; }
+            for(Sector s : active.planet.sectors)
+                if(s.preset != null || s.hasBase() || available(s)) Log.info("@  @  @",label(s),s.preset == null ? "-" : s.preset.name,reason(s));
+        });
+        h.register("campstatus", "Show current campaign status.", a -> report(status()));
+        h.register("campsave", "Save current campaign and global research.", a -> {
+            if(!running()){ Log.err("Campaign inactive."); return; }
+            if(checkpointSafe()) Log.info("Campaign saved: @",file(active));
+        });
+        h.register("techperm", "[policy] [player...]", "all | view | admin | grant/revoke/reset <name or #id>", a -> report(research.permissions(a)));
+        h.register("tech", "[node...]", "Inspect a node or list the available research.", a -> report(research.inspect(text(a,0))));
+        h.register("research", "<node...>", "Invest campaign resources in a node.", a -> report(research.spend(null,research.find(a[0]))));
+        h.register("campdifficulty", "<level>", "casual | easy | normal | hard | eradication", a -> {
+            if(!running()){ Log.err("Campaign inactive."); return; }
+            try{
+                Planet planet = active.planet;
+                if(!Compat.difficulty(planet,a[0].toLowerCase(Locale.ROOT))){
+                    Log.info("此版本没有原版战役难度选项，使用该版本默认规则。");
+                    return;
+                }
+                Call.setRules(state.rules);
+                checkpointSafe();
+                report(status());
+            }catch(IllegalArgumentException ex){ Log.err("casual | easy | normal | hard | eradication"); }
+        });
+    }
+    private void report(String s){ Log.info("@", Strings.stripColors(s)); }
+    String route(String[] args){
+        if(!running() || state.gameOver) return "当前没有进行中的战役。";
+        if(multi.enabled && args.length>0)return "跨区运输路线请在单区块模式下修改。";
+        Sector from = args.length < 2 ? active : resolve(active.planet,args[1]);
+        if(from == null || !from.hasBase()) return "发射区块必须是本星球已有的基地。";
+        Sector old = from.info.destination;
+        if(args.length == 0) return label(from)+" → "+(old == null || old == from ? "停运" : label(old));
+        Sector to = "off".equalsIgnoreCase(args[0]) ? from : resolve(active.planet,args[0]);
+        if(to == null || !to.hasBase()) return "目的区块必须是本星球已有的基地。";
+        from.info.destination = to;
+        from.saveInfo();
+        if(old != null) Compat.refresh(old);
+        Compat.refresh(to);
+        boolean saved = checkpointSafe();
+        return label(from)+" → "+(to == from ? "停运" : label(to)) + (saved ? "" : "（未保存）");
+    }
+    String status(){
+        if(multi!=null && multi.enabled && running())return multi.status();
+        if(!running()) return "未运行战役。请在控制台输入 campaign。";
+        return active.planet.localizedName + " · " + label(active) + " · " + Compat.level(active.planet) +
+            "\n第 " + state.wave + " 波" + (state.rules.winWave > 0 ? " / " + state.rules.winWave : "") +
+            " · " + reason(active) + " · 基地 " + active.planet.sectors.count(Sector::hasBase) +
+            "\n科研策略 " + research.policy() + " · /tech 科技树 · /sectors 区块 · /speed " + CampaignClock.rate();
+    }
+    Sector resolve(Planet p, String where){
+        String id = where.startsWith("#") ? where.substring(1) : where;
+        for(Sector s : p.sectors){
+            if(id.equals(String.valueOf(s.id)) || s.preset != null && (id.equalsIgnoreCase(s.preset.name) || id.equals(s.preset.localizedName))) return s;
+        }
+        return null;
+    }
+    private Sector home(Planet planet){
+        Sector safe = planet.sectors.find(s -> s.hasBase() && !s.isAttacked());
+        if(safe == null) safe = planet.sectors.find(Sector::hasBase);
+        return safe == null ? planet.getStartSector() : safe;
+    }
+    private Sector origin(Sector dest){
+        if(dest.hasBase() || dest == dest.planet.getStartSector()) return null;
+        Sector selected = running() && active.planet == dest.planet && active.hasBase() ? active : null;
+        return Compat.origin(dest,selected);
+    }
+    private String blocked(Sector s){
+        if(s == null) return "找不到区块，请用 sectors 查看编号。";
+        if(broken.contains(s)) return "区块文件或元数据异常，已保护原存档，请恢复完整 config 备份。";
+        if(s.hasBase() || s == s.planet.getStartSector()) return null;
+        if(Compat.shielded(s)) return "尚有防护区块未占领";
+        if(s.preset != null && Compat.requiresUnlock(s.preset)){
+            if(s.preset.locked() && s.preset.techNode != null){
+                return "请先在科技树解锁该区块";
+            }
+        }else if(!s.planet.generator.allowLanding(s)) return "尚不满足相邻基地的发射要求";
+        if(origin(s) == null) return "暂无可发射的安全基地或物资不足";
+        return null;
+    }
+    boolean available(Sector s){ return blocked(s) == null; }
+    String reason(Sector s){
+        if(s.hasBase()) return s.isAttacked() ? (s.isBeingPlayed() && state.rules.attackMode ? "进攻中" : "防守中") : "已占领";
+        String why = blocked(s);
+        return why == null ? "可着陆" : why;
+    }
+    static class Launch{
+        Sector from;
+        Schematic schematic;
+        ItemSeq cargo = new ItemSeq(), cost = new ItemSeq();
+        String error;
+    }
+    Launch plan(Sector dest, String cargo){
+        Launch l = new Launch();
+        l.error = blocked(dest);
+        if(l.error != null) return l;
+        l.from = origin(dest);
+        if(l.from == null){
+            if(!cargo.isEmpty()) l.error = "返回已有基地或起始区块时不能携带发射物资。";
+            return l;
+        }
+        l.schematic = dest.planet.generator.defaultLoadout;
+        if(cargo.startsWith("core=")){
+            String[] parts = cargo.split("\\s+",2);
+            if(!dest.allowLaunchSchematics() || dest.planet != Planets.serpulo){
+                l.error = "该区块不允许选择核心。"; return l;
+            }
+            if(parts[0].equals("core=foundation")) l.schematic = Loadouts.basicFoundation;
+            else if(parts[0].equals("core=nucleus")) l.schematic = Loadouts.basicNucleus;
+            else if(!parts[0].equals("core=shard")){ l.error = "核心可选 shard、foundation 或 nucleus。"; return l; }
+            int best = l.from.isBeingPlayed() ? state.rules.defaultTeam.cores().max(c -> c.block.size).block.size : l.from.info.bestCoreType.size;
+            if(l.schematic.findCore().locked() || l.schematic.findCore().size > best){
+                l.error = "所选核心尚未解锁，或大于发射基地已有的核心。"; return l;
+            }
+            cargo = parts.length > 1 ? parts[1] : "";
+        }
+        l.cost = l.schematic.requirements();
+        if(!dest.allowLaunchLoadout()){
+            if(!cargo.isEmpty()){ l.error = "该区块使用固定物资。"; return l; }
+            if(dest.preset != null) for(ItemStack stack : dest.preset.generator.map.rules().loadout)
+                if(Compat.allowed(stack.item,dest.planet)) l.cargo.add(stack);
+        }else if(!cargo.isEmpty()){
+            int cap = (int)(l.schematic.findCore().itemCapacity * dest.planet.launchCapacityMultiplier);
+            for(String pair : cargo.trim().split("\\s+")){
+                String[] split = pair.split("=", -1);
+                Item i = split.length == 2 ? content.item(split[0]) : null;
+                int n = split.length == 2 ? Strings.parseInt(split[1], -1) : -1;
+                if(i == null || n < 1 || n > cap || !Compat.allowed(i,dest.planet) || !i.unlocked() || l.cargo.has(i)){
+                    l.error = "物资格式或数量无效。示例 copper=200 lead=100，每种最多 " + cap;
+                    return l;
+                }
+                l.cargo.set(i,n);
+            }
+        }
+        l.cost.add(l.cargo);
+        ItemSeq stock = l.from.items();
+        if(!stock.has(l.cost)){
+            StringBuilder b = new StringBuilder(label(l.from) + " 发射物资不足");
+            l.cost.each((i,n) -> { if(stock.get(i) < n) b.append("\n").append(i.localizedName).append(" ").append(stock.get(i)).append("/").append(n); });
+            l.error = b.toString();
+        }
+        return l;
+    }
+
+    String go(Sector dest, String cargo){
+        if(multi.enabled)return "并行模式已开启。用 multi open 开放区块，或 multi off 星球 区块 指定集合地点。";
+        if(switching || state.isGame() && !running()) return "请先用 stop 关闭当前非战役地图。";
+        if(running() && active == dest && !state.gameOver) return status();
+        Launch l = plan(dest,cargo);
+        if(l.error != null) return l.error;
+        Sector previous = running() && !state.gameOver ? active : null;
+        boolean resume = dest.hasBase();
+        if(running() && !checkpointSafe()) return "当前区块存档失败，已取消切换。";
+        boolean hosted = net.server();
+        WorldReloader reload = new WorldReloader();
+        switching = true;
+        detach();
+        boolean charged = false;
+        try{
+            universe.clearLoadoutInfo();
+            if(l.from != null){
+                universe.updateLoadout(l.schematic.findCore(),l.schematic);
+                universe.updateLaunchResources(l.cargo);
+                Events.fire(new SectorLaunchLoadoutEvent(dest,l.from,l.schematic));
+                l.from.removeItems(l.cost);
+                charged = true;
+                if(l.from == previous) Compat.prepare(previous);
+            }
+            reload.begin();
+            if(resume){
+                restore(dest);
+            }else{
+                Landing.generate(dest,file(dest));
+                state.rules.sector = dest;
+                dest.info.origin = l.from == null ? dest : l.from;
+                dest.info.destination = dest.info.origin;
+                Compat.attempt(dest);
+                logic.play();
+                if(state.rules.defaultTeam.core() == null) throw new IllegalStateException("No campaign core");
+                if(dest.preset != null) dest.preset.quietUnlock();
+                dest.planet.unlockedOnLand.each(c -> c.unlock());
+                Events.fire(new SectorLaunchEvent(dest));
+                Events.fire(Trigger.newGame);
+            }
+            activate(dest);
+            checkpoint();
+            charged = false;
+        }catch(Throwable ex){
+            Log.err(ex);
+            switching = true;
+            detach();
+            if(charged) l.from.addItems(l.cost);
+            if(previous != null){
+                try{
+                    restore(previous);
+                    activate(previous);
+                    reload.end();
+                    return "切换失败，已返回上一存档，请查看控制台。";
+                }catch(Throwable recovery){ Log.err(recovery); }
+            }
+            logic.reset();
+            switching = false;
+            clock.reset();
+            if(hosted) net.closeServer();
+            return "战役加载失败，已停止托管以保护存档。请查看日志。";
+        }
+        if(hosted) reload.end(); else netServer.openServer();
+        if(!running() || !net.server()) return "未能启动监听，请检查端口。";
+        return "战役就绪 · " + status();
+    }
+    private void restore(Sector dest){
+        Fi path = file(dest);
+        Compat.restore(path.exists() ? path : SaveIO.backupFileFor(path),dest);
+        if(state.rules.defaultTeam.core() == null) throw new IllegalStateException("Save has no campaign core");
+        state.rules.sector = dest;
+        state.rules.cloudColor = dest.planet.landCloudColor;
+        Compat.pause(false);
+    }
+    private void activate(Sector dest){
+        active = dest;
+        for(String old:new String[]{"coop-tech-157","coop-atlas-157","coop-time-157","coop-clock-157"})
+            state.rules.tags.remove(old);
+        state.rules.tags.put(tag,"1");
+        state.rules.tags.put("coop-multi","0");
+        clock.attach();
+        atlas.attach(session);
+        Compat.setPlanet(dest.planet);
+        if(dest.save == null) dest.save = slots.new SaveSlot(file(dest));
+        dest.info.hasCore = true;
+        dest.planet.setLastSector(dest);
+        Core.settings.put(lastPlanet,dest.planet.name);
+        switching = false;
+        state.rules.researched.clear();
+        TechTree.all.each(n -> { if(n.content.unlocked()) Compat.markResearched(n.content); });
+        syncCombatFlags(dest);
+        research.discover();
+        research.auto();
+        lastTick = Time.millis();
+        Compat.refresh(dest);
+        pauseEmpty();
+    }
+    private void syncCombatFlags(Sector s){
+        s.info.waves = state.rules.waves;
+        s.info.attack = state.rules.attackMode;
+    }
+    private void checkpoint() throws java.io.IOException{
+        multi.checkpoint();
+        Compat.saveStats(active.planet);
+        SaveIO.save(file(active));
+        Core.settings.forceSave();
+        lastSave = Time.millis();
+        retrySaveAt = 0;
+        pendingSave = false;
+    }
+    boolean checkpointSafe(){
+        if(!running()) return false;
+        try{ checkpoint(); return true; }
+        catch(Throwable t){
+            retrySaveAt = Time.millis() + 10000;
+            pendingSave = true;
+            Log.err(t);
+            Call.sendMessage("[scarlet]战役存档失败，请通知服主检查磁盘和日志。");
+            return false;
+        }
+    }
+    void pauseEmpty(){
+        if(clock.paused()){
+            if(!state.gameOver && Compat.playing()) Compat.pause(true);
+            return;
+        }
+        if(Groups.player.isEmpty() && Compat.playing() && !state.gameOver){
+            emptyPause = true;
+            Compat.pause(true);
+        }else if(emptyPause && !Groups.player.isEmpty()){
+            emptyPause = false;
+            if(!state.gameOver) Compat.pause(false);
+        }
+    }
+    @Override public void update(){
+        if(!running()) return;
+        multi.update();
+        long now = Time.millis();
+        if(restartAt > 0 && now >= restartAt){
+            restartAt = 0;
+            if(multi.enabled){
+                Sector safe=null;
+                for(Room r:multi.rooms.values())if(!r.failed&&!r.lost){safe=r.sector;break;}
+                if(safe!=null){report(multi.merge(safe));return;}
+                multi.shutdown();
+            }
+            report(go(home(active.planet),""));
+            return;
+        }
+        pauseEmpty();
+        if(Compat.playing() && !state.gameOver){
+            Compat.played(active.planet,Math.min(Math.max(0,now-lastTick),2000));
+            research.discover();
+        }
+        lastTick = now;
+        if(research.needAuto && !state.gameOver) research.auto();
+        if(now >= retrySaveAt && (pendingSave || (Compat.playing() || !multi.moved.isEmpty()) && now-lastSave >= 60000)) checkpointSafe();
+    }
+    @Override public void dispose(){
+        if(multi.enabled)multi.shutdown();else if(running())checkpointSafe();
+    }
+}
+
+

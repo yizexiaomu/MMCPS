@@ -1,0 +1,327 @@
+{
+  "140": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v140/server-release.jar",
+    "sha256": "48217491e46b450500f17f6bb652c32c1107d79f2ff1f997d10aa704a2804f7d",
+    "github_digest": null
+  },
+  "140.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v140.1/server-release.jar",
+    "sha256": "eeb9d3dccd37dd5c34270805133a5a8d96d5c81eded6d344d7f7ca2b3443d2ca",
+    "github_digest": null
+  },
+  "140.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v140.2/server-release.jar",
+    "sha256": "4f0f48aa9e50b735570f688e47670048a3b834210cfca8e5cd801a21700ff107",
+    "github_digest": null
+  },
+  "140.3": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v140.3/server-release.jar",
+    "sha256": "e9a6c3524a10f1ba6c1f2dc4840a4f277753714cfb2ae2cd14f75640a6b141a5",
+    "github_digest": null
+  },
+  "140.4": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v140.4/server-release.jar",
+    "sha256": "a0274203d1dfddd524e66c596aa5689a3429b4b3e804a7bc0cc3276385a36550",
+    "github_digest": null
+  },
+  "141": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v141/server-release.jar",
+    "sha256": "806bba58f5a98783e6f6697b71b9e4a15369188eadcc897318ef0da2d4e74d08",
+    "github_digest": null
+  },
+  "141.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v141.1/server-release.jar",
+    "sha256": "a09f49df4590ac7c6f18f141177784f641beead1e504c48167b1e207be7d5d56",
+    "github_digest": null
+  },
+  "141.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v141.2/server-release.jar",
+    "sha256": "7555029d63ca05e806cbccbd47108630a4845e71f96f176d6160c16625784365",
+    "github_digest": null
+  },
+  "141.3": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v141.3/server-release.jar",
+    "sha256": "b1e2aa83827c26c337faa200c07ae7139a84f937fce00090b47e5afcdfd9a525",
+    "github_digest": null
+  },
+  "142": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v142/server-release.jar",
+    "sha256": "29c17b7e8de631542c46cc04ae7c62e70f98c3c5ba1536c2ec84af8fc851b039",
+    "github_digest": null
+  },
+  "143": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v143/server-release.jar",
+    "sha256": "2a6a7ea5524bada8ac311f10a65eaafd8af9d9a1a3b5a3f097900e505d279ba7",
+    "github_digest": null
+  },
+  "143.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v143.1/server-release.jar",
+    "sha256": "b634280a4a8bd148192a86e1bf92fecb9e2c63ad35bf88d5bb1d63fd31b58be6",
+    "github_digest": null
+  },
+  "144": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v144/server-release.jar",
+    "sha256": "184ab18e9b98012e5542c7d876d4c9672aa973ca89dc82565e7630d6f3660f03",
+    "github_digest": null
+  },
+  "144.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v144.1/server-release.jar",
+    "sha256": "3e53512665b354c9804da13d76701fc3708d8997dc902ab4c95f08f50529343c",
+    "github_digest": null
+  },
+  "144.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v144.2/server-release.jar",
+    "sha256": "4290cac45b8bea6e72348c7778435c144c380f86572367a27bcb42d1eb5f25e2",
+    "github_digest": null
+  },
+  "144.3": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v144.3/server-release.jar",
+    "sha256": "c0f215b027ab90b31459dd3acdc89a11f16db8d8d4c28b12f36d9fc88f8fc631",
+    "github_digest": null
+  },
+  "145": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v145/server-release.jar",
+    "sha256": "772581acdca9bfc81c97a17474afcf008c739a1ac8cff5c2e5ca64de0e0ff947",
+    "github_digest": null
+  },
+  "145.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v145.1/server-release.jar",
+    "sha256": "8c25d3ea795431cedd86cb06c3da8e33537a891f8cb81cc2a743e2ffff9b8e87",
+    "github_digest": null
+  },
+  "146": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v146/server-release.jar",
+    "sha256": "9bb8327b9e356b7ebd11d5e6a9214094ccdc63f0a2517ea1dee27554490dcb3e",
+    "github_digest": null
+  },
+  "147": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v147/server-release.jar",
+    "sha256": "9341336179c193396326bf81977432afae647235071ad0fbf86cde7a21194a7a",
+    "github_digest": null
+  },
+  "147.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v147.1/server-release.jar",
+    "sha256": "bfc66249a3b3a91439ef36711f795f91cedca599d931b64ebfa76b1ac0b01464",
+    "github_digest": null
+  },
+  "148": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v148/server-release.jar",
+    "sha256": "3712073010deae3beeda9f9c18d21f78f6e21d58d45cb51ca92aebe1fd87ec91",
+    "github_digest": null
+  },
+  "149": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v149/server-release.jar",
+    "sha256": "1b261145a4520824560e43d413abc98fd3c02f619edc0e1ac238cb4d7590d516",
+    "github_digest": null
+  },
+  "150": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v150/server-release.jar",
+    "sha256": "79bfa81b81025e42ee05ba898587c79886090fa5a3283ce279e5da56f72cd4cc",
+    "github_digest": "sha256:79bfa81b81025e42ee05ba898587c79886090fa5a3283ce279e5da56f72cd4cc"
+  },
+  "150.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v150.1/server-release.jar",
+    "sha256": "a9707aed081721f918b97e01fcc299cebe46ee154d78a84b28fb1c9884b7d91d",
+    "github_digest": "sha256:a9707aed081721f918b97e01fcc299cebe46ee154d78a84b28fb1c9884b7d91d"
+  },
+  "151": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v151/server-release.jar",
+    "sha256": "ad76724dfe011c5d0552636e4edf98a90e4259a09c8bcc29619f15df21bf4052",
+    "github_digest": "sha256:ad76724dfe011c5d0552636e4edf98a90e4259a09c8bcc29619f15df21bf4052"
+  },
+  "151.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v151.1/server-release.jar",
+    "sha256": "de1a814826618170467ba73503a8689b3832d3df32e95a64eeb6bd8252c332d0",
+    "github_digest": "sha256:de1a814826618170467ba73503a8689b3832d3df32e95a64eeb6bd8252c332d0"
+  },
+  "152": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v152/server-release.jar",
+    "sha256": "8440a4f8c7d6159486fb0fe07345d0dc590202bbee0d17bcbd27f7062b458d32",
+    "github_digest": "sha256:8440a4f8c7d6159486fb0fe07345d0dc590202bbee0d17bcbd27f7062b458d32"
+  },
+  "152.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v152.1/server-release.jar",
+    "sha256": "e47667030b423875c99471fd3ea48082caf69e5c02425226604cdfd3e468c655",
+    "github_digest": "sha256:e47667030b423875c99471fd3ea48082caf69e5c02425226604cdfd3e468c655"
+  },
+  "152.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v152.2/server-release.jar",
+    "sha256": "73515b832dbf508ede7a52f6ef020b2de67e5ef427a1e1b2e9de83c037f2c7f7",
+    "github_digest": "sha256:73515b832dbf508ede7a52f6ef020b2de67e5ef427a1e1b2e9de83c037f2c7f7"
+  },
+  "153": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v153/server-release.jar",
+    "sha256": "e6f5926d4dda92b5f83f90c98cb1626f7541f428b23e654d8656bb45d7ddc914",
+    "github_digest": "sha256:e6f5926d4dda92b5f83f90c98cb1626f7541f428b23e654d8656bb45d7ddc914"
+  },
+  "154": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v154/server-release.jar",
+    "sha256": "57fba02d6a612dfb93493d2b32dac8b451e8faea6b82a066ef4129f20b6d20f5",
+    "github_digest": "sha256:57fba02d6a612dfb93493d2b32dac8b451e8faea6b82a066ef4129f20b6d20f5"
+  },
+  "154.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v154.2/server-release.jar",
+    "sha256": "76567071c7513c82e3d95e54ba430608273b9fa94b0b510aadb21f2d045a9bd2",
+    "github_digest": "sha256:76567071c7513c82e3d95e54ba430608273b9fa94b0b510aadb21f2d045a9bd2"
+  },
+  "154.3": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v154.3/server-release.jar",
+    "sha256": "c976a05216c82f9536987274b1e06815ebac7177f4e4e6f36d944ed3582c83fe",
+    "github_digest": "sha256:c976a05216c82f9536987274b1e06815ebac7177f4e4e6f36d944ed3582c83fe"
+  },
+  "155": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v155/server-release.jar",
+    "sha256": "fd7211ff732ce80e810af787d2aa90909c49386a229ffaa350213aa292be390c",
+    "github_digest": "sha256:fd7211ff732ce80e810af787d2aa90909c49386a229ffaa350213aa292be390c"
+  },
+  "155.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v155.1/server-release.jar",
+    "sha256": "58711d9dd249128600e76b405757f61117cab5053e16cbc951f75dcd8a6c2213",
+    "github_digest": "sha256:58711d9dd249128600e76b405757f61117cab5053e16cbc951f75dcd8a6c2213"
+  },
+  "155.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v155.2/server-release.jar",
+    "sha256": "402176f354617b5150a476bd9564cbe4442c5ab74a3791674965fc1cceb1fa9d",
+    "github_digest": "sha256:402176f354617b5150a476bd9564cbe4442c5ab74a3791674965fc1cceb1fa9d"
+  },
+  "155.3": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v155.3/server-release.jar",
+    "sha256": "643283fe7b49fa2aa40c8fd8bdb15a4acb83a664dbd60762069ab2fb173672a3",
+    "github_digest": "sha256:643283fe7b49fa2aa40c8fd8bdb15a4acb83a664dbd60762069ab2fb173672a3"
+  },
+  "155.4": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v155.4/server-release.jar",
+    "sha256": "cb96a68d2a9badf58a0640062607f953b1ed551ed7b4af0c2bf393d8ce8d6643",
+    "github_digest": "sha256:cb96a68d2a9badf58a0640062607f953b1ed551ed7b4af0c2bf393d8ce8d6643"
+  },
+  "156": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v156/server-release.jar",
+    "sha256": "fd2ae888b27240f73f82408c251522f7f5eb6d55652c62da09f74b7eb70aebff",
+    "github_digest": "sha256:fd2ae888b27240f73f82408c251522f7f5eb6d55652c62da09f74b7eb70aebff"
+  },
+  "156.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v156.1/server-release.jar",
+    "sha256": "ebc809728567a9ead6618865d16b8b1e2e30566f24e11abd2c9ae34e423a9063",
+    "github_digest": "sha256:ebc809728567a9ead6618865d16b8b1e2e30566f24e11abd2c9ae34e423a9063"
+  },
+  "156.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v156.2/server-release.jar",
+    "sha256": "d3f42f4eee12757a1693384d3a4d0538b5064eaecbbe70b0f43d11fccc4b5586",
+    "github_digest": "sha256:d3f42f4eee12757a1693384d3a4d0538b5064eaecbbe70b0f43d11fccc4b5586"
+  },
+  "157": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v157/server-release.jar",
+    "sha256": "909d1ad7a04e8b39244a82a3d62dba770e9ecd126d0c296ff81621d0b031082b",
+    "github_digest": "sha256:909d1ad7a04e8b39244a82a3d62dba770e9ecd126d0c296ff81621d0b031082b"
+  },
+  "157.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v157.1/server-release.jar",
+    "sha256": "1bb0b551204045a79743ca175b1d261f46309f91debbc56a34c0beb1d417d2cf",
+    "github_digest": "sha256:1bb0b551204045a79743ca175b1d261f46309f91debbc56a34c0beb1d417d2cf"
+  },
+  "157.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v157.2/server-release.jar",
+    "sha256": "52129bb30b4219014e7dc8e6040dbfcda16e29c385d63eb8e1fea145492e4206",
+    "github_digest": "sha256:52129bb30b4219014e7dc8e6040dbfcda16e29c385d63eb8e1fea145492e4206"
+  },
+  "157.3": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v157.3/server-release.jar",
+    "sha256": "59669619fbadbfecfacd951f2ef2635db10972a5d1d3047fcbdcbe83e21d631e",
+    "github_digest": "sha256:59669619fbadbfecfacd951f2ef2635db10972a5d1d3047fcbdcbe83e21d631e"
+  },
+  "157.4": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v157.4/server-release.jar",
+    "sha256": "d366d9efb5d4b1e1b14f48a7d287d10210a3ce37169ba5d5e486107153394a47",
+    "github_digest": "sha256:d366d9efb5d4b1e1b14f48a7d287d10210a3ce37169ba5d5e486107153394a47"
+  },
+  "158": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v158/server-release.jar",
+    "sha256": "1ed166fe8b9d60cd499d0151755ee43842eb5c0a4633ddd08a9d15090d593ab3",
+    "github_digest": "sha256:1ed166fe8b9d60cd499d0151755ee43842eb5c0a4633ddd08a9d15090d593ab3"
+  },
+  "158.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v158.1/server-release.jar",
+    "sha256": "d147b683198088598c2c6ea9b3a6d36e06863008525f8423eddb6b0eb0da6ac9",
+    "github_digest": "sha256:d147b683198088598c2c6ea9b3a6d36e06863008525f8423eddb6b0eb0da6ac9"
+  },
+  "159": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v159/server-release.jar",
+    "sha256": "a0b87ebe250520a92e590a48e312d2dd157a1686f1341f053cfaa77c0fa40b1b",
+    "github_digest": "sha256:a0b87ebe250520a92e590a48e312d2dd157a1686f1341f053cfaa77c0fa40b1b"
+  },
+  "159.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v159.1/server-release.jar",
+    "sha256": "5eddfd8760fa0b963a2616757ceb6abf07ed882c58058328d1b5a8273e0e8161",
+    "github_digest": "sha256:5eddfd8760fa0b963a2616757ceb6abf07ed882c58058328d1b5a8273e0e8161"
+  },
+  "159.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v159.2/server-release.jar",
+    "sha256": "5d7de8382952a6163cba906c24d0e7ed4cdc41390e78a70d867b240acbf439c3",
+    "github_digest": "sha256:5d7de8382952a6163cba906c24d0e7ed4cdc41390e78a70d867b240acbf439c3"
+  },
+  "159.3": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v159.3/server-release.jar",
+    "sha256": "edb1e75eeb91520e6154b81714df5e5a0fa7d711fe1c010dbe124f7eca82bbfb",
+    "github_digest": "sha256:edb1e75eeb91520e6154b81714df5e5a0fa7d711fe1c010dbe124f7eca82bbfb"
+  },
+  "159.5": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v159.5/server-release.jar",
+    "sha256": "9f99c771a0e2454466fe40b156865a6cce011a5c502aeb30051f1dab4e9be57c",
+    "github_digest": "sha256:9f99c771a0e2454466fe40b156865a6cce011a5c502aeb30051f1dab4e9be57c"
+  },
+  "159.6": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v159.6/server-release.jar",
+    "sha256": "cb39f1bd31712235dc323c27959fd728cba5f951b60e40459793b66ce6341147",
+    "github_digest": "sha256:cb39f1bd31712235dc323c27959fd728cba5f951b60e40459793b66ce6341147"
+  },
+  "159.7": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v159.7/server-release.jar",
+    "sha256": "e41289c32bcf765eb50fa131e6b515d741e20f7843fb567d3aa949e7461f22ab",
+    "github_digest": "sha256:e41289c32bcf765eb50fa131e6b515d741e20f7843fb567d3aa949e7461f22ab"
+  },
+  "160": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160/server-release.jar",
+    "sha256": "c3e5f934f237d2383febe4ad4ea05d895aabe45a75e1181d0b4363c94f1c41d9",
+    "github_digest": "sha256:c3e5f934f237d2383febe4ad4ea05d895aabe45a75e1181d0b4363c94f1c41d9"
+  },
+  "160.1": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160.1/server-release.jar",
+    "sha256": "390cf6a18d44a63cbd58babefbfeee37bee37c9bbc784f48cc939c236d55fe66",
+    "github_digest": "sha256:390cf6a18d44a63cbd58babefbfeee37bee37c9bbc784f48cc939c236d55fe66"
+  },
+  "160.2": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160.2/server-release.jar",
+    "sha256": "fc686a6198419a91cbc1649f93f10cc54f8e1e65160313840c9aab7c2c78fe57",
+    "github_digest": "sha256:fc686a6198419a91cbc1649f93f10cc54f8e1e65160313840c9aab7c2c78fe57"
+  },
+  "160.3": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160.3/server-release.jar",
+    "sha256": "932101ef4e23f41dbc31675dd092d92915118449dcf8ad22553e840bf997c6f2",
+    "github_digest": "sha256:932101ef4e23f41dbc31675dd092d92915118449dcf8ad22553e840bf997c6f2"
+  },
+  "160.4": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160.4/server-release.jar",
+    "sha256": "0dbd3275402ff6df8367620a47e0b24e4d4547332b99af7c434796520ca484c2",
+    "github_digest": "sha256:0dbd3275402ff6df8367620a47e0b24e4d4547332b99af7c434796520ca484c2"
+  },
+  "160.5": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160.5/server-release.jar",
+    "sha256": "0bd327c6c3d551e7e8fdab7b695517f809baacca3b1f5cb1c1a8dd74836620e0",
+    "github_digest": "sha256:0bd327c6c3d551e7e8fdab7b695517f809baacca3b1f5cb1c1a8dd74836620e0"
+  },
+  "160.6": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160.6/server-release.jar",
+    "sha256": "58098c5d4dba12b110ee140da895aa1053a8e9af1e08e0cf3e55774c0d76c078",
+    "github_digest": "sha256:58098c5d4dba12b110ee140da895aa1053a8e9af1e08e0cf3e55774c0d76c078"
+  },
+  "160.7": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160.7/server-release.jar",
+    "sha256": "f7b899a4038b95b14a824d5f8993984f79d73baa3254c385b6538327f9c0befd",
+    "github_digest": "sha256:f7b899a4038b95b14a824d5f8993984f79d73baa3254c385b6538327f9c0befd"
+  },
+  "160.8": {
+    "url": "https://github.com/Anuken/Mindustry/releases/download/v160.8/server-release.jar",
+    "sha256": "faeaf247a8b622de940181a96cb21cb20692d3c3da4e8ac3f79cb4af5059aa6c",
+    "github_digest": "sha256:faeaf247a8b622de940181a96cb21cb20692d3c3da4e8ac3f79cb4af5059aa6c"
+  }
+}

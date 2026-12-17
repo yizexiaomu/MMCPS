@@ -1,0 +1,50 @@
+# 构建与测试
+
+在源码包根目录使用 64 位 JDK 17 和 Python 3.10 或以上版本。将 JAVA_HOME 指向完整 JDK 并把 bin 放到 PATH 前面。下载脚本需要 curl。Windows 实测 JDK 17.0.3。
+
+```text
+python tests/download.py server 160.8
+python tests/toolchain.py
+python build.py
+python tests/dex.py
+python tests/smoke.py 160.8
+```
+
+仅编译服务端可跳过 R8，使用 `python build.py server`。客户端构建用 `python build.py client`，先由 javac 生成 Java 8 类，再用 Google R8 8.5.35 的 D8 编译 Android DEX，min-api 为 21。该值是字节码目标，实际系统要求仍取决于所安装的游戏。输出在 build 目录。
+
+R8 可从 [Google Maven](https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.5.35/r8-8.5.35.jar) 下载并另存为 r8.jar。SHA-256 为 `4733945987ee0a840fafc34080b135259e01678412e07212b23f706334290294`。原版 JAR 的下载地址和校验值见 servers.json 与 desktops.json。离线时可将相同文件放到 jars/160.8.jar 和 desktops/160.8.jar。
+
+## 可选验证
+
+```text
+python tests/download.py server all
+python tests/abi.py
+python tests/serverabi.py
+python tests/loader.py
+python tests/smoke.py all
+python tests/download.py desktop 140 147 157.4 160.5 160.8
+python tests/panel.py 140 desktop
+python tests/panel.py 147 desktop
+python tests/panel.py 160.5 desktop
+python tests/panel.py 160.8 desktop
+python tests/panel.py 157.4 touch
+python tests/panel.py 160.8 touch
+python tests/panel.py 140 bare
+python tests/panel.py 160.8 bare
+python tests/panel.py 160.8 mixed
+python tests/play.py 160.8 full
+python tests/split.py 160.8
+python tests/split.py 160.8 triple
+python tests/cycles.py 160.8 5
+python tests/cycles.py 140 4
+```
+
+这些联机脚本在独立临时目录创建服务器和客户端。桌面测试需要可用的 SDL/OpenGL。triple 与 cycles 还需要 JDK 自带的 jcmd。panel 的 desktop 测试桌面助手，touch 在 SDL 中模拟触控布局，bare 使用两个未装助手的客户端，mixed 测试装助手和未装助手的玩家同服。测试结果输出到 build 目录。测试通过控制台在临时战役中补充资源并触发占领，避免在正在使用的服务器上运行这些测试动作。
+
+手动复测安卓时可运行 `python tests/androidhost.py`。脚本启动临时战役服和桌面玩家，输出随机端口，约 24 分钟后自动退出。本轮 F-Droid 测试使用 `python tests/androidhost.py --fdroid`，该选项仅在临时服开启允许自定义客户端。可复制助手 JAR 并将副本后缀改为 ZIP，在独立安卓环境用同版游戏导入，重启后以 Mobile 为名连接测试服。在 build/android-run/commands.txt 末尾每行追加一个控制台命令，前缀 `PC ` 发给桌面测试客户端，单独一行 `exit` 结束。用 `admin add Mobile` 授权，在手机地图里调整上限、开启并行、开放始发地区、更换主区、前往并集合，用 `multi list` 和 `PC stats` 检查两端人数和区块。
+
+## 实现参考
+
+研究了 [MindustryY 的区块运行环境](https://github.com/UniverseEmbedded/MindustryY/blob/e564f37ae4bb854d3d037a25029e28387c61cd71/core/src/mindustry/campaign/shared/runtime/InProcessSectorRuntime.java)、[调度器](https://github.com/UniverseEmbedded/MindustryY/blob/e564f37ae4bb854d3d037a25029e28387c61cd71/core/src/mindustry/campaign/shared/runtime/InProcessSectorScheduler.java) 和 [ArcY 的时间实现](https://github.com/UniverseEmbedded/ArcY/blob/7f745d067cfc2cede0305e4d8c1a25482bcab29b/arc-core/src/arc/util/Time.java)。这些项目在引擎内隔离运行上下文。这里用插件创建各区独立的类加载器和单线程执行器，在原版服务端上实现同进程并行。插件不打包修改过的引擎类。
+
+入口包括 CampaignPlugin、Parallel、Room、Lane、SectorNet 和客户端 TechClick。地图按钮在 AtlasScreen 和 ParallelPanel，服务器在 CampaignAtlas 检查地图会话、设置版本、管理权限与目标，CampaignMenus 提供原版菜单。三条操作路径共用 Parallel 的区块管理逻辑。服务端统一负责连接、权限、科研和落盘。区块之间使用内存队列传递命令、库存请求和序列化网络包。完整源码以包内 LICENSE 为准。原版程序可从 [Mindustry v160.8](https://github.com/Anuken/Mindustry/releases/tag/v160.8) 获取，源码见 [Mindustry v160.8 源码](https://github.com/Anuken/Mindustry/tree/v160.8)。

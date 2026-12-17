@@ -1,0 +1,122 @@
+from play import *
+def check(v='160.8',mode='desktop'):
+ d=base/'build'/('panel-'+mode+'-'+v);d.mkdir(exist_ok=True)
+ jar=desktop(v);mod=base/'build'/artifact(v)
+ sp.run(['javac','-J-Duser.language=en','-encoding','UTF-8','-cp',str(jar),'-d',str(d),str(base/'tests/CheckClient.java')],check=True)
+ port=available_port()
+ with tempfile.TemporaryDirectory(dir=base/'build',ignore_cleanup_errors=True) as tmp,(d/'session.log').open('w',encoding='utf8') as log:
+  procs=[]
+  print('TEST',v,mode,*[hashlib.sha256(f.read_bytes()).hexdigest() for f in (servermod,mod)],file=log)
+  mods=Path(tmp)/'config/mods';mods.mkdir(parents=True);shutil.copy2(servermod,mods)
+  def start(tag,*args,profile=None):
+   obj=Process(tmp,log,*args,tag=tag,profile=profile);procs.append(obj);return obj
+  def host():
+   s=start('S','-Xmx2200m','-jar',stock/(v+'.jar'),'config port '+port+',campaign');s.expect('战役就绪',35);return s
+  def peer(tag,installed=True,touch=False):
+   profile=Path(tmp)/('client-'+tag);md=profile/'mods';md.mkdir(parents=True)
+   if installed:shutil.copy2(mod,md)
+   return start(tag,'-Xmx1600m','-Duser.language=zh','-Duser.country=CN','-Dmindustry.data.dir='+str(profile),'-Dtest.touch='+str(touch).lower(),'-Dtest.width='+('730' if touch else '1280'),'-Dtest.height='+('490' if touch else '800'),'-cp',os.pathsep.join((str(d),str(jar))),'CheckClient',port,tag,profile=profile)
+  def act(p,cmd,delay=.65):
+   p.send(cmd);sleep(delay)
+  def photo(p,n):
+   p.cmd('shot '+n,'CHECK SCREEN '+n);shutil.copy2(Path(tmp)/(n+'.png'),d)
+  def check(p,cmd,*expect):
+   line=p.cmd(cmd,'CHECK '+cmd.upper()+' ')
+   for key in expect:assert key in line,(key,line)
+   return line
+  def panel(p,*expect):return check(p,'panel',*expect)
+  def click(p,name,delay=.65):act(p,'act parallel-'+name,delay)
+  def view(p):
+   act(p,'map');act(p,'act atlas-parallel')
+  def stats(p,*expect):return check(p,'stats',*expect)
+  try:
+   s=host()
+   a=peer('Summer',mode!='bare',mode=='touch');b=peer('Winter',mode not in ('bare','mixed'))
+   for p in (a,b):p.expect('CHECK READY',60)
+   for i in range(2):s.expect('has connected.',30)
+   sleep(2)
+   main=stats(a,'serpulo','players=2').split('serpulo ')[1].split()[0]
+   s.cmd('admin add Summer','Changed admin status');sleep(.7)
+   stats(a,'admin=true')
+   if mode=='mixed':
+    view(a);click(a,'on')
+    s.cmd('multi home erekir','请先开放目标区块')
+    s.cmd('multi limit 1','上限须为');s.cmd('multi limit 13','上限须为')
+    for cmd in ['/multi limit 7','/multi home erekir','/multi open erekir']:
+     act(b,cmd)
+    s.cmd('multi limit','上限 4');s.cmd('multi list','并行区块 1/4')
+    s.cmd('multi open erekir','已开放 erekir')
+    sleep(1.75);panel(a,'parallel-join-erekir-10','2 / 4')
+    act(b,'/planetmap');check(b,'menu','并行区块')
+    act(b,'button 并行区块');assert '更换主区' not in check(b,'menu','前往')
+    act(b,'button 前往',2.6);stats(b,'erekir 10','players=1')
+    act(b,'/multi home erekir');s.cmd('multi home','主区 serpulo')
+    s.cmd('multi home erekir','主区已设为 erekir')
+    sleep(1.9);act(b,'/multi join serpulo',2.5);stats(b,'serpulo','players=2')
+    act(b,'/multi join home',2.5);stats(b,'erekir 10','players=1')
+    click(a,'off');click(a,'pick-erekir-10');panel(a,'parallel-confirm')
+    s.cmd('multi limit 2','上限已设为 2');sleep(1.85)
+    assert 'parallel-confirm' not in panel(a,'2 / 2')
+    s.cmd('multi open serpulo frozenForest','已达并行区块上限 2')
+    s.cmd('multi limit 5','上限已设为 5');sleep(1.85);panel(a,'2 / 5')
+    click(a,'off');click(a,'pick-erekir-10');click(a,'confirm',3.3)
+   elif mode=='bare':
+    act(a,'/multi');check(a,'menu','开启并行模式','区块上限')
+    act(a,'button 开启并行模式');check(a,'menu','更换主区','开放区块')
+    act(a,'button 区块上限');act(a,'button 5 个区块');check(a,'menu','区块上限 · 5')
+    act(a,'button 开放区块');act(a,'button 埃里克尔');act(a,'button 始发地')
+    check(a,'menu','开放并行区块');act(a,'button 开放并行区块',2.6)
+    check(a,'menu','前往','更换主区');photo(a,'native')
+    act(b,'/multi');assert '更换主区' not in check(b,'menu','前往')
+    act(b,'button 前往',2);stats(b,'erekir 10','players=1')
+    act(a,'button 更换主区');act(a,'button 始发地');act(a,'button 确认设为主区')
+    s.cmd('multi home','主区 erekir 10')
+    act(a,'button 关闭并行并集合');act(a,'button 始发地');photo(a,'native-confirm')
+    act(a,'button 确认关闭并集合',3.2)
+   else:
+    view(b)
+    assert 'parallel-on' not in panel(b,'已关闭')
+    click(b,'back');act(b,'close')
+    act(a,'map');photo(a,'map')
+    act(a,'act atlas-parallel');panel(a,'parallel-on','已关闭');photo(a,'disabled')
+    click(a,'plus');s.cmd('multi limit','上限 5');panel(a,'parallel-minus')
+    click(a,'on');panel(a,'已开启','parallel-off');photo(a,'enabled')
+    click(a,'browse')
+    act(a,'act atlas-planet-erekir');act(a,'act atlas-parallel')
+    panel(a,'parallel-open');photo(a,'open')
+    click(a,'open');panel(a,'确认开放区块');photo(a,'open-check')
+    click(a,'confirm',2.8);s.cmd('multi list','并行区块 2/5')
+    panel(a,'parallel-home','parallel-join-erekir-10');photo(a,'rooms')
+    view(b);assert 'parallel-off' not in panel(b,'parallel-join-erekir-10')
+    photo(b,'player');click(b,'join-erekir-10',2.6);stats(b,'erekir 10','players=1')
+    click(a,'home');panel(a,'parallel-pick-erekir-10');click(a,'pick-erekir-10')
+    panel(a,'确认设为主区');photo(a,'home-check')
+    click(a,'confirm');s.cmd('multi home','主区 erekir 10')
+    stats(a,'serpulo','players=1');stats(b,'erekir 10','players=1')
+    act(b,'leave',1.1);act(b,'close',.35);b.send('join');s.expect('has connected.',25);sleep(3)
+    stats(b,'erekir 10','players=1')
+    click(a,'off');panel(a,'选择集合地点','parallel-pick-erekir-10');photo(a,'select')
+    click(a,'pick-erekir-10');panel(a,'确认关闭并集合');photo(a,'confirm')
+    click(a,'back');s.cmd('multi list','并行区块 2/5')
+    click(a,'off');click(a,'pick-erekir-10')
+    s.cmd('admin remove Summer','Changed admin status')
+    sleep(1.75);assert 'parallel-confirm' not in panel(a)
+    s.cmd('multi list','并行区块 2/5')
+    s.cmd('admin add Summer','Changed admin status');sleep(1.6)
+    click(a,'join-erekir-10',2.6);stats(a,'erekir 10','players=2','admin=true')
+    view(a);click(a,'off');click(a,'pick-erekir-10')
+    click(a,'confirm',3.3)
+   for p in (a,b):stats(p,'erekir 10','players=2','active=0')
+   s.cmd('multi list','并行区块已关闭')
+   s.cmd('multi on','已开启');s.cmd('multi open serpulo','已开放 serpulo')
+   s.cmd('multi home serpulo','主区已设为 serpulo');s.cmd('multi off home','集合 serpulo')
+   sleep(2)
+   for p in (a,b):stats(p,'serpulo '+main,'players=2','active=0')
+   for p in (a,b):p.close()
+   s.close();s=host();s.cmd('multi limit','上限 5')
+   print('PASS panel',mode,v,file=log,flush=True);print('PASS panel',mode,v,flush=True)
+  finally:
+   for p in reversed(procs):
+    try:p.close()
+    except Exception:pass
+if __name__=='__main__':check(*sys.argv[1:])

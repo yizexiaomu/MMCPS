@@ -1,0 +1,276 @@
+package coopcampaign;
+
+import arc.*;
+import arc.assets.AssetManager;
+import arc.backend.headless.HeadlessApplication;
+import arc.files.Fi;
+import arc.func.Cons;
+import arc.util.*;
+import arc.util.io.Reads;
+import mindustry.Vars;
+import mindustry.content.TechTree;
+import mindustry.core.*;
+import mindustry.ctype.UnlockableContent;
+import mindustry.game.*;
+import mindustry.game.EventType.*;
+import mindustry.gen.*;
+import mindustry.io.SaveIO;
+import mindustry.net.*;
+import mindustry.type.*;
+import mindustry.ui.*;
+import java.io.*;
+import java.nio.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.*;
+import static mindustry.Vars.*;
+
+/** Loaded once per sector in a private engine class loader. Only JDK values cross the boundary. */
+public final class Lane implements Function<Object[],Object>{
+    private final Map<Long,Peer> peers=new LinkedHashMap<>();
+    private final ArcNetProvider.PacketSerializer serializer=new ArcNetProvider.PacketSerializer();
+    private final ByteBuffer encoded=ByteBuffer.allocate(65536);
+    private Consumer<Object[]> output;
+    private Sector sector;
+    private Fi slot;
+    private Boot app;
+    private boolean publishing;
+    private float frameDelta=1f, movementRate=1f;
+    private final Set<String> granted=new HashSet<>();
+    private final Map<String,UnlockableContent> byName=new HashMap<>();
+    private String key;
+
+    static final class Boot extends HeadlessApplication{
+        Boot(){super(new ApplicationListener(){});}
+        @Override protected void initialize(){} // the sector executor is the sole owner of frames and teardown
+        void before(){runnables.run();graphics.updateTime();graphics.incrementFrameId();defaultUpdate();}
+    }
+    final class Wire implements Net.NetProvider{
+        public void connectClient(String ip,int port,Runnable success){throw new UnsupportedOperationException();}
+        public void sendClient(Object obj,boolean tcp){}
+        public void disconnectClient(){}
+        public void discoverServers(Cons<Host> found,Runnable done){done.run();}
+        public void pingHost(String ip,int port,Cons<Host> yes,Cons<Exception> no){}
+        public void hostServer(int ignored){} // the primary server owns the only socket
+        public Iterable<? extends NetConnection> getConnections(){return peers.values();}
+        public void closeServer(){}
+    }
+    final class Peer extends NetConnection{
+        final long token;
+        Peer(String address,long token){super(address);this.token=token;}
+        @Override public void send(Object packet,boolean reliable){
+            if(hasDisconnected)return;
+            synchronized(encoded){
+                encoded.clear();serializer.write(encoded,packet);
+                output.accept(new Object[]{"send",token,Arrays.copyOf(encoded.array(),encoded.position()),reliable});
+            }
+        }
+        @Override public void sendStream(Streamable stream){
+            if(!(stream instanceof Packets.WorldStream)){super.sendStream(stream);return;}
+            try{
+                ByteArrayOutputStream b=new ByteArrayOutputStream();
+                byte[] tmp=new byte[8192];int n;
+                while((n=stream.stream.read(tmp))!=-1)b.write(tmp,0,n);
+                output.accept(new Object[]{"world",token,b.toByteArray()});
+            }catch(IOException e){throw new UncheckedIOException(e);}
+        }
+        @Override public void close(){output.accept(new Object[]{"close",token});}
+    }
+    private void add(Object[] a){
+        long token=(Long)a[1];
+        Peer con=new Peer((String)a[2],token);
+        Player p=Player.create();
+        p.con=con;con.player=p;
+        con.uuid=(String)a[3];con.usid=(String)a[4];con.mobile=(Boolean)a[5];
+        p.name=(String)a[6];p.locale=(String)a[7];p.color.set((Integer)a[8]);p.admin=(Boolean)a[9];
+        con.hasBegunConnecting=true;
+        con.connectTime=Time.millis()-1000;
+        p.team(state.rules.defaultTeam);
+        peers.put(token,con);
+        netServer.sendWorldData(p);
+    }
+    private void remove(long token){
+        Peer c=peers.remove(token);
+        if(c==null)return;
+        Player p=c.player;
+        c.hasDisconnected=true;
+        if(p.isAdded()){
+            Unit u=p.unit();
+            if(u!=null && u.spawnedByCore && !u.dead)Call.unitDespawn(u);
+            p.clearUnit();p.remove();Call.playerDisconnect(p.id);
+        }
+    }
+    private void receive(Object[] a){
+        Peer c=peers.get((Long)a[1]);
+        if(c==null||c.kicked||c.hasDisconnected)return;
+        byte[] data=(byte[])a[3];
+        Packet packet=Net.newPacket((Byte)a[2]);
+        packet.read(new Reads(new DataInputStream(new ByteArrayInputStream(data))),data.length);
+        net.handleServerReceived(c,packet);
+    }
+    private void init(Object[] a) throws Exception{
+        output=(Consumer<Object[]>)a[1];
+        platform=new Platform(){};
+        net=new Net(new Wire());
+        app=new Boot();
+        Core.settings.setDataDirectory(new Fi((String)a[2]));
+        loadLocales=false;headless=true;
+        Vars.loadSettings();
+        Map<String,Object> seed=(Map<String,Object>)a[3];
+        for(Map.Entry<String,Object> e:seed.entrySet())Core.settings.put(e.getKey(),e.getValue());
+        Vars.init();
+        try{UI.class.getMethod("loadColors").invoke(null);}catch(NoSuchMethodException older){}
+        try{Fonts.class.getMethod("loadContentIconsHeadless").invoke(null);}catch(NoSuchMethodException older){}
+        new CampaignPlugin();
+        content.createBaseContent();content.init();bases.load();
+        Core.assets=new AssetManager();
+        logic=new Logic();
+        netServer=new NetServer();
+        netServer.init();
+        CampaignClock.movement(()->movementRate);
+        Time.setDeltaProvider(()->frameDelta);
+        Events.fire(new ServerLoadEvent());
+        sector=content.planet((String)a[4]).sectors.get((Integer)a[5]);
+        key=sector.planet.name+"-s-"+sector.id+"-info";
+        slot=new Fi((String)a[6]);
+        Saves saves=new Saves();
+        if(slot.exists())sector.save=saves.new SaveSlot(slot);
+        for(TechTree.TechNode node:TechTree.all)byName.put(node.content.name,node.content);
+        for(Item i:content.items())byName.put(i.name,i);
+        Events.on(UnlockEvent.class,e->{
+            if(sector!=null && state.rules!=null)Compat.markResearched(e.content);
+            if(!publishing && granted.add(e.content.name))output.accept(new Object[]{"unlock",e.content.name});
+        });
+        Events.on(GameOverEvent.class,e->output.accept(new Object[]{"lost"}));
+        Events.on(SectorCaptureEvent.class,e->output.accept(new Object[]{"capture"}));
+        for(String cmd:new String[]{"multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
+            netServer.clientCommands.<Player>register(cmd,"[args...]","战役控制",(args,p)->{
+                if(p.con instanceof Peer)output.accept(new Object[]{"command",((Peer)p.con).token,"/"+cmd+(args.length==0?"":" "+args[0])});
+            });
+        }
+        universe.clearLoadoutInfo();
+        if(sector.hasBase()){
+            Compat.restore(slot,sector);
+            if(state.rules.defaultTeam.core()==null)throw new IOException("Sector has no core");
+            state.rules.sector=sector;state.rules.cloudColor=sector.planet.landCloudColor;
+        }else{
+            int origin=(Integer)a[7];
+            Sector from=origin<0?sector:sector.planet.sectors.get(origin);
+            if(origin>=0){
+                Schematic loadout=sector.planet.generator.defaultLoadout;
+                ItemSeq cargo=new ItemSeq();
+                ((Map<String,Integer>)a[8]).forEach((n,k)->cargo.add(content.item(n),k));
+                universe.updateLoadout(loadout.findCore(),loadout);universe.updateLaunchResources(cargo);
+            }
+            Landing.generate(sector,slot);
+            state.rules.sector=sector;sector.info.origin=from;sector.info.destination=from;
+            Compat.attempt(sector);logic.play();
+            if(state.rules.defaultTeam.core()==null)throw new IOException("Generator created no core");
+            if(sector.preset!=null)sector.preset.quietUnlock();
+            sector.planet.unlockedOnLand.each(c->c.unlock());
+            Events.fire(new SectorLaunchEvent(sector));Events.fire(Trigger.newGame);
+        }
+        if(sector.save==null)sector.save=saves.new SaveSlot(slot);
+        sector.info.hasCore=true;
+        Compat.setPlanet(sector.planet);
+        state.rules.tags.put(CampaignServer.tag,"1");
+        state.rules.tags.put("coop-atlas-160",(String)a[9]);
+        state.rules.tags.put("coop-atlas-planets","serpulo,erekir");
+        state.rules.tags.put("coop-multi","1");
+        state.rules.tags.put("coop-panel","1");
+        state.rules.tags.put("coop-clock-160",(String)a[10]);
+        state.rules.researched.clear();
+        for(TechTree.TechNode n:TechTree.all)if(n.content.unlocked()){Compat.markResearched(n.content);granted.add(n.content.name);}
+        if(sector.preset!=null)output.accept(new Object[]{"unlock",sector.preset.name});
+        net.host(0);
+        Compat.pause(true);
+        app.before();
+    }
+    private void unlock(String name){
+        UnlockableContent item=byName.get(name);
+        if(item==null||!granted.add(name))return;
+        publishing=true;
+        try{item.unlock();Compat.markResearched(item);}finally{publishing=false;}
+    }
+    private Object[] tick(Object[] a){
+        frameDelta=(Float)a[1];
+        String clock=(String)a[2];
+        boolean pause=clock.contains(",1,") || peers.isEmpty() || state.gameOver;
+        if(!clock.equals(state.rules.tags.get("coop-clock-160"))){
+            state.rules.tags.put("coop-clock-160",clock);
+            Call.clientPacketReliable("coop-clock-160",clock);
+        }
+        app.before();
+        if(!state.gameOver && pause!=state.isPaused())Compat.pause(pause);
+        float scale=movementRate=(Float)a[3];
+        int steps=pause?1:Math.max(1,(int)Math.ceil(scale));
+        for(int i=0;i<steps;i++){
+            Time.delta=frameDelta*scale/steps;
+            double before=state.tick;
+            asyncCore.begin();
+            try{logic.update();}finally{asyncCore.end();}
+            if(!pause&&!state.gameOver)state.tick=before+Time.delta;
+            if(state.gameOver)break;
+        }
+        if(!pause && state.rules.defaultTeam.core()!=null)
+            state.rules.defaultTeam.items().each((i,n)->{if(n>0&&!i.unlocked())i.unlock();});
+        netServer.update();
+        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),state.rules.defaultTeam.core()!=null};
+    }
+    private Map<String,Integer> inventory(){
+        Map<String,Integer> items=new LinkedHashMap<>();
+        if(!state.gameOver && state.rules.defaultTeam.core()!=null)state.rules.defaultTeam.items().each((i,n)->{if(n>0)items.put(i.name,n);});
+        return items;
+    }
+    private Object save(){
+        sector.info.waves=state.rules.waves;sector.info.attack=state.rules.attackMode;
+        SaveIO.save(slot);
+        sector.saveInfo();
+        Core.settings.forceSave();
+        return Core.settings.get(key,null);
+    }
+    private void shutdown(){
+        try{logic.reset();}catch(Throwable ignored){}
+        try{net.dispose();}catch(Throwable ignored){}
+        for(Object o:new Object[]{asyncCore,pathfinder,controlPath,Vars.class,net,Core.settings,arc.Settings.class}){
+            if(o==null)continue;
+            Class<?> c=o instanceof Class?(Class<?>)o:o.getClass();
+            for(java.lang.reflect.Field f:c.getDeclaredFields()){
+                if(!ExecutorService.class.isAssignableFrom(f.getType()))continue;
+                try{
+                    f.setAccessible(true);
+                    ExecutorService ex=(ExecutorService)f.get(o instanceof Class?Core.settings:o);
+                    if(ex!=null){
+                        ex.shutdown();
+                        if(!ex.awaitTermination(500,TimeUnit.MILLISECONDS))ex.shutdownNow();
+                    }
+                }catch(Exception ignored){}
+            }
+        }
+        try{if(Core.assets!=null)Core.assets.dispose();}catch(Throwable ignored){}
+        for(ApplicationListener l:Core.app.getListeners())try{l.dispose();}catch(Throwable ignored){}
+    }
+    @Override public Object apply(Object[] a){
+        try{
+            switch((String)a[0]){
+                case "init":init(a);return null;
+                case "join":add(a);return null;
+                case "leave":remove((Long)a[1]);return null;
+                case "input":receive(a);return null;
+                case "admin":{Peer c=peers.get((Long)a[1]);if(c!=null)c.player.admin=(Boolean)a[2];return null;}
+                case "tick":return tick(a);
+                case "unlock":unlock((String)a[1]);return null;
+                case "save":return save();
+                case "items":return inventory();
+                case "take":{
+                    Item item=content.item((String)a[1]);int amount=(Integer)a[2];
+                    if(item==null||state.gameOver||state.rules.defaultTeam.core()==null||state.rules.defaultTeam.items().get(item)<amount)return false;
+                    state.rules.defaultTeam.items().remove(item,amount);return true;
+                }
+                case "shutdown":shutdown();return null;
+                default:throw new IllegalArgumentException("Unknown worker request");
+            }
+        }catch(Exception ex){throw new IllegalStateException(ex);}
+    }
+}
+
