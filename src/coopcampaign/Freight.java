@@ -13,6 +13,7 @@ import static mindustry.Vars.*;
 final class Freight{
     static final String key="coop-freight-v1";
     final CampaignServer server;
+    final PadNetwork pads;
     final Map<String,Lot> lots=new LinkedHashMap<>();
     long next;
     static final class Lot{
@@ -21,7 +22,7 @@ final class Freight{
         Lot(Sector a,Sector b,Item i){from=a;to=b;item=i;}
     }
     Freight(CampaignServer game){
-        server=game;
+        server=game;pads=new PadNetwork(game);
         String text=Core.settings.getString(key,"");
         for(String row:text.split(";")){
             if(row.isEmpty())continue;
@@ -34,7 +35,7 @@ final class Freight{
         Events.on(TurnEvent.class,e->{
             if(!server.running()||!server.multi.enabled||!server.multi.inFrame)return;
             Planet p=state.getSector().planet;
-            if(!Compat.legacyPads(p))return;
+            if(!Compat.legacyPads(p)){pads.turn();return;}
             for(Sector s:p.sectors){
                 Sector dest=s.info.destination;
                 if(s==state.getSector()||server.multi.rooms.containsKey(s)||!s.hasBase()||s.isAttacked()||dest==null||!server.multi.rooms.containsKey(dest))continue;
@@ -45,7 +46,7 @@ final class Freight{
             if(!server.running()||!server.multi.enabled)return;
             Sector from=state.getSector(),to=from.info.destination;
             // During simulation the coordinator masks live saves, so vanilla cannot also credit them.
-            if(to!=null && server.multi.rooms.containsKey(to) && server.multi.inFrame)
+            if(Compat.legacyPads(from.planet) && to!=null && server.multi.rooms.containsKey(to) && server.multi.inFrame)
                 record(from,to.id,e.stack.item.name,e.stack.amount);
         });
     }
@@ -82,6 +83,9 @@ final class Freight{
             settle(x,snapshot);
             if(x.amount==0){iter.remove();continue;}
             if(x.receipt!=null || snapshot)continue;
+            // Old previews recorded direct deliveries even on modern planets. Retain that
+            // ledger intact but never credit it on top of native landing pad throughput.
+            if(!Compat.legacyPads(x.from.planet))continue;
             Room r=server.multi.rooms.get(x.to);
             int batch=(int)Math.min(x.amount,1000000L);
             if(r!=null){
@@ -104,7 +108,7 @@ final class Freight{
     }
     String status(){
         StringBuilder b=new StringBuilder("在途物资 "+lots.size());
-        for(Lot x:lots.values())b.append("\n").append(x.from.id).append(" → ").append(x.to.id).append("  ").append(x.item.localizedName).append(" × ").append(x.amount);
+        for(Lot x:lots.values())b.append(Compat.legacyPads(x.from.planet)?"\n":"\n旧版待处理 · ").append(x.from.id).append(" → ").append(x.to.id).append("  ").append(x.item.localizedName).append(" × ").append(x.amount);
         return b.toString();
     }
 }

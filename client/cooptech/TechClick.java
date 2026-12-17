@@ -32,6 +32,7 @@ public final class TechClick extends Mod{
         netClient.addPacketHandler("coop-language",coopclock.Words::language);
         Events.on(mindustry.game.EventType.ResetEvent.class,e->coopclock.Words.language("auto"));
         new ClockLink().install();
+        if(Version.build>=147)new PadLink().install();
         new AtlasLink().install();
         Events.on(mindustry.game.EventType.ClientLoadEvent.class,e->Core.app.post(()->{
             arc.scene.ui.layout.Table overlay=new arc.scene.ui.layout.Table();

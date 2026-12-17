@@ -38,6 +38,8 @@ public final class Lane implements Function<Object[],Object>{
     private boolean publishing;
     private float frameDelta=1f, movementRate=1f;
     private int sampled;
+    private final PadNetwork.View pads=new PadNetwork.View();
+    private Map<String,Float> rates=Collections.emptyMap();
     private Map<String,Integer> snapshot=Collections.emptyMap();
     private final Set<String> granted=new HashSet<>();
     private final Map<String,UnlockableContent> byName=new HashMap<>();
@@ -152,7 +154,9 @@ public final class Lane implements Function<Object[],Object>{
             if(sector!=null && state.rules!=null)Compat.markResearched(e.content);
             if(!publishing && granted.add(e.content.name))output.accept(new Object[]{"unlock",e.content.name});
         });
+        Events.on(TurnEvent.class,e->pads.apply(sector));
         Events.on(LaunchItemEvent.class,e->{
+            if(!Compat.legacyPads(sector.planet))return;
             Sector dest=sector.info.destination;
             if(dest!=null && dest!=sector && e.stack.amount>0){
                 output.accept(new Object[]{"freight",dest.id,e.stack.item.name,e.stack.amount});
@@ -249,8 +253,11 @@ public final class Lane implements Function<Object[],Object>{
             state.rules.pvp=false;
             try{netServer.update();}finally{state.rules.pvp=true;}
         }else netServer.update();
-        if(war==null && sampled++%15==0)snapshot=Collections.unmodifiableMap(inventory());
-        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot,war==null?0:war.beach.signal};
+        if(war==null && sampled++%12==0){
+            snapshot=Collections.unmodifiableMap(inventory());
+            if(!Compat.legacyPads(sector.planet))rates=PadNetwork.exports(sector);
+        }
+        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot,war==null?0:war.beach.signal,rates};
     }
     private Map<String,Integer> inventory(){
         Map<String,Integer> items=new LinkedHashMap<>();
@@ -290,6 +297,9 @@ public final class Lane implements Function<Object[],Object>{
         try{
             switch((String)a[0]){
                 case "fence":return null;
+                case "pad-mode":Compat.padMode(sector.planet,(Boolean)a[1]);
+                    state.rules.tags.put(PadNetwork.channel,(Boolean)a[1]?"legacy":"1");return null;
+                case "imports":pads.replace(sector,(Map<String,Float>)a[1]);return null;
                 case "route":sector.info.destination=sector.planet.sectors.get((Integer)a[1]);return null;
                 case "credit":return Freight.credit(content.item((String)a[1]),(Integer)a[2]);
                 case "init":init(a);return null;

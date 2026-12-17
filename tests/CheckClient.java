@@ -47,6 +47,19 @@ public class CheckClient extends ClientLauncher{
             " players="+mindustry.gen.Groups.player.size()+" alive="+!player.dead()+" admin="+player.admin+" wave="+state.wave+
             " menu="+(dlg==null?"none":dlg.name)+" paused="+state.isPaused()+" mobile="+mobile+
             " active="+state.rules.tags.get("coop-multi")+" inventory="+(state.rules.defaultTeam.core()==null?"none":state.rules.defaultTeam.items().get(mindustry.content.Items.copper)));
+        if(s.equals("openpad")){
+            for(mindustry.gen.Building b:player.team().data().buildings)if(b.block.name.equals("landing-pad")){
+                ((mindustry.input.DesktopInput)control.input).panning=true;
+                Core.camera.position.set(b.x,b.y);
+                control.input.config.showConfig(b);out("OPENPAD "+b.config());break;
+            }
+        }
+        if(s.equals("padui")){
+            Label l=ui.hudGroup.find("coop-pad-rate");
+            TextButton b=ui.hudGroup.find("coop-pad-redirect");
+            out("PADUI "+(l==null?"none":l.getText())+" button="+(b==null?"none":b.isDisabled()?"disabled":"enabled")+" shown="+control.input.config.isShown());
+        }
+        if(s.equals("redirect"))tap(ui.hudGroup.find("coop-pad-redirect"));
         if(s.equals("map"))ui.planet.show();
         if(s.equals("panel")){
             StringBuilder b=new StringBuilder("PANEL ");
@@ -137,6 +150,7 @@ public class CheckClient extends ClientLauncher{
         });
         Events.on(ClientLoadEvent.class,e -> Core.app.post(()->{
             if(Boolean.getBoolean("test.touch"))mobile=true;
+            if(Integer.getInteger("test.fps",0)>0)Core.settings.put("fpscap",Integer.getInteger("test.fps"));
             out("READY "+mods.list().size);
             Thread in=new Thread(()->{
                 try(BufferedReader reader=new BufferedReader(new InputStreamReader(System.in,"UTF-8"))){

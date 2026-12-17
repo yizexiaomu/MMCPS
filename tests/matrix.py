@@ -36,7 +36,7 @@ class Process:
   try:
    if self.p.poll()==None:
     self.send('exit' if self.tag=='S' else 'quit')
-    self.p.wait(8)
+    self.p.wait(30)
   finally:
    if self.p.poll()==None:self.p.kill();self.p.wait()
    self.t.join(timeout=2)

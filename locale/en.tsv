@@ -1053,3 +1053,16 @@ RTG 发电机	RTG Generator
 仅安全着陆	Safe landing only
 按核心等级	By core tier
 自动	Automatic
+按物品汇入当前区块	Redirect exports by item to this sector
+将同时改动这些基地的全部出口物品。	All items exported by these bases will be redirected.
+确认改线	Confirm rerouting
+没有可改线的出口基地。	No exporting bases can be redirected.
+降落台或物品不可用。	Landing pad or item unavailable.
+旧版发射台	Legacy launch pads
+旧版待处理	Pending legacy shipment
+改线基地	Bases redirected
+降落台	Landing pad
+每分钟	Per minute
+来源	Sources
+请选择物品	Select an item
+汇入该物品	Redirect exports here

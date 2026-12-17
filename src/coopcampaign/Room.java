@@ -29,6 +29,7 @@ final class Room implements AutoCloseable{
     private final java.util.concurrent.atomic.AtomicInteger outgoing=new java.util.concurrent.atomic.AtomicInteger();
     private final Queue<Object[]> cargo=new ConcurrentLinkedQueue<>();
     private volatile Object[] sample;
+    Map<String,Float> exports,imports;
     private Map<String,Integer> preview=Collections.emptyMap();
     private volatile Object[] timing;
     private volatile boolean closed,held;
@@ -78,7 +79,7 @@ final class Room implements AutoCloseable{
         }
         Object[] v=sample;if(v==null)return;
         tick=((Number)v[0]).doubleValue();wave=(Integer)v[1];players=(Integer)v[2];paused=(Boolean)v[3];
-        lost=(Boolean)v[4];thread=(String)v[5];mask=(Integer)v[6];preview=(Map<String,Integer>)v[7];assault=(Integer)v[8];
+        lost=(Boolean)v[4];thread=(String)v[5];mask=(Integer)v[6];preview=(Map<String,Integer>)v[7];assault=(Integer)v[8];exports=(Map<String,Float>)v[9];
     }
     final Queue<Object[]> out=new ConcurrentLinkedQueue<>();
     final Path work,stage;
@@ -124,6 +125,7 @@ final class Room implements AutoCloseable{
         l.cargo.each((it,n)->{if(n>0)cargo.put(it.name,n);});
         call("init",(Consumer<Object[]>)this::emit,work.toString(),seed,sector.planet.name,sector.id,stage.toString(),
             l.from==null?-1:l.from.id,cargo,state.rules.tags.get("coop-atlas-160"),state.rules.tags.get("coop-clock-160"));
+        call("pad-mode",Compat.legacyPads(sector.planet));
     }
     void battle(Path existing,boolean npc,long seed,boolean first,int side,String core,String left,String right)throws IOException{
         if(Files.isRegularFile(existing))Files.copy(existing,stage);

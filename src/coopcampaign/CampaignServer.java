@@ -189,7 +189,8 @@ public final class CampaignServer implements ApplicationListener{
     private void report(String s){ Log.info("@", Lang.console(s)); }
     String route(String[] args){
         if(!running() || state.gameOver) return "当前没有进行中的战役。";
-        if(args.length==1 && "status".equals(args[0]))return freight.status();
+        if(args.length==1 && "status".equals(args[0]))return freight.status()+"\n"+freight.pads.status(view());
+        if(args.length>0&&"gather".equals(args[0]))return args.length==2?freight.pads.gather(view(),args[1]):"/camproute gather copper";
         Sector from = args.length < 2 ? view() : resolve(view().planet,args[1]);
         if(from == null || !from.hasBase()) return "发射区块必须是本星球已有的基地。";
         Sector old = from.info.destination;
@@ -205,7 +206,7 @@ public final class CampaignServer implements ApplicationListener{
         from.saveInfo();
         if(old != null) Compat.refresh(old);
         Compat.refresh(to);
-        multi.ratesDirty=true;
+        multi.ratesDirty=true;freight.pads.synchronize(true);
         boolean saved = checkpointSafe();
         return label(from)+" → "+(to == from ? "停运" : label(to)) + (saved ? "" : "（未保存）");
     }
@@ -391,6 +392,7 @@ public final class CampaignServer implements ApplicationListener{
         for(String old:new String[]{"coop-tech-157","coop-atlas-157","coop-time-157","coop-clock-157"})
             state.rules.tags.remove(old);
         state.rules.tags.put(tag,"1");
+        state.rules.tags.put(PadNetwork.channel,Compat.legacyPads(dest.planet)?"legacy":"1");
         state.rules.tags.put("coop-multi","0");
         clock.attach();
         atlas.attach(session);

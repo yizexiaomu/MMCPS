@@ -71,3 +71,23 @@ battle 测试原版无头服上的新建、保存、重载和返回合作。war 
 研究了 [MindustryY 的区块运行环境](https://github.com/UniverseEmbedded/MindustryY/blob/e564f37ae4bb854d3d037a25029e28387c61cd71/core/src/mindustry/campaign/shared/runtime/InProcessSectorRuntime.java)、[调度器](https://github.com/UniverseEmbedded/MindustryY/blob/e564f37ae4bb854d3d037a25029e28387c61cd71/core/src/mindustry/campaign/shared/runtime/InProcessSectorScheduler.java) 和 [ArcY 的时间实现](https://github.com/UniverseEmbedded/ArcY/blob/7f745d067cfc2cede0305e4d8c1a25482bcab29b/arc-core/src/arc/util/Time.java)。这些项目在引擎内隔离运行上下文。这里用插件创建各区独立的类加载器和单线程执行器，在原版服务端上实现同进程并行。插件不打包修改过的引擎类。
 
 入口包括 CampaignPlugin、Parallel、Room、Lane、SectorNet 和客户端 TechClick。地图按钮在 AtlasScreen 和 ParallelPanel，服务器在 CampaignAtlas 检查地图会话、设置版本、管理权限与目标，CampaignMenus 提供原版菜单。三条操作路径共用 Parallel 的区块管理逻辑。服务端统一负责连接、权限、科研和落盘。区块之间使用内存队列传递命令、库存请求和序列化网络包。完整源码以包内 LICENSE 为准。原版程序可从 [Mindustry v160.8](https://github.com/Anuken/Mindustry/releases/tag/v160.8) 获取，源码见 [Mindustry v160.8 源码](https://github.com/Anuken/Mindustry/tree/v160.8)。
+
+## 0.1.2-dev 降落台、战役和满载复测
+
+准备匹配版本的原版桌面、无头服务端 JAR，运行 `python build.py`。请用本地隔离环境。下列程序会自动开设临时服、创建独立玩家目录并使用真实 SDL/OpenGL。压测需要较多内存和图形资源，建议单独运行。
+
+```shell
+python tests/pads.py 147
+python tests/pads.py 157.4
+python tests/pads.py 160.8
+python tests/split.py 160.8 async
+python tests/journey.py serpulo
+python tests/journey.py erekir
+python tests/androidhost.py --fdroid --pads
+python tests/soak.py 3600 12
+```
+
+- `pads.py` 在临时服加入 Scenario，摆放并供给原版建筑，采集物资、耗水、冷却、优先级和存档。保留物流测试日志及截图在 `build/pads-版本/`。旧式回归单独走 `split.py 160.8 async`。
+- `journey.py` 为带补给和战斗辅助的通关回归。输出 `build/journey-星球/时间戳/`，请勿将其中的测试插件或存档用于正常游戏。用 `python tests/reload_journey.py 该次目录` 在隔离副本替换成交付插件，逐一验证已通关的地图文件。
+- `androidhost.py --fdroid --pads` 为 Android 160.8 准备临时地图。手机进入后在命令文件追加 `admin add 玩家名`、`PC /multi join serpulo 64`。等冰冻森林的发射台统计出口，再用安卓点零号地区接收台改线，追加 `scenario peek 170` 核对两台库存。脚本的 `--fdroid` 仅为临时服放行 F-Droid 构建。
+- `soak.py` 参数为实时时长秒数和区块数。在临时服提高同 IP 测试身份上限，关闭自动胜负和波次，预置地图、补料并开放所有测试区。每区 24 条各 50 格的钛传送带、80 架星辉、2 个高级发射台、1 个接收台及卸货带。各区首尾相接运输。所有客户端完成分区并通过状态检查后开始计时，约每 30 秒采样，每 5 分钟另做一次显式保存，最后集合并重启重开各区。使用 `python tests/soak_audit.py build/soak-时间戳` 对完整一小时、12 区的采样、连接、集合和恢复作独立复核。样本中的每区一行依次为区块编号、tick、人数、钛传送带总数、有货带数、非玩家单位数、运行标志、累计发货件数和累计开始降落批数。

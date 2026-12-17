@@ -64,6 +64,16 @@ final class Compat {
         block=field(BlockPlan.class,"block"), researched=field(Rules.class,"researched");
     private static final Class<?> options=campaigns==null?null:campaigns.getType();
     private static final Field legacyPads=field(options,"legacyLaunchPads");
+    private static final Field rateCache=field(SectorInfo.class,"importRateCache");
+    static void imports(Sector s,float[] values){
+        if(rateCache==null)return;
+        float[] cache=(float[])get(rateCache,s.info);
+        if(cache==null||cache.length!=values.length)set(rateCache,s.info,values.clone());
+        else System.arraycopy(values,0,cache,0,values.length);
+    }
+    static void padMode(Planet p,boolean legacy){
+        if(legacyPads!=null)set(legacyPads,get(campaigns,p),legacy);
+    }
     static boolean legacyPads(Planet p){return legacyPads==null||(boolean)get(legacyPads,get(campaigns,p));}
     private static final Field difficulty=field(options,"difficulty"), clear=field(options,"clearSectorOnLose"),
         hiddenItems=field(Planet.class,"hiddenItems");

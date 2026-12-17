@@ -74,6 +74,11 @@ final class CampaignMenus{
         h.<Player>register("camproute","[destination] [source]","查看运输目的地，管理员可重定向发射台。",(a,p) -> {
             if(a.length==1&&a[0].equals("menu")&&ok(p)){routes(p,null,0);return;}
             if(a.length > 0 && !a[0].equals("status") && !p.admin){ Lang.send(p,"仅管理员可修改运输路线。"); return; }
+            if(a.length==2&&"select".equals(a[0])&&ok(p)){
+                Sector here=server.multi.sector(p);Item item=content.item(a[1]);
+                if(item!=null&&!Compat.legacyPads(here.planet))confirmGather(p,here,item,server.freight.pads.redirectable(here,item.name),0);
+                return;
+            }
             Lang.send(p,server.route(a));
         });
         h.<Player>register("sector","<sector> [cargo...]","管理员带全员切换区块。",(a,p) -> {
@@ -141,18 +146,50 @@ final class CampaignMenus{
     }
     private void routes(Player p,Sector source,int pos){
         if(!ok(p))return;
+        Sector here=server.multi.sector(p);
         Page page=new Page(p);List<Sector> list=new ArrayList<>();
-        for(Sector s:server.view().planet.sectors)if(s.hasBase()&&s!=source)list.add(s);
+        for(Sector s:here.planet.sectors)if(s.hasBase()&&s!=source)list.add(s);
         if(p.admin){
+            if(source==null&&!Compat.legacyPads(here.planet))
+                page.add("[accent]按物品汇入当前区块",()->{if(fresh(page,true)&&server.multi.sector(p)==here)gather(p,here,0);});
             list(page,list,pos,CampaignServer::label,s->{
-                if(!fresh(page,true))return;
+                if(!fresh(page,true)||server.multi.sector(p)!=here)return;
                 if(source==null)routes(p,s,0);
                 else settings(p,server.route(new String[]{""+s.id,""+source.id}));
             },i->routes(p,source,i));
-            if(source!=null)page.add("停运",()->{if(fresh(page,true))settings(p,server.route(new String[]{"off",""+source.id}));});
+            if(source!=null)page.add("停运",()->{if(fresh(page,true)&&server.multi.sector(p)==here)settings(p,server.route(new String[]{"off",""+source.id}));});
         }
         page.add("返回",()->settings(p,""));
-        page.show("运输路线",(source==null?"发射基地":label(source)+" →")+"\n"+server.route(new String[0])+"\n"+server.freight.status());
+        page.show("运输路线",(source==null?"发射基地":label(source)+" →")+"\n"+server.route(new String[0])+"\n"+server.route(new String[]{"status"}));
+    }
+    private void gather(Player p,Sector here,int pos){
+        if(!ok(p)||!p.admin||server.multi.sector(p)!=here)return;
+        PadNetwork pads=server.freight.pads;
+        Page page=new Page(p);
+        Map<Item,List<Sector>> choices=new LinkedHashMap<>();
+        for(Item item:content.items()){
+            List<Sector> from=pads.redirectable(here,item.name);
+            if(!from.isEmpty())choices.put(item,from);
+        }
+        list(page,new ArrayList<>(choices.keySet()),pos,i->i.localizedName+" × "+choices.get(i).size(),i->{
+            if(!fresh(page,true)||server.multi.sector(p)!=here)return;
+            confirmGather(p,here,i,choices.get(i),pos);
+        },n->gather(p,here,n));
+        page.add("返回",()->routes(p,null,0));
+        page.show("按物品汇入当前区块",choices.isEmpty()?"没有可改线的出口基地。":label(here)+" · /camproute gather copper");
+    }
+    private void confirmGather(Player p,Sector here,Item i,List<Sector> sources,int pos){
+        if(!p.admin||server.multi.sector(p)!=here)return;
+        if(sources.isEmpty()){Lang.send(p,"没有可改线的出口基地。");return;}
+        PadNetwork pads=server.freight.pads;
+        Page confirm=new Page(p);
+        confirm.add("确认改线",()->{
+            if(!fresh(confirm,true)||server.multi.sector(p)!=here)return;
+            if(!sources.equals(pads.redirectable(here,i.name))){gather(p,here,pos);return;}
+            settings(p,pads.gather(here,i.name));
+        });
+        confirm.add("取消并返回",()->gather(p,here,pos));
+        confirm.show("按物品汇入当前区块",i.localizedName+" × "+sources.size()+" → "+label(here)+"\n将同时改动这些基地的全部出口物品。");
     }
     void parallel(Player p){
         if(!ok(p))return;

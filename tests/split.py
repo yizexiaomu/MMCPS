@@ -46,6 +46,9 @@ def run(v,mode='split'):
    action(b,'/multi on');s.cmd('multi list','并行区块已关闭')
    s.cmd('admin add Summer','Changed admin status');sleep(.7)
    stats(a,'admin=true')
+   if mode=='async':
+    s.cmd("js Vars.state.getPlanet().campaignRules.legacyLaunchPads=true","true")
+    s.cmd("js Vars.state.getPlanet().saveRules()","undefined")
    action(a,'/multi on',1)
    s.cmd('multi list','并行区块 1/')
    action(b,'/multi open erekir');s.cmd('multi list','并行区块 1/')

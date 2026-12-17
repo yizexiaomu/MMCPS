@@ -148,7 +148,7 @@ final class Parallel{
                     return "并行模式仅支持原版内容，检测到 "+m.name;
                 if(mods.getModStrings().size>0)return "并行模式需要原版内容，已保留单区块模式。";
                 dataDirectory.child("campaign-workers").mkdirs();
-                router=new SectorNet(net,this);net=router;enabled=true;arrival=state.getSector();revision++;
+                router=new SectorNet(net,this);net=router;enabled=true;ratesDirty=true;arrival=state.getSector();revision++;
                 state.rules.tags.put("coop-multi","1");Call.setRules(state.rules);
                 return "并行模式已开启。multi open erekir 或 multi open serpulo 区块名。玩家用 /multi 选择。";
             }
@@ -328,10 +328,8 @@ final class Parallel{
             r.hidden=r.sector.save;r.sector.save=null; // exclude from the primary universe's off-screen settlement
             r.observe();
         }
-        if(ratesDirty&&state.getSector()!=null){
-            Compat.refresh(state.getSector());
-            ratesDirty=false;
-        }
+        game.freight.pads.synchronize(ratesDirty);
+        ratesDirty=false;
         unlocks.clear();
     }
     void finish(){

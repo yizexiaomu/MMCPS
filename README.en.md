@@ -1,6 +1,6 @@
 # Mindustry Co-op Campaign
 
-**This branch builds 0.1.2-dev.** See [expedition rules, controls and commands](docs/expeditions.en.md). The public v0.1.1 download below predates expeditions.
+**This branch builds 0.1.2-dev.** See [expedition rules, controls and commands](docs/expeditions.en.md). The public v0.1.1 download below predates expeditions and native landing-pad logistics.
 
 [简体中文](README.md) · **English** · [Download v0.1.1 preview](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.1) · [Test coverage](docs/testing.md)
 
@@ -42,7 +42,17 @@ On desktop, press **N → Sectors** for the planet map and **J** for research. O
 
 Multi-sector play starts disabled. Home controls arrivals and reconnects. Changing home leaves current players where they are. Extra sectors have independent simulation threads in the same JVM and share one server port. Empty live sectors pause. Saving, spending shared resources and travelling may still briefly block other activity. Start with two sectors at 1×. The default limit is four, including home, with a configurable range of two to twelve.
 
-Live freight records actual launches on the same planet. Receipts go to the destination core, with overflow queued across saves. Modern landing-pad cooldowns and passive imports are only partially represented. Make backups before switching versions. Use `campsave` and `exit` before copying **all of config**, including settings, campaign files and match directories.
+### Landing pads in 0.1.2-dev
+
+On a modern planet, power and fuel an advanced launch pad at the origin. Run `/camproute groundZero frozenForest` to ship from Frozen Forest to Ground Zero. Select an item on a landing pad at the destination and connect water and an output belt. In 160.8, an empty, ready pad needs 1,500 water for a batch of 100. Arrival and cooldown each take about 2.5 seconds of game time. Same-item pads share one arrival timer and rotate priority.
+
+The server combines rolling export rates from live and saved bases on the same planet. Live sectors exchange snapshots about every 12 frames, so the display can lag briefly. The game handles water use, landings, unloading and saves. No automatic deposit goes to the core. Empty live worlds pause. To inspect the current sector, use `/camproute status` or open a landing pad with the new helper. Players without the helper can use `/camproute menu`.
+
+Admins can choose **Redirect exports here** on a configured pad or use **Settings → Freight**. `/camproute select copper` opens confirmation. `/camproute gather copper` applies the change immediately. **Each matching base redirects all its exports**, including other items. Stop shipments with `/camproute off frozenForest`. Console commands omit the slash and target the server's original world.
+
+Builds 140–146 and campaigns using legacy launch pads retain direct transfers and a saved overflow queue between live sectors. Unsettled direct transfers from older previews stay on hold under modern rules to prevent double delivery. These rules apply to cooperative play. PvP keeps its own expedition system.
+
+Make backups before switching versions. Use `campsave` and `exit` before copying **all of config**, including settings, campaign files and match directories.
 
 ## Serpulo PvP
 
@@ -67,7 +77,7 @@ Use `/war targets` and `/war price shard` to plan a trip. Example commands are `
 
 ## Scope and building
 
-PvP and multi-sector play are experimental and intended for **vanilla content on dedicated servers**. Third-party management plugins and player lists may only see local players. This release does not add multi-sector hosting to the client. The Android packages include DEX. The new controls were exercised with desktop and simulated touch input. Physical phone and long-running public server tests remain open.
+PvP and multi-sector play are experimental and intended for **vanilla content on dedicated servers**. Third-party management plugins and player lists may only see local players. This release does not add multi-sector hosting to the client. The Android packages include DEX. The controls were tested on desktop and on Mindustry 160.8 in a separate Android 12 emulator, including rerouting a shipment from the landing pad. Physical phones and long-running public servers remain untested.
 
 Use JDK 17 and Python 3.10 or later. Run `python tests/download.py server 160.8`, `python tests/toolchain.py`, `python build.py` and `python tests/smoke.py 160.8`. Server-only builds can skip the toolchain step and use `python build.py server`. See [BUILD.md](BUILD.md) for further checks.
 
