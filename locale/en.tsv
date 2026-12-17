@@ -988,3 +988,68 @@ RTG 发电机	RTG Generator
 沙尘暴	Sandstorm
 降雪	Snow
 孢子风暴	Sporestorm
+按服规登陆	Server default
+北侧	North
+出发基地已失守。	Origin base lost.
+出发区块已变化。	Your departure sector changed.
+登陆方式	Landing mode
+登陆方向	Approach
+低风险	Low risk
+东侧	East
+发送增援	Send reinforcements
+防御阵地	Guard
+后方增援	Reinforce
+仅核心	Core only
+可调部队	Available troops
+可调部队不足。	Not enough eligible troops.
+控制	Control
+控制时间必须小于强攻时限。	Hold time must be shorter than the assault timeout.
+冷却剩余	Cooldown remaining
+连续控制秒数	Hold time (s)
+没有安全的着陆位置。请携兵强攻或选用先遣机。	No safe site. Assault with troops or hire scout aircraft.
+每批兵力上限	Troops per shipment
+目标不可用。	Target unavailable.
+目标核心仓库已满。	Destination core storage full.
+目标已被占用。	Destination already occupied.
+南侧	South
+前哨基地	Outpost
+强攻	Assault
+强攻失败	Assault failed
+强攻时限秒数	Assault timeout (s)
+强攻已关闭。	Assaults disabled.
+请先选择部队或物资。	Select cargo or troops first.
+确认出发	Confirm deployment
+尚未研究	Research required
+未投入的物资已退回。	Unused resources returned.
+无可用投送位置或超出单位上限。	No valid deployment point or unit limit exceeded.
+西侧	West
+先遣队来袭	Incoming assault
+先遣队已抵达	Expedition arrived
+先遣机	Scout aircraft
+先遣机仅用于强攻。	Scout aircraft are for assaults only.
+先遣机每架消耗 100 铜、50 铅。	Each scout costs 100 copper and 50 lead.
+先遣作战	Beachhead assault
+携带部队	Troops
+已有先遣队。	An expedition is already in progress.
+有防空	Anti-air coverage
+预制阵地	Prefab
+预制阵地已关闭。	Prefabs disabled.
+远征部署	Deploy expedition
+远征进度	Expedition progress
+远征设置	Expedition settings
+暂无先遣队。	No expedition in progress.
+增援间隔秒数	Reinforcement interval (s)
+增援已抵达	Reinforcements arrived
+侦察	Scout
+侦察冷却中。	Scouting on cooldown.
+只能增援己方有核心的区块。	Reinforce only sectors with a friendly core.
+重试冷却秒数	Retry cooldown (s)
+移动到开阔地，清除附近火力。	Move to clear terrain and suppress nearby threats.
+强攻需要开启携带部队。	Enable troop transport to use assault mode.
+请先进入先遣队所在区块。	Join the expedition sector first.
+已经是最小阵地。	The smallest footprint is already selected.
+已缩为仅核心，阵地材料已退回。	Switched to core only. Prefab materials returned.
+缩为仅核心	Switch to core only
+仅安全着陆	Safe landing only
+按核心等级	By core tier
+自动	Automatic

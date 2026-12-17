@@ -1,5 +1,7 @@
 # Mindustry Co-op Campaign
 
+**This branch builds 0.1.2-dev.** See [expedition rules, controls and commands](docs/expeditions.en.md). The public v0.1.1 download below predates expeditions.
+
 [简体中文](README.md) · **English** · [Download v0.1.1 preview](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.1) · [Test coverage](docs/testing.md)
 
 Play a shared campaign on a stock Mindustry dedicated server. Work on the same research tree, spread out across live sectors, or start a two-team Serpulo campaign. The client helper is optional. Players with an unmodified game can use chat commands and native menus.

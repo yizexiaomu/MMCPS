@@ -218,7 +218,7 @@ public final class Lane implements Function<Object[],Object>{
     private Object[] tick(Object[] a){
         frameDelta=(Float)a[1];
         String clock=(String)a[2];
-        boolean pause=clock.contains(",1,") || peers.isEmpty() || state.gameOver;
+        boolean pause=clock.contains(",1,") || (peers.isEmpty()&&(war==null||!war.beach.active())) || state.gameOver;
         if(!clock.equals(state.rules.tags.get("coop-clock-160"))){
             state.rules.tags.put("coop-clock-160",clock);
             Call.clientPacketReliable("coop-clock-160",clock);
@@ -232,7 +232,14 @@ public final class Lane implements Function<Object[],Object>{
             double before=state.tick;
             asyncCore.begin();
             try{logic.update();}finally{asyncCore.end();}
-            if(!pause&&!state.gameOver)state.tick=before+Time.delta;
+            if(!pause&&!state.gameOver){
+                state.tick=before+Time.delta;
+                if(war!=null&&war.beach.active()){
+                    war.beach.tick();
+                    if(war.beach.signal==0&&war.beach.age%300==0)
+                        output.accept(new Object[]{"raid",war.beach.side,war.beach.progress()});
+                }
+            }
             if(state.gameOver)break;
         }
         if(war==null && !pause && state.rules.defaultTeam.core()!=null)
@@ -243,7 +250,7 @@ public final class Lane implements Function<Object[],Object>{
             try{netServer.update();}finally{state.rules.pvp=true;}
         }else netServer.update();
         if(war==null && sampled++%15==0)snapshot=Collections.unmodifiableMap(inventory());
-        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot};
+        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot,war==null?0:war.beach.signal};
     }
     private Map<String,Integer> inventory(){
         Map<String,Integer> items=new LinkedHashMap<>();
@@ -251,7 +258,7 @@ public final class Lane implements Function<Object[],Object>{
         return items;
     }
     private Object save(){
-        if(war!=null){SaveIO.save(slot);return "";}
+        if(war!=null){war.beach.save(slot);return "";}
         sector.info.waves=state.rules.waves;sector.info.attack=state.rules.attackMode;
         SaveIO.save(slot);
         sector.saveInfo();

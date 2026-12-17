@@ -1,7 +1,7 @@
 from fixture import inject as fromfixture
 from play import *
-def check(v='160.8',mode='duel'):
- d=base/'build'/('pvp-'+mode+'-'+v);d.mkdir(exist_ok=True)
+def check(v='160.8',mode='duel',scenario=None):
+ d=base/'build'/(((scenario.__name__+'-' if scenario.__name__!='run' else 'exp-') if scenario else 'pvp-')+mode+'-'+v);d.mkdir(exist_ok=True)
  jar=desktop(v);mod=base/'build'/artifact(v)
  sp.run(['javac','-J-Duser.language=en','-encoding','UTF-8','-cp',str(jar),'-d',str(d),str(base/'tests/CheckClient.java')],check=True)
  port=available_port()
@@ -32,6 +32,8 @@ def check(v='160.8',mode='duel'):
   def stats(p,*expect):return check(p,'stats',*expect)
   try:
    s=host()
+   if scenario:
+    s.cmd('war tech all','下局生效');s.cmd('war deftech all','下局生效')
    a=peer('Summer',mode!='bare',mode=='touch');b=peer('Winter',False)
    for p in (a,b):p.expect('CHECK READY',60)
    for i in range(2):s.expect('has connected.',30)
@@ -47,6 +49,11 @@ def check(v='160.8',mode='duel'):
    s.cmd("war inspect","mask=")
    teams=[war(p,mode,"players=2","alive=true","paused=false") for p in (a,b)]
    assert {'sharded','crux'}=={x.split('team=')[1].split()[0] for x in teams}
+   if scenario:
+    scenario(v,mode,s,a,b,teams,act,war,check)
+    assert not any("[E]" in l for l in s.lines)
+    print("PASS expedition",mode,v,flush=True)
+    return
    act(a,'warhud');check(a,'menu','对战设置','队伍科技');act(a,'button 队伍科技');check(a,'menu','传送带')
    act(a,'button 传送带');act(a,'button 确认投入',1.4);act(a,'close')
    war(a,'conveyor=true');war(b,'conveyor=false')

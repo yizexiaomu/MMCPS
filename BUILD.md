@@ -14,6 +14,18 @@ python tests/smoke.py 160.8
 
 R8 可从 [Google Maven](https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.5.35/r8-8.5.35.jar) 下载并另存为 r8.jar。SHA-256 为 `4733945987ee0a840fafc34080b135259e01678412e07212b23f706334290294`。原版 JAR 的下载地址和校验值见 servers.json 与 desktops.json。离线时可将相同文件放到 jars/160.8.jar 和 desktops/160.8.jar。
 
+## 0.1.2-dev 远征测试
+
+先准备同版本的原版桌面和服务端 JAR、构建后的服务端插件、对应版本段助手。以下脚本使用两个独立客户端目录。隔离副本中的 Fixture 补给库存、生成指定生命值的测试单位、模拟封锁和撤退，必要时移动一架先遣飞机至开阔地验证占领。正式构建不会编入 Fixture。
+
+```text
+python tests/expedition.py 160.8 duel
+python tests/expedition.py 160.8 siege
+python tests/expedition.py 157.4 duel
+python tests/expedition.py 140 siege
+python tests/withdraw.py 160.8
+```
+
 ## 可选验证
 
 ```text

@@ -24,6 +24,7 @@ final class Battle{
     boolean legacyPause;
     final Random random;
     final int radius=14;
+    final Beachhead beach=new Beachhead(this);
     Battle(Sector s,boolean npc,long seed){
         sector=s;siege=npc;random=new Random(seed+s.id*700001L);
         for(TechTree.TechNode n:TechTree.all){
@@ -42,6 +43,7 @@ final class Battle{
             world.loadSector(sector);
         }
         Rules rules=state.rules;
+        if(rules.tags.containsKey("coop-load-cap"))rules.unitCap=Integer.parseInt(rules.tags.remove("coop-load-cap"));
         rules.sector=null;rules.loadout.clear();
         Compat.setPlanet(Planets.serpulo);
         rules.env=Planets.serpulo.defaultEnv;
@@ -65,7 +67,7 @@ final class Battle{
         if(!f.exists()){
             ArrayList<Building> remove=new ArrayList<>();
             for(Tile t:world.tiles){
-                if(t.build!=null && t.build.tile==t && (!siege || !first && t.team()==Team.sharded && t.block() instanceof CoreBlock))remove.add(t.build);
+                if(t.build!=null && t.build.tile==t && (!siege || !first && t.team()==Team.sharded))remove.add(t.build);
                 if(t.overlay()==Blocks.spawn)t.clearOverlay();
             }
             for(Building z:remove)if(z.tile.build==z)z.tile.remove();
@@ -81,7 +83,7 @@ final class Battle{
                     Tile at=free(teams[0]);if(at==null)throw new IllegalStateException("No defender site");
                     land(at,1,"shard");
                 }
-                if(teams[side].core()==null){
+                if(!core.equals("stage")&&teams[side].core()==null){
                     Tile at=free(teams[1-side]);
                     if(at==null)throw new IllegalStateException("No safe landing");
                     land(at,side,core);
@@ -116,7 +118,7 @@ final class Battle{
             }
         });
         Events.on(PlayerConnectionConfirmed.class,e->{
-            sendRules(e.player);
+            sendRules(e.player);beach.pilot(e.player);
             if(e.player.dead()&&e.player.team().core()!=null)e.player.checkSpawn();
         });
     }
@@ -211,14 +213,7 @@ final class Battle{
         if(op.equals("war-info"))return detail();
         if(op.equals("war-mask"))return mask();
         if(op.equals("war-tech")){setTech(side,(String)args[2]);return null;}
-        if(op.equals("war-land")){
-            if(t.core()!=null)return false;
-            Tile spot=free(teams[1-side]);if(spot==null)return false;
-            land(spot,side,(String)args[2]);
-            if(args.length>3)give(t,(Map<String,Integer>)args[3]);
-            for(Player p:Groups.player)if(p.con!=null){Call.worldDataBegin(p.con);netServer.sendWorldData(p);}
-            return true;
-        }
+        if(!Arrays.asList("war-stock","war-size","war-give","war-pay").contains(op))return beach.command(op,side,args);
         if(t.core()==null)return false;
         if(op.equals("war-size")){
             int n=0;for(Building c:t.cores())n=Math.max(n,c.block.size);

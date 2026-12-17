@@ -78,7 +78,7 @@ final class Room implements AutoCloseable{
         }
         Object[] v=sample;if(v==null)return;
         tick=((Number)v[0]).doubleValue();wave=(Integer)v[1];players=(Integer)v[2];paused=(Boolean)v[3];
-        lost=(Boolean)v[4];thread=(String)v[5];mask=(Integer)v[6];preview=(Map<String,Integer>)v[7];
+        lost=(Boolean)v[4];thread=(String)v[5];mask=(Integer)v[6];preview=(Map<String,Integer>)v[7];assault=(Integer)v[8];
     }
     final Queue<Object[]> out=new ConcurrentLinkedQueue<>();
     final Path work,stage;
@@ -87,7 +87,7 @@ final class Room implements AutoCloseable{
     final CampaignServer campaign;
     Saves.SaveSlot hidden;
     double tick;
-    int wave,players,mask;
+    int wave,players,mask,assault;
     boolean paused=true,lost,failed,keep;
     String thread="?";
     @SuppressWarnings("unchecked")
@@ -191,6 +191,11 @@ final class Room implements AutoCloseable{
         for(Object[] msg;(msg=out.poll())!=null;){
             outgoing.decrementAndGet();
             String op=(String)msg[0];
+            if(op.equals("raid")){
+                if(owner.game.war.exp.allowed(sector,(Integer)msg[1]))
+                    owner.game.war.exp.notifyTeam((Integer)msg[1],"#"+sector.id+" · "+msg[2]);
+                continue;
+            }
             if(op.equals("unlock")){owner.unlock((String)msg[1]);continue;}
             if(op.equals("capture")||op.equals("lost")){owner.saveSoon=true;continue;}
             if(op.equals("error")){Log.err((Throwable)msg[1]);continue;}

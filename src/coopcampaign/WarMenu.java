@@ -19,7 +19,10 @@ final class WarMenu{
         if(war.active && war.side(p)>=0){
             page.pair("队伍科技",()->tree(p,0),"己方区块",()->sectors(p,false,0));
             if(!war.siege||war.side(p)==0)page.add("发射核心",()->sectors(p,true,0));
-            page.add("核心库存",()->act(p,"stock"));
+            page.pair("核心库存",()->act(p,"stock"),"后方增援",()->supply(p,0));
+            if(war.exp.allowed(war.at(p),war.side(p)))
+                page.pair("远征进度",()->show(p,war.exp.status(war.side(p))),"缩为仅核心",()->confirm(p,"shrink","缩为仅核心"));
+            else page.add("远征进度",()->show(p,war.exp.status(war.side(p))));
         }
         if(p.admin){
             if(!war.active){
@@ -56,9 +59,37 @@ final class WarMenu{
         Page page=menus.new Page(p);
         page.pair("初始科技",()->choose(p,"tech",Arrays.asList("starter","all")),"攻防红方科技",()->choose(p,"deftech",Arrays.asList("starter","all")));
         page.pair("交火上限",()->numbers(p,"fronts",1,12),"进攻补给",()->choose(p,"aid",Arrays.asList("0","250","500","1000")));
-        page.add("区块上限 · "+war.hub.max,()->numbers(p,"limit",2,war.hub.ceiling));
+        page.pair("区块上限 · "+war.hub.max,()->numbers(p,"limit",2,war.hub.ceiling),"远征设置",()->expSettings(p,"",0));
         page.add("返回",()->show(p,""));
         page.show("对战设置",notice+"\n"+war.command(p,"settings")+"\n初始科技下局生效。进攻补给为后到一方额外的铜和铅。");
+    }
+    String modeName(String id){
+        switch(id){
+            case "on":return "开启";
+            case "off":return "关闭";
+            case "auto":return "自动";
+            case "assault":return "强攻";
+            case "direct":return "仅安全着陆";
+            case "core":return "按核心等级";
+            default:return id;
+        }
+    }
+    void expSettings(Player p,String notice,int pos){
+        if(!p.admin)return;
+        Page page=menus.new Page(p);
+        menus.list(page,new ArrayList<>(Expeditions.options.keySet()),pos,k->Expeditions.names.get(k)+" · "+modeName(war.exp.setting(k)),k->{
+            Page q=menus.new Page(p);
+            for(String v:Expeditions.options.get(k))q.add(modeName(v),()->expSettings(p,war.command(p,"exp "+k+" "+v),pos));
+            q.add("返回",()->expSettings(p,"",pos));q.show(Expeditions.names.get(k),modeName(war.exp.setting(k)));
+        },n->expSettings(p,"",n));
+        page.add("返回",()->settings(p,""));page.show("远征设置",notice);
+    }
+    void supply(Player p,int pos){
+        Page page=menus.new Page(p);
+        List<Sector> choices=new ArrayList<>();
+        for(Sector s:war.owners.keySet())if(s!=war.at(p)&&war.owns(s,war.side(p)))choices.add(s);
+        menus.list(page,choices,pos,CampaignServer::label,s->new SortieMenu(this,p,s,null).show(""),n->supply(p,n));
+        page.add("返回",()->show(p,""));page.show("后方增援","只能增援己方有核心的区块。");
     }
     void numbers(Player p,String op,int min,int max){
         List<String> list=new ArrayList<>();for(int i=min;i<=max;i++)list.add(""+i);choose(p,op,list);
@@ -95,7 +126,7 @@ final class WarMenu{
     void sectors(Player p,boolean launch,int pos){
         int side=war.side(p);
         List<Sector> list=new ArrayList<>();
-        for(Sector s:serpulo.sectors)if(launch?war.reachable(war.at(p),s,side):war.owns(s,side))list.add(s);
+        for(Sector s:serpulo.sectors)if(launch?war.reachable(war.at(p),s,side):war.mayJoin(s,side))list.add(s);
         Page page=menus.new Page(p);
         menus.list(page,list,pos,CampaignServer::label,s->{
             if(!launch){act(p,"join "+s.id);return;}
@@ -107,28 +138,8 @@ final class WarMenu{
     void chooseCore(Player p,Sector s){
         Page page=menus.new Page(p);
         for(String core:new String[]{"shard","foundation","nucleus"}){
-            if(war.unlocked(war.side(p),"core-"+core))page.add(core,()->cargo(p,s,core,new LinkedHashMap<>(),0));
+            if(war.unlocked(war.side(p),"core-"+core))page.add(core,()->new SortieMenu(this,p,s,core).show(""));
         }
         page.add("返回",()->sectors(p,true,0));page.show("发射核心",CampaignServer.label(s));
-    }
-    void cargo(Player p,Sector s,String core,Map<String,Integer> amounts,int pos){
-        Page page=menus.new Page(p);
-        List<String> items=new ArrayList<>();
-        for(mindustry.type.Item item:mindustry.Vars.content.items())if(Compat.allowed(item,serpulo))items.add(item.name);
-        menus.list(page,items,pos,k->k+" "+amounts.getOrDefault(k,0),k->{
-            Page q=menus.new Page(p);
-            for(int n:new int[]{1,10,50,100,500,1000})q.pair("−"+n,()->adjust(p,s,core,amounts,pos,k,-n),"+"+n,()->adjust(p,s,core,amounts,pos,k,n));
-            q.add("返回",()->cargo(p,s,core,amounts,pos));q.show(k,""+amounts.getOrDefault(k,0));
-        },k->cargo(p,s,core,amounts,k));
-        StringBuilder cmd=new StringBuilder("launch "+s.id+" "+core);
-        amounts.forEach((k,n)->cmd.append(" ").append(k).append("=").append(n));
-        page.add("发射核心",()->confirm(p,cmd.toString(),CampaignServer.label(s)));
-        page.add("返回",()->chooseCore(p,s));
-        page.show("携带物资",war.price(core)+"\n"+core+" · "+amounts);
-    }
-    void adjust(Player p,Sector s,String core,Map<String,Integer> map,int pos,String k,int n){
-        int next=Math.max(0,Math.min((int)(War.loadout(core).findCore().itemCapacity*serpulo.launchCapacityMultiplier),map.getOrDefault(k,0)+n));
-        if(next==0)map.remove(k);else map.put(k,next);
-        cargo(p,s,core,map,pos);
     }
 }
