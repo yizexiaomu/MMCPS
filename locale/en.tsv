@@ -1,0 +1,990 @@
+区块	Sector
+并行区块	Sectors
+搜索区块名或编号	Name or sector ID
+定位队伍	Find team
+正在同步地图	Loading map
+并行模式	Multi-sector
+可开放新区块	You can open sectors
+可自行前往已开放区块	Join any open sector
+管理员	Admin
+切换会带上全队	The whole team travels
+仅可查看	View only
+由服主或管理员切换	Admins can travel
+查看前往方案	Review trip
+开放此区块	Open sector
+查看切换方案	Review travel
+返回战场	Back to game
+星球	Planet
+详情	Details
+并行	Multi
+返回	Back
+联机战役	Co-op campaign
+拖动旋转	Drag to rotate
+滚轮缩放	Scroll to zoom
+点击区块查看	Select a sector
+当前	Here
+已占领	Captured
+交战	Combat
+可选	Available
+正在读取服务端区块信息…	Loading sector data…
+交战中	Under attack
+未开放	Locked
+没有匹配的区块	No matching sectors
+区块简介	Sector details
+星球地图	Planet map
+共享科技	Research
+战役设置	Settings
+战役	Co-op
+暂停	Pause
+继续	Resume
+正在同步	Syncing
+已开启	Enabled
+已关闭	Disabled
+返回星球地图	Back to map
+取消并返回	Cancel
+人	players
+设置已变化，请重新选择。	Settings changed. Select again.
+未收到操作结果，请核对最新状态。	No reply. Check the current status.
+并行模式已开启。	Multi-sector mode enabled.
+已开启。点“选取区块”，在地图上选择要开放的地点。	Enabled. Pick a sector on the map to open it.
+正在等待服务器确认…	Waiting for the server…
+正在同步区块信息…	Loading sectors…
+选择集合地点	Choose a rally point
+选择新主区	Choose home
+选择要保留的区块，下一步确认全员集合。	Choose the sector to keep. Confirm on the next screen.
+新加入及重连的玩家会到达新主区。	New and returning players arrive here.
+主区	Home
+关闭并行并集合	Merge sectors
+开放所选区块	Open selected sector
+更换主区	Set home
+将保存所有区块，所有在线玩家都会移到这里。其他区块将停止完整模拟。	Save all sectors and bring everyone here. Other sectors stop live simulation.
+开放后玩家可以自行前往。现有玩家留在原处。	Players can join this sector. No one moves automatically.
+只改变新玩家、重连玩家和回主区的目的地。当前玩家不会移动。	Only arrivals, reconnects and trips home will change.
+确认关闭并集合	Confirm merge
+确认开放区块	Confirm opening
+确认设为主区	Confirm home
+当前区块	Current sector
+开启后这里将成为主区。你可以在地图上开放其他区块，让队友分开行动。	This becomes home. Open other sectors on the map so teammates can split up.
+当前为单区块模式。只有服主或管理员可以开启并行。	One sector is active. An admin can enable multiple sectors.
+开启并行模式	Enable multi-sector
+已开放区块	Open sectors
+全服在线	Online
+在这里	Here
+前往	Join
+地图所选	Selected
+已达上限，请先调整区块上限。	Increase the sector limit first.
+暂时不能开放，请在区块详情查看前置要求。	Check sector details for prerequisites.
+选取区块	Pick sector
+前往只移动你自己。新加入和重连时从主区出发。	Only you move. New arrivals and reconnects start at home.
+区块上限	Sector limit
+含主区，修改后自动保存。区块越多，占用内存越大。	Includes home. Saved automatically. Each active sector needs memory.
+运输路线	Freight
+查看联机战役星球地图。	Open campaign map.
+当前没有运行战役。	No active campaign.
+仅服主或管理员可以切换区块。	Only admins can switch sectors.
+操作过快，请稍后再试。	Please wait and retry.
+并行设置已变化，请重新选择。	Sector settings changed. Select again.
+只有服主或管理员可以修改并行设置。	Only admins can change sector settings.
+并行模式已关闭。	Multi-sector mode disabled.
+发射基地已变化，请重新选择。	Launch base changed. Select again.
+无效操作。	Invalid action.
+目标区块未开放或不可用，请重新选择。	Sector unavailable. Choose another.
+队伍所在区块	Current team sector
+分区	Secondary
+已建立基地	Base established
+已冻结	Frozen
+第	Wave
+波	<skip>
+运输至	Shipping to
+基地库存	Base inventory
+暂无物资	Empty
+需要占领	Capture
+发射基地	Launch base
+库存	Stock
+发射所需	Required
+发射物资不足	Insufficient launch materials
+可选倍率	Speeds
+全服调速，	Set speed,
+暂停，	pause,
+继续。	resume.
+管理员设置调速和暂停权限。	Admins can set speed permissions.
+仅管理员可以设置调速权限。	Only admins can change speed permissions.
+全服速度	Speed
+。原版客户端建议使用	. Recommended speed for vanilla clients
+倍速。	×.
+已暂停（继续后	Paused (resume at
+调速和暂停权限	Speed and pause permissions
+仅管理员，	admins only,
+全员	everyone
+调速权限已设为	Speed access set to
+（含暂停和继续）	(including pause and resume)
+请先启动战役。	Start the campaign first.
+调速权限	Speed access
+同步插件	Synced clients
+仅管理员可调速或暂停，当前全服速度	Only admins can adjust speed. Current speed
+控制台	Console
+有玩家未连接同步插件，建议保持	Some clients lack sync. Recommended speed
+菜单已过期，请重新打开。	Menu expired. Reopen it.
+操作失败，请联系服主查看日志。	Action failed. Ask the host to check logs.
+本服当前未运行战役。	No active campaign.
+当前无权使用科研菜单。	Research access denied.
+战役难度	Difficulty
+仅管理员可以修改难度。	Only admins can change difficulty.
+仅管理员可以保存战役。	Only admins can save the campaign.
+共享科技树，可按中文名或内部名查看节点。	Browse shared research by name or ID.
+当前星球未找到该科技。	Unknown technology on this planet.
+向指定科技投入现有材料，可分次投入。	Contribute to research in installments.
+管理员设置科研权限。	Admins can set research access.
+仅管理员可修改科研权限。	Only admins can change research access.
+查看本星球区块，管理员可切换。	Browse sectors. Admins can travel.
+查看运输目的地，管理员可重定向发射台。	View routes. Admins can redirect shipments.
+仅管理员可修改运输路线。	Only admins can change routes.
+管理员带全员切换区块。	Admins can move everyone.
+仅管理员可切换区块。	Only admins can switch sectors.
+战况和科研权限。管理员可切换星球。	View campaign and research access. Admins can change planets.
+仅管理员可切换星球。	Only admins can change planets.
+你的编号	Your ID
+可投入科研	Can research
+只读	Read only
+科研菜单未授权	Research unavailable
+赛普罗	Serpulo
+塞普罗	Serpulo
+科研权限	Research access
+保存	Save
+战役存档失败。	Campaign save failed.
+区块暂停与继续	Pause individual sectors
+自动选择语言	Use game language
+科研策略	Research policy
+确认	Confirm
+停运	Stop route
+（主区）	(home)
+开放区块	Open sector
+刷新状态	Refresh
+已开放	Open
+在线	Online
+前往只移动自己。	Only you move.
+开启后当前区块成为主区。	The current sector will become home.
+需由服主或管理员开启。	An admin must enable this.
+个区块	sectors
+返回并行区块	Back to sectors
+并行区块上限	Sector limit
+当前上限	Current limit
+，含主区。调整后会保存到服务端。	, including home. Saved on the server.
+同时运行的区块越多，占用的内存越大。	Each active sector requires memory.
+选择集合区块	Choose a rally sector
+请选择全员集合地点，下一步确认关闭。	Choose the destination. Confirm next.
+当前主区	Current home
+请先开放另一个区块。	Open another sector first.
+更换主区不会移动在线玩家。	Current players stay where they are.
+将保存全部区块并把全员带到这里。	Save all sectors and bring everyone here.
+新加入和重连的玩家会到这里。在线玩家留在原地。	New arrivals and reconnects start here. Current players stay in place.
+关闭	Close
+上一页	Previous
+下一页	Next
+确认投入现有材料	Contribute materials
+查看满足前置的科技	Available research
+科技树首页	Research root
+返回上级	Parent
+共享科技树	Shared research
+投入会消耗共享库存，材料不足时保留进度。	Uses shared stock. Partial progress is saved.
+只读模式。	Read only.
+满足前置的科技	Available research
+共	Total
+项，点选查看费用与库存。	nodes. Choose one to see costs and stock.
+基地	Bases
+当前位置	Location
+选择星球浏览区块。并行模式下可进入已开放区块。	Choose a planet to explore or join an open sector.
+返回星球列表	Back to planets
+已有基地	Base
+仅管理员可开放或合并区块。	Only admins can open or merge sectors.
+发射消耗	Launch costs
+仅自己前往	Travel alone
+设为主区	Set home
+关闭并集合到这里	Merge here
+开放并行区块	Open live sector
+确认全员切换	Move everyone
+返回区块列表	Back to sectors
+区块失守。	Sector lost.
+秒后返回可用基地，若没有基地则重新着陆起始区块。	seconds until return to a base or the starting sector.
+战况	Status
+全服倍率	Speed
+，用	. Use
+查看下一站。	to see destinations.
+请先用	First use
+开服。	to start hosting.
+请先关闭并行模式再修改难度。	Merge sectors before changing difficulty.
+此版本没有原版战役难度选项，使用该版本默认规则。	This build uses its default campaign difficulty.
+当前没有进行中的战役。	No active campaign.
+发射区块必须是本星球已有的基地。	Choose a source base on this planet.
+目的区块必须是本星球已有的基地。	Choose a destination base on this planet.
+目标区块暂不可用。	Sector unavailable.
+（未保存）	(unsaved)
+未运行战役。请在控制台输入	No campaign. Run in console
+科技树	Research
+找不到区块，请用	Unknown sector. Use
+查看编号。	for IDs.
+区块文件或元数据异常，已保护原存档，请恢复完整	Invalid sector save or metadata. Original protected. Restore a full
+备份。	backup.
+尚有防护区块未占领	Capture shielding sectors first
+请先在科技树解锁该区块	Unlock this sector through research first
+尚不满足相邻基地的发射要求	Adjacent launch requirements unmet
+暂无可发射的安全基地或物资不足	No safe base or insufficient stock
+进攻中	Attacking
+防守中	Defending
+可着陆	Landing available
+返回已有基地或起始区块时不能携带发射物资。	Existing bases and starting sectors cannot receive launch cargo.
+该区块不允许选择核心。	Core selection unavailable here.
+核心可选	Choose a core
+或	or
+所选核心尚未解锁，或大于发射基地已有的核心。	Core locked or larger than the source core.
+该区块使用固定物资。	This sector uses fixed cargo.
+物资格式或数量无效。示例	Invalid cargo. Example
+，每种最多	, limit per item
+并行模式已开启。用	Multi-sector enabled. Use
+开放区块，或	to open a sector or
+指定集合地点。	to merge.
+关闭当前非战役地图。	to stop the current map.
+当前区块存档失败，已取消切换。	Save failed. Travel cancelled.
+切换失败，已返回上一存档，请查看控制台。	Travel failed. Restored previous save. Check console.
+战役加载失败，已停止托管以保护存档。请查看日志。	Campaign loading failed. Hosting stopped to protect saves. Check logs.
+未能启动监听，请检查端口。	Could not listen. Check the port.
+战役就绪	Campaign ready
+战役存档失败，请通知服主检查磁盘和日志。	Save failed. Ask the host to check disk space and logs.
+原版默认	Default
+在途物资	Pending shipments
+战役控制	Campaign controls
+并行区块列表；管理员可开启、开放和指定集合区块。	List sectors. Admins can enable, open and merge.
+前往管理员已开放的区块。	Join an open sector.
+失守	Lost
+运行	Running
+故障	Failed
+并行区块已关闭。管理员输入	Multi-sector off. Admins can use
+开启。	to enable.
+开启战役。	to start the campaign.
+，可设	, range
+至	to
+（含主区）。	(including home).
+上限须为	Limit must be an integer from
+之间的整数，含主区。	including home.
+上限不能低于已加载的区块数。请先集合全员。	Merge first. Limit cannot be below active sector count.
+并行区块上限已设为	Sector limit set to
+当前战役不能保存，未开启并行模式。	Could not save. Multi-sector mode remains off.
+并行模式仅支持原版内容，检测到	Multi-sector requires vanilla content. Detected
+并行模式需要原版内容，已保留单区块模式。	Multi-sector requires vanilla content. Single-sector mode retained.
+区块名。玩家用	sector. Players use
+选择。	to choose.
+并行区块未开启。	Multi-sector is off.
+请指定集合区块，例如	Select a rally sector, e.g.
+找不到目标区块。	Unknown destination.
+请先开放目标区块，并确认它尚未失守。	Open a valid sector first.
+该区块已经是主区。	Already home.
+主区已设为	Home set to
+。新加入和重连的玩家将抵达这里。	. New and returning players arrive here.
+玩家在游戏内输入	Players can use
+编号。	ID.
+操作失败，检查服务端日志。	Action failed. Check server logs.
+数量	count
+区块已经开放	Already open
+已达并行区块上限	Sector limit reached
+主区已失守。	Home lost.
+发射基地正在并行运行，请先集合到该基地后再发射。	Merge into the launch base first.
+保存失败，取消开放。	Save failed. Opening cancelled.
+发射库存已变化。	Stock changed. Try again.
+区块已运行，保存异常，请使用	Sector running. Save failed. Use
+重试。	to retry.
+区块已开放	Sector opened
+，输入	. Enter
+选择区块。	to choose a sector.
+只能进入管理员已开放的区块。	Join an open sector only.
+连接尚未就绪。	Connection pending.
+你已在此区块。	Already here.
+正在切换，请稍后再试。	Travelling. Please wait.
+正在前往	Travelling to
+进入失败，已送回主区。	Travel failed. Returned home.
+请选择已经开放的区块，或从主区可直接到达的目标。	Select an open sector or a destination reachable from home.
+集合区块已失守或故障，请换一个。	Rally sector lost or unavailable. Choose another.
+有区块未能保存，并行模式保持开启。	Save failed. Multi-sector remains on.
+已结束并行，目标加载未完成。	Multi-sector stopped. Destination unavailable.
+并行模式已关闭，全员集合	Merged at
+并行模式已关闭	Multi-sector off
+集合	Rally
+原主区不可用，主区已改回	Home unavailable. Returning to
+运行异常，保留最近存档。	failed. Last save retained.
+已失守。	lost.
+全员可投，	everyone can contribute,
+全员可查，	everyone can view,
+仅管理员菜单。	admins only.
+名字或	name or
+可单独设置。	for individual access.
+清除全部例外。	clears overrides.
+科研策略已设为	Research policy set to
+，保留单独授权与限制。	. Individual overrides retained.
+已清除所有玩家的单独科研设置。	All overrides cleared.
+重名，请使用	Duplicate name. Use
+未找到在线玩家。使用完整名字或	Player not found. Use a full name or
+显示的	shown
+管理员已有科研权限。	Admins already have research access.
+你的科研权限已更新。	Research access updated.
+可以投入资源。	Contributions allowed.
+不能投入资源。	Contributions disabled.
+已解锁	Unlocked
+前置	Prerequisites
+可投	Available
+未运行战役。	No active campaign.
+没有找到当前星球的科技。	Unknown technology on this planet.
+已满足前置条件的科技	Available research
+上级	Parent
+研究	Research
+生产	Produce
+占领	Capture
+在	At
+建立基地	Establish base
+登陆	Land
+需要	Requires
+你没有科研投入权限。	Research permission denied.
+没有找到当前星球的科技，请用	Unknown technology. Use
+查看。	to browse.
+已解锁，没有重复扣料。	Already unlocked. Nothing charged.
+前置条件尚未满足。	Prerequisites unmet.
+共享库存中没有可投入的材料。	Insufficient shared stock.
+共享科研完成	Shared research complete
+已部分投入	Partial contribution
+，本次消耗	, spent
+件。	items.
+保存失败，请通知服主。	Save failed. Notify the host.
+黄队	Yellow
+红队	Red
+星球对战未开启。	PvP is off.
+攻防	Siege
+双队	Duel
+交火	Contested
+胜方	Winner
+无人占领	Unclaimed
+休眠	Dormant
+初始科技	Starting tech
+红方科技	Red tech
+交火上限	Front limit
+进攻补给	Attacker aid
+下局生效	Next match
+上限不能低于已加载的区块数。	Limit cannot be below the active sector count.
+交火上限必须为	Front limit must be
+，不能小于现有战场数。	, at least the current number of fronts.
+仅管理员可以修改对战设置。	Only admins can change match settings.
+请等待分队。	Waiting for team assignment.
+对战暂停或已结束。	Match paused or finished.
+操作失败，请检查服务端日志。	Action failed. Check server logs.
+请先关闭当前并行模式或对战。	Stop multi-sector mode or the current match first.
+星球对战仅支持原版内容。	PvP requires vanilla content.
+没有可恢复的对战。	No match to resume.
+请用创建对战时的游戏版本恢复。	Resume with the original game version.
+只能进入己方有核心的区块。	Your team needs a core in this sector.
+进入失败，请重试。	Join failed. Retry.
+可发射区块	Launch targets
+请先生产该物品。	Produce this item first.
+只能发往相邻区块或已研究的主线区块。	Launch to a neighbor or researched campaign sector.
+交火区块已达上限。	Front limit reached.
+所选核心尚未解锁。	Core locked.
+发射基地的核心过小。	Source core too small.
+物资格式或数量无效。	Invalid cargo or amount.
+已达并行区块上限。	Sector limit reached.
+没有安全的着陆位置。	No safe landing site.
+已着陆	Landed
+队伍科技	Team research
+己方区块	Team sectors
+发射核心	Launch core
+核心库存	Core stock
+双队开局	Start duel
+原版攻防	Start siege
+恢复上局	Resume match
+保存并停止	Save and stop
+停止后玩家将断开连接。	Stopping disconnects all players.
+对战设置	Match settings
+将保存合作战役并开启新对战。恢复上局将指向新对战。	Save co-op and start a new match. Resume will point to the new match.
+攻防红方科技	Defender tech
+初始科技下局生效。进攻补给为后到一方额外的铜和铅。	Tech applies next match. Aid grants extra copper and lead to the second team landing.
+起始科技	Starter
+全部解锁	All unlocked
+确认投入	Contribute
+携带物资	Cargo
+，	,
+。	.
+、	,
+（	(
+）	)
+：	:
+！	!
+数增级单位重构工厂	Additive Reconstructor
+发射台	Launch Pad
+劫难	Afflict
+空军工厂	Air Factory
+电弧	Arc
+芳油	Arkycite
+芳石块	Arkyic Boulder
+芳石	Arkyic Stone
+芳石喷口	Arkyic Vent
+芳石墙	Arkyic Wall
+装甲传送带	Armored Conveyor
+装甲管道	Armored Duct
+大气收集器	Atmospheric Concentrator
+玄武岩块	Basalt Boulder
+玄武岩喷口	Basalt Vent
+玄武岩	Basalt
+基本装配厂模块	Basic Assembler Module
+大型电池	Large Battery
+电池	Battery
+激光连接器	Beam Link
+激光节点	Beam Node
+激光塔	Beam Tower
+铍石块	Beryllic Boulder
+铍石墙	Beryllic Stone Wall
+铍石	Beryllic Stone
+大型铍墙	Large Beryllium Wall
+铍墙	Beryllium Wall
+防爆闸门	Blast Door
+爆破钻头	Airblast Drill
+爆炸物混合器	Blast Mixer
+蓝地垫	Bluemat
+石块	Boulder
+撕裂	Breach
+导管桥	Bridge Conduit
+传送带桥	Bridge Conveyor
+建造塔	Build Tower
+画板	Canvas
+碳化物坩埚	Carbide Crucible
+大型碳化物墙	Large Carbide Wall
+碳化物墙	Carbide Wall
+碳石块	Carbon Boulder
+碳石	Carbon Stone
+碳石喷口	Carbon Vent
+碳石墙	Carbon Wall
+焦土	Charred Stone
+标识贴片 (白色)	Character Overlay (White)
+标识贴片	Character Overlay
+化学燃烧室	Chemical Combustion Chamber
+墙壁粉碎机	Cliff Crusher
+悬崖	Cliff
+煤炭离心机	Coal Centrifuge
+染色地板	Colored Floor
+染色墙壁	Colored Wall
+火力发电机	Combustion Generator
+导管	Conduit
+构筑器	Constructor
+容器	Container
+传送带	Conveyor
+大型铜墙	Large Copper Wall
+铜墙	Copper Wall
+卫城核心	Core: Acropolis
+城堡核心	Core: Bastion
+堡垒核心	Core: Citadel
+次代核心	Core: Foundation
+终代核心	Core: Nucleus
+初代核心	Core: Shard
+核心区	Core Zone
+陨石坑	Craters
+冷冻液混合器	Cryofluid Mixer
+风化晶体	Crystal Blocks
+水晶簇	Crystal Cluster
+晶石地板	Crystal Floor
+晶石球	Crystal Orbs
+晶石块	Crystalline Boulder
+晶石墙	Crystalline Stone Wall
+晶石	Crystalline Stone
+晶石喷口	Crystalline Vent
+培养机	Cultivator
+氰合成机	Cyanogen Synthesizer
+气旋	Cyclone
+安山岩块	Dacite Boulder
+安山岩墙	Dacite Wall
+安山岩	Dacite
+暗金属	Dark Metal
+暗面板 1	Dark Panel 1
+暗面板 2	Dark Panel 2
+暗面板 3	Dark Panel 3
+暗面板 4	Dark Panel 4
+暗面板 5	Dark Panel 5
+暗面板 6	Dark Panel 6
+黑沙污水	Dark Sand Tainted Water
+黑沙浅滩	Dark Sand Water
+黑沙	Dark Sand
+大型解构器	Large Deconstructor
+深污水	Deep Tainted Water
+深水	Deep Water
+高密红石	Dense Red Stone
+温差发电机	Differential Generator
+扩散	Diffuse
+二极管	Battery Diode
+泥土墙	Dirt Wall
+泥土	Dirt
+解离机	Disassembler
+驱离	Disperse
+分配器	Distributor
+大门	Large Door
+门	Door
+物品管道桥	Duct Bridge
+物品管道路由器	Duct Router
+管道装卸器	Duct Unloader
+物品管道	Duct
+沙丘岩	Dune Wall
+双管	Duo
+电制热机	Electric Heater
+电解机	Electrolyzer
+空	Empty
+爆裂钻头	Eruption Drill
+多幂级单位重构工厂	Exponential Reconstructor
+铁石块	Ferric Boulder
+铁陨石坑	Ferric Craters
+铁石墙	Ferric Stone Wall
+铁石	Ferric Stone
+通量反应堆	Flux Reactor
+力墙投影	Force Projector
+厄兆	Foreshadow
+雷光	Fuse
+石墨压缩机	Graphite Press
+石墨墙	Graphitic Wall
+草地	Grass
+陆军工厂	Ground Factory
+冰雹	Hail
+热量反应堆	Heat Reactor
+热量传输机	Heat Redirector
+热量路由器	Heat Router
+热量源	Heat Source
+灼热岩石	Hot Rock
+超核处理器	Hyper Processor
+冰雪地	Ice Snow
+冰墙	Ice Wall
+冰	Ice
+照明器	Illuminator
+冲击钻头	Impact Drill
+冲击反应堆	Impact Reactor
+脉冲泵	Impulse Pump
+焚化炉	Incinerator
+行星际加速器	Interplanetary Accelerator
+反向分类器	Inverted Sorter
+物品源	Item Source
+物品黑洞	Item Void
+交叉器	Junction
+窑炉	Kiln
+蓝瑟	Lancer
+接收台	Landing Pad
+大型画板	Large Canvas
+高级墙壁粉碎机	Advanced Cliff Crusher
+大型构筑器	Large Constructor
+大型逻辑显示屏	Large Logic Display
+大型载荷质量驱动器	Large Payload Mass Driver
+高级等离子钻机	Advanced Plasma Bore
+大型护盾投影器	Large Barrier Projector
+激光钻头	Laser Drill
+发射台[lightgray]（旧版）	Launch Pad [lightgray](Legacy)
+流体容器	Liquid Container
+流体交叉器	Liquid Junction
+流体路由器	Liquid Router
+液体源	Liquid Source
+流体储罐	Liquid Tank
+液体黑洞	Liquid Void
+逻辑显示屏	Logic Display
+逻辑处理器	Logic Processor
+光辉	Lustre
+熔融岩石	Magma Rock
+魔灵	Malign
+质量驱动器	Mass Driver
+机甲组装厂	Mech Assembler
+机甲制造厂	Mech Fabricator
+机甲重构厂	Mech Refabricator
+机械钻头	Mechanical Drill
+机械泵	Mechanical Pump
+熔毁	Meltdown
+熔炉	Melter
+内存库	Memory Bank
+内存元	Memory Cell
+修理投影	Mend Projector
+修理器	Mender
+信息板	Message
+金属地板 2	Metal Floor 2
+金属地板 3	Metal Floor 3
+金属地板 4	Metal Floor 4
+金属地板 5	Metal Floor 5
+损坏的金属地板	Damaged Metal Floor
+金属地板 1	Metal Floor 1
+金属地基 1	Metal Tiles 1
+金属地基 10	Metal Tiles 10
+金属地基 11	Metal Tiles 11
+金属地基 12	Metal Tiles 12
+金属地基 13	Metal Tiles 13
+金属地基 2	Metal Tiles 2
+金属地基 3	Metal Tiles 3
+金属地基 4	Metal Tiles 4
+金属地基 5	Metal Tiles 5
+金属地基 6	Metal Tiles 6
+金属地基 7	Metal Tiles 7
+金属地基 8	Metal Tiles 8
+金属地基 9	Metal Tiles 9
+金属墙 1	Metal Wall 1
+金属墙 2	Metal Wall 2
+金属墙 3	Metal Wall 3
+微型处理器	Micro Processor
+矿渣液	Slag
+苔藓地	Moss
+泥巴	Mud
+多重压缩机	Multi-Press
+倍乘级单位重构工厂	Multiplicative Reconstructor
+海军工厂	Naval Factory
+瘤变反应堆	Neoplasia Reactor
+石油钻井	Oil Extractor
+超速穹顶	Overdrive Dome
+超速投影	Overdrive Projector
+溢流管道	Overflow Duct
+溢流门	Overflow Gate
+氧化室	Oxidation Chamber
+差扰	Parallax
+载荷传送带	Payload Conveyor
+载荷装载器	Payload Loader
+载荷质量驱动器	Payload Mass Driver
+载荷路由器	Payload Router
+载荷源	Payload Source
+载荷卸载器	Payload Unloader
+载荷黑洞	Payload Void
+鹅卵石	Pebbles
+相织布导管桥	Phase Conduit
+相织布传送带桥	Phase Conveyor
+相织制热机	Phase Heater
+相织布合成机	Phase Synthesizer
+大型相织布墙	Large Phase Wall
+相织布墙	Phase Wall
+相织布编织器	Phase Weaver
+松树	Pine
+等离子钻机	Plasma Bore
+塑钢压缩机	Plastanium Compressor
+塑钢传送带	Plastanium Conveyor
+大型塑钢墙	Large Plastanium Wall
+塑钢墙	Plastanium Wall
+电镀导管	Plated Conduit
+气动钻头	Pneumatic Drill
+冷冻液	Cryofluid
+大型电力节点	Large Power Node
+电力节点	Power Node
+电力源	Power Source
+电力黑洞	Power Void
+高级再重构工厂	Prime Refabricator
+脉冲导管	Pulse Conduit
+粉碎机	Pulverizer
+紫灌木丛	Pur Bush
+硫化物混合器	Pyratite Mixer
+热解发生器	Pyrolysis Generator
+雷达	Radar
+红钻墙	Red Diamond Wall
+红冰石块	Red Ice Boulder
+红冰墙	Red Ice Wall
+红冰	Red Ice
+红石块	Red Stone Boulder
+红石喷口	Red Stone Vent
+红石墙	Red Stone Wall
+红石	Red Stone
+红地垫	Redmat
+赤藻	Redweed
+再生投影器	Regen Projector
+风化墙	Regolith Wall
+风化岩	Regolith
+强化流体带桥	Reinforced Bridge Conduit
+强化导管	Reinforced Conduit
+强化容器	Reinforced Container
+强化流体容器	Reinforced Liquid Container
+强化流体交叉器	Reinforced Liquid Junction
+强化流体路由器	Reinforced Liquid Router
+强化流体储罐	Reinforced Liquid Tank
+强化信息板	Reinforced Message
+强化载荷传送带	Reinforced Payload Conveyor
+强化载荷路由器	Reinforced Payload Router
+强化泵	Reinforced Pump
+大型强化合金墙	Large Reinforced Surge Wall
+强化合金墙	Reinforced Surge Wall
+强化仓库	Reinforced Vault
+移除矿	Remove Ore
+移除墙体	Remove Wall
+维修点	Repair Point
+维修塔	Repair Turret
+流纹石块	Rhyolite Boulder
+流纹岩坑	Rhyolite Crater
+流纹石喷口	Rhyolite Vent
+流纹岩墙	Rhyolite Wall
+流纹岩	Rhyolite
+浪涌	Ripple
+回转泵	Rotary Pump
+粗糙流纹岩	Rough Rhyolite
+路由器	Router
+RTG 发电机	RTG Generator
+符文贴片 （红队）	Rune Overlay (Crux)
+符文贴片	Rune Overlay
+盐墙	Salt Wall
+盐碱地	Salt
+齐射	Salvo
+砂岩块	Sand Boulder
+沙子	Sand
+沙墙	Sand Wall
+浅滩	Sand Water
+创伤	Scathe
+分裂	Scatter
+火焰	Scorch
+超巨型废墙	Gigantic Scrap Wall
+巨型废墙	Huge Scrap Wall
+大型废墙	Large Scrap Wall
+废墙	Scrap Wall
+裂解	Segment
+分离机	Separator
+页岩块	Shale Boulder
+页岩墙	Shale Wall
+页岩地	Shale
+水	Water
+护盾投影器	Barrier Projector
+盾墙	Shielded Wall
+飞船组装厂	Ship Assembler
+飞船制造厂	Ship Fabricator
+飞船重构厂	Ship Refabricator
+脉冲地雷	Shock Mine
+震爆塔	Shockwave Tower
+灌木丛	Shrubs
+电弧硅炉	Silicon Arc Furnace
+热能坩埚	Silicon Crucible
+硅冶炼厂	Silicon Smelter
+矿渣离心机	Slag Centrifuge
+矿渣制热机	Slag Heater
+矿渣焚化炉	Slag Incinerator
+解构器	Deconstructor
+小型热量传输机	Small Heat Redirector
+天谴	Smite
+雪岩块	Snow Boulder
+雪树	Snow Pine
+雪墙	Snow Wall
+雪	Snow
+大型太阳能板	Large Solar Panel
+太阳能板	Solar Panel
+分类器	Sorter
+太空	Space
+敌人出生点	Enemy Spawn
+幽灵	Spectre
+孢子簇	Spore Cluster
+孢子苔藓地	Spore Moss
+孢子树	Spore Pine
+孢子压缩机	Spore Press
+孢子墙	Spore Wall
+涡轮发电机	Steam Generator
+岩石喷口	Stone Vent
+石墙	Stone Wall
+石头	Stone
+升华	Sublimate
+合金传送带	Surge Conveyor
+合金坩埚	Surge Crucible
+合金路由器	Surge Router
+合金冶炼厂	Surge Smelter
+巨浪电力塔	Surge Tower
+大型合金墙	Large Surge Wall
+合金墙	Surge Wall
+蜂群	Swarmer
+开关	Switch
+污水	Tainted Water
+坦克组装厂	Tank Assembler
+坦克制造厂	Tank Fabricator
+坦克重构厂	Tank Refabricator
+石油	Tar
+标靶	Target Dummy
+卷须	Tendrils
+无量级单位重构工厂	Tetrative Reconstructor
+热能发电机	Thermal Generator
+钍反应堆	Thorium Reactor
+大型钍墙	Large Thorium Wall
+钍墙	Thorium Wall
+推进器残骸	Thruster
+逻辑显示单元	Tiled Logic Display
+泰坦	Titan
+钛传送带	Titanium Conveyor
+大型钛墙	Large Titanium Wall
+钛墙	Titanium Wall
+海啸	Tsunami
+大型钨墙	Large Tungsten Wall
+钨墙	Tungsten Wall
+涡轮冷凝器	Turbine Condenser
+反向溢流管	Underflow Duct
+反向溢流门	Underflow Gate
+单位物流装载器	Unit Cargo Loader
+单位物流卸载点	Unit Cargo Unload Point
+单位维修塔	Unit Repair Tower
+装卸器	Unloader
+仓库	Vault
+排气冷凝器	Vent Condenser
+鲜艳水晶簇	Vibrant Crystal Cluster
+抽水机	Water Extractor
+波浪	Wave
+枯萎的白树	White Tree Dead
+白树	White Tree
+世界内存元	World Cell
+世界信息板	World Message
+世界处理器	World Processor
+世界开关	World Switch
+黄石块	Yellow Stone Boulder
+黄石地板	Yellow Stone Plates
+黄石喷口	Yellow Stone Vent
+黄石墙	Yellow Stone Wall
+黄石	Yellow Stone
+黄珊瑚	Yellowcoral
+铍	Beryllium
+爆炸混合物	Blast Compound
+碳化物	Carbide
+煤炭	Coal
+铜	Copper
+休眠囊肿	Dormant Cyst
+裂变产物	Fissile Matter
+石墨	Graphite
+铅	Lead
+钢化玻璃	Metaglass
+氧化物	Oxide
+相织布	Phase Fabric
+塑钢	Plastanium
+硫化物	Pyratite
+沙	Sand
+废料	Scrap
+硅	Silicon
+孢子荚	Spore Pod
+巨浪合金	Surge Alloy
+钍	Thorium
+钛	Titanium
+钨	Tungsten
+氰气	Cyanogen
+镓液	Gallium
+氢气	Hydrogen
+瘤液	Neoplasm
+氮气	Nitrogen
+臭氧	Ozone
+矿渣	Slag
+埃里克尔	Erekir
+太阳	Sun
+庇护前哨	Aegis
+风化山脉	Atlas
+环礁群岛	Atolls
+风蚀盆地	Basin
+生物质合成区	Biomass Synthesis Facility
+破碎火山	Caldera
+边际海湾	Humid Coastline
+陨坑战场	Cratered Battleground
+碳岩裂隙	Crevice
+十字路口	Crossroads
+荒芜裂谷	Desolate Rift
+萃取前哨	Extraction Outpost
+工业区 32M	Facility 32 M
+飞船遗址	Fallen Vessel
+边陲哨站	Frontier
+冰冻森林	Frozen Forest
+真菌通道	Fungal Pass
+熔石要塞	Geothermal Stronghold
+零号地区	Ground Zero
+冲击区 0078	Impact 0078
+菌疫峡谷	Infested Canyons
+交错丘陵	Intersect
+岩溶洞穴	Karst
+岩浆湖	Lake
+海滨船厂	Littoral Shipyard
+芳油湿地	Marsh
+菌丝堡垒	Mycelial Bastion
+海军要塞	Naval Fortress
+核裂阵	Nuclear Production Complex
+始发地区	The Onset
+起源	Origin
+增生区	Overgrowth
+横堑峰峦	Peaks
+深险峡湾	Perilous Harbor
+行星发射终端	Planetary Launch Terminal
+贫瘠峡谷	Ravine
+遗迹海岸	Ruinous Shores
+盐碱荒滩	Salt Flats
+平行岭谷	Siege
+横断山谷	Split
+绵延群山	Stained Mountains
+晶石要塞	Stronghold
+沉没码头	Sunken Pier
+孢染丛林	Tainted Woods
+焦油田	Tar Fields
+实验禁区	Testing Grounds
+风化海峡	Weathered Channels
+风吹群岛	Windswept Islands
+爆炸	Blasted
+燃烧	Burning
+腐蚀	Corroded
+缴械	Disarmed
+动态	Dynamic
+麻痹	Electrified
+迅捷	Fast
+冻结	Freezing
+无敌	Invincible
+熔化	Melting
+泥泞	Muddy
+超频	Overclock
+过载	Overdrive
+弱化	Sapped
+保护	Shielded
+电击	Shocked
+缓慢	Slow
+孢子减速	Spore Slowed
+油浸	Tarred
+静止	Unmoving
+潮湿	Wet
+玄武	Aegires
+阿尔法	Alpha
+天灾	Anthicus
+月影	Antumbra
+毒蛊	Arkyid
+装配无人机	Assembly Drone
+毒蛛	Atrax
+遮蔽	Avert
+贝塔	Beta
+戟鲸	Bryde
+天赐	Cleroi
+天帝	Collaris
+领主	Conquer
+死星	Corvus
+爬虫	Crawler
+江豚	Cyerce
+尖刀	Dagger
+悲怆	Disrupt
+日蚀	Eclipse
+挣脱	Elude
+发散	Emanate
+苏醒	Evoke
+星辉	Flare
+堡垒	Fortress
+伽马	Gamma
+天垠	Horizon
+策动	Incite
+循迹	Locus
+战锤	Mace
+货运无人机	Manifold
+巨像	Mega
+天守	Merui
+飞鲨	Minke
+独影	Mono
+龙王	Navanax
+新星	Nova
+消散	Obviate
+要塞	Oct
+海神	Omura
+电鳗	Oxynoe
+幻型	Poly
+准绳	Precept
+恒星	Pulsar
+雷霆	Quad
+耀星	Quasar
+遏止	Quell
+王座	Reign
+潜螺	Retusa
+梭鱼	Risso
+权杖	Scepter
+蛟龙	Sei
+血蛭	Spiroct
+围护	Stell
+天理	Tecta
+天蝎	Toxopid
+征服	Vanquish
+灾星	Vela
+苍穹	Zenith
+雾	Fog
+降雨	Rain
+沙尘暴	Sandstorm
+降雪	Snow
+孢子风暴	Sporestorm

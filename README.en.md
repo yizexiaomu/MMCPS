@@ -1,0 +1,72 @@
+# Mindustry Co-op Campaign
+
+[简体中文](README.md) · **English** · [Download v0.1.1 preview](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.1) · [Test coverage](docs/testing.md)
+
+Play a shared campaign on a stock Mindustry dedicated server. Work on the same research tree, spread out across live sectors, or start a two-team Serpulo campaign. The client helper is optional. Players with an unmodified game can use chat commands and native menus.
+
+## Install
+
+1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/CoopCampaign-Parallel-140-160.8.jar). Put it in `config/mods/` and remove older copies.
+2. Run `java -jar server-release.jar`. Enter `campaign` at the console to start or resume. Grant an online player admin status with `admin add PlayerName` before splitting into sectors.
+3. Join through **Play → Join Game**. For the map overlay and speed controls, install one matching helper below. Import a JAR on desktop or an unopened ZIP on Android, then restart the game.
+
+| Game build | Desktop | Android |
+| --- | --- | --- |
+| 154–160.8 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-154-160.8.zip) |
+| 147–153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-147-153.zip) |
+| 140–146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-140-146.zip) |
+
+Chinese is the default documentation and console language. English clients get English menus automatically. Use `/lang en`, `/lang zh` or `/lang auto` to change your preference. The host can use `camplang en` or `camplang zh` for console feedback. The base game's descriptions and some built-in help still use the game's language.
+
+## Co-op controls
+
+On desktop, press **N → Sectors** for the planet map and **J** for research. On Android, tap **Co-op**. Open **Settings** or type `/campsettings`. The server checks every action, including button presses. Omit the slash in the server console. Commands involving a particular player or team require an in-game player.
+
+| Goal | In-game command | Access |
+| --- | --- | --- |
+| Map, research or sector menu | `/planetmap`, `/tech`, `/multi` | Players, subject to research policy |
+| Research conveyor | `/research conveyor` | Authorized players |
+| Set research policy | `/techperm all`, `/techperm view`, `/techperm admin`, `/techperm grant PlayerName` | Admin |
+| Enable multi-sector play | `/multi on`, then `/multi open erekir 10` | Admin |
+| Join an open sector | `/multi join erekir 10` or `/multi join home` | Players |
+| Set home or adjust capacity | `/multi home erekir 10`, `/multi limit 4` | Admin |
+| Pause a sector | `/multi pause erekir 10`, `/multi resume erekir 10` | Admin |
+| Merge everyone at home | `/multi off home` | Admin |
+| Change speed or pause | `/speed 2`, `/speed pause`, `/speed resume` | Admin by default, configurable with `/speedperm all` |
+| Change difficulty or save | `/campdifficulty normal`, `/campsave` | Admin. Merge first for difficulty. Older builds use their defaults |
+| View or set freight | `/camproute menu`, `/camproute status`, `/camproute frozenForest groundZero` | All can view. Admins set destination followed by source |
+
+![Settings, freight and PvP on the sector panel](docs/controls-en.png)
+
+Multi-sector play starts disabled. Home controls arrivals and reconnects. Changing home leaves current players where they are. Extra sectors have independent simulation threads in the same JVM and share one server port. Empty live sectors pause. Saving, spending shared resources and travelling may still briefly block other activity. Start with two sectors at 1×. The default limit is four, including home, with a configurable range of two to twelve.
+
+Live freight records actual launches on the same planet. Receipts go to the destination core, with overflow queued across saves. Modern landing-pad cooldowns and passive imports are only partially represented. Make backups before switching versions. Use `campsave` and `exit` before copying **all of config**, including settings, campaign files and match directories.
+
+## Serpulo PvP
+
+Open **Sectors → PvP** or type `/war`. Merge any active co-op sectors first. An idle server can start a match directly from the console. The co-op campaign and each match use separate saves. Players are assigned to the smaller team and retain their membership when reconnecting with the same identity.
+
+- **Duel** starts two teams far apart in one randomly selected sector. Each gets a flat 29 × 29 starting area, equal local resource patches, 200 copper and 100 lead. Enemy waves and AI bases are removed. Destroy every opposing core across the planet to win.
+- **Siege** starts at Ground Zero. Yellow launches expeditions. Red controls existing enemy buildings and receives a core on maps without one. Yellow wins by holding Planetary Launch Terminal alone. Red wins by eliminating every yellow core.
+
+| Match control | Command |
+| --- | --- |
+| Create a match | `/war start duel` or `/war start siege` |
+| Starting tech for the next match | `/war tech starter` or `/war tech all`. Set siege defenders separately with `/war deftech starter` or `/war deftech all` |
+| Maximum contested sectors | `/war fronts 2` (1–12). Dormant contested sectors still count |
+| Additional copper and lead for the second team landing | `/war aid 0`, `250`, `500` or `1000` |
+| Simultaneously loaded sectors | `/war limit 4` (2–12, shared with co-op) |
+| Match pause | `/war pause on` and `/war pause off` |
+| Save, stop, resume | `/war save`, `/war stop`, `/war resume`. Stopping disconnects everyone. Resume uses the latest match and requires the same game build |
+
+Players can use `/war status`, `/war settings`, `/war stock`, `/war tree`, `/war cost conveyor` and `/war research conveyor`. Research uses local team inventory and is shared across that team's sectors. Main campaign destinations up to Planetary Launch Terminal cost resources based on difficulty. Adjacent sectors are also accessible. Expansion presets are excluded.
+
+Use `/war targets` and `/war price shard` to plan a trip. Example commands are `/war launch groundZero shard copper=100 lead=50` and `/war join groundZero`. Core prices come from the game. A failed landing with no safe space is refunded. Launching leaves teammates in place. Recommended first trial settings are two fronts and 250 aid for duel, or one front with starter technology for both teams in siege. [Detailed balance proposals in Chinese](docs/pvp.md).
+
+## Scope and building
+
+PvP and multi-sector play are experimental and intended for **vanilla content on dedicated servers**. Third-party management plugins and player lists may only see local players. This release does not add multi-sector hosting to the client. The Android packages include DEX. The new controls were exercised with desktop and simulated touch input. Physical phone and long-running public server tests remain open.
+
+Use JDK 17 and Python 3.10 or later. Run `python tests/download.py server 160.8`, `python tests/toolchain.py`, `python build.py` and `python tests/smoke.py 160.8`. Server-only builds can skip the toolchain step and use `python build.py server`. See [BUILD.md](BUILD.md) for further checks.
+
+Released under [GPL v3](LICENSE). Game assets and names come from [Mindustry](https://github.com/Anuken/Mindustry) and [Arc](https://github.com/Anuken/Arc). [MindustryY](https://github.com/UniverseEmbedded/MindustryY) and [ArcY](https://github.com/UniverseEmbedded/ArcY) informed the in-process sector design.

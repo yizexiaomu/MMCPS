@@ -63,6 +63,8 @@ final class Compat {
         campaigns=field(Planet.class,"campaignRules"), gameOverHandler=field(ServerControl.class,"gameOverListener"),
         block=field(BlockPlan.class,"block"), researched=field(Rules.class,"researched");
     private static final Class<?> options=campaigns==null?null:campaigns.getType();
+    private static final Field legacyPads=field(options,"legacyLaunchPads");
+    static boolean legacyPads(Planet p){return legacyPads==null||(boolean)get(legacyPads,get(campaigns,p));}
     private static final Field difficulty=field(options,"difficulty"), clear=field(options,"clearSectorOnLose"),
         hiddenItems=field(Planet.class,"hiddenItems");
     private static final Method onPlanet=method(Item.class,"isOnPlanet",Planet.class),

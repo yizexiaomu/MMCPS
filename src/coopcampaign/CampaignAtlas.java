@@ -25,7 +25,8 @@ final class CampaignAtlas{
         this.menus = menus;
         netServer.addPacketHandler(channel,this::request);
         netServer.clientCommands.<Player>register("planetmap","查看联机战役星球地图。",(a,p) -> {
-            if(!server.running()){p.sendMessage("当前没有运行战役。");return;}
+            if(server.war.active){server.war.menu.show(p,"");return;}
+            if(!server.running()){Lang.send(p,"当前没有运行战役。");return;}
             if(server.hasSync(p)) Call.clientPacketReliable(p.con,channel,"open "+epoch);
             else menus.planets(p);
         });
@@ -69,7 +70,7 @@ final class CampaignAtlas{
         boolean review = "review".equals(a[0]);
         boolean panel = "view71".equals(a[0]);
         if(!action && !panel && !review && !"view".equals(a[0])) return;
-        if(review && !p.admin && !server.multi.enabled){p.sendMessage("仅服主或管理员可以切换区块。");return;}
+        if(review && !p.admin && !server.multi.enabled){Lang.send(p,"仅服主或管理员可以切换区块。");return;}
         long now=Time.millis();
         if(!action && !review && now-recent.getOrDefault(p,0L)<100L) return;
         if(!action)recent.put(p,now);
@@ -79,14 +80,14 @@ final class CampaignAtlas{
         Sector s=planet.sectors.get(id);
         if(action){
             if(now-commands.getOrDefault(p,0L)<150L){
-                Call.clientPacketReliable(p.con,channel,"result "+epoch+"\n操作过快，请稍后再试。");return;
+                Call.clientPacketReliable(p.con,channel,"result "+epoch+Lang.text(p,"\n操作过快，请稍后再试。"));return;
             }
             commands.put(p,now);
             String sentEpoch=epoch;
             String reply=apply(p,s,a[4],a[5],a[6]);
             if(server.running() && sentEpoch.equals(epoch) && server.multi.present(p)){
                 recent.remove(p);
-                Call.clientPacketReliable(p.con,channel,"result "+sentEpoch+"\n"+reply);
+                Call.clientPacketReliable(p.con,channel,"result "+sentEpoch+"\n"+Lang.text(p,reply));
             }
             return;
         }
@@ -99,7 +100,7 @@ final class CampaignAtlas{
         if(server.multi.enabled)summaries.clear();
         String header=epoch+" "+planet.name+" "+s.id+" "+(p.admin?"1":"0")+" "+(travel?"1":"0")+" "+summary(planet);
         if(panel)header+=" "+snapshot(launch);
-        Call.clientPacketReliable(p.con,channel,header+"\n"+describe(s,launch));
+        Call.clientPacketReliable(p.con,channel,header+"\n"+Lang.text(p,describe(s,launch)));
     }
     // Only new clients request this extra field. No names, addresses or player identifiers are sent.
     private String snapshot(CampaignServer.Launch launch){
@@ -146,7 +147,7 @@ final class CampaignAtlas{
                 b.append("\n运输至 ").append(label(s.info.destination));
             b.append("\n\n[accent]基地库存[]");
             int[] count={0};
-            (live==null?s.items():live.stock()).each((item,num)->{
+            (live==null?s.items():live.displayStock()).each((item,num)->{
                 if(num>0){count[0]++;b.append("\n").append(item.localizedName).append("   ").append(num);}
             });
             if(count[0]==0) b.append("\n暂无物资");

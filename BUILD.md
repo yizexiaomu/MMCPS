@@ -35,13 +35,24 @@ python tests/panel.py 160.8 mixed
 python tests/play.py 160.8 full
 python tests/split.py 160.8
 python tests/split.py 160.8 triple
+python tests/split.py 160.8 async
+python tests/battle.py 140 147 157.4 160.5 160.8
+python tests/war.py 160.8 duel
+python tests/war.py 160.8 siege
+python tests/panel.py 160.8 settings
 python tests/cycles.py 160.8 5
 python tests/cycles.py 140 4
 ```
 
 这些联机脚本在独立临时目录创建服务器和客户端。桌面测试需要可用的 SDL/OpenGL。triple 与 cycles 还需要 JDK 自带的 jcmd。panel 的 desktop 测试桌面助手，touch 在 SDL 中模拟触控布局，bare 使用两个未装助手的客户端，mixed 测试装助手和未装助手的玩家同服。测试结果输出到 build 目录。测试通过控制台在临时战役中补充资源并触发占领，避免在正在使用的服务器上运行这些测试动作。
 
-手动复测安卓时可运行 `python tests/androidhost.py`。脚本启动临时战役服和桌面玩家，输出随机端口，约 24 分钟后自动退出。本轮 F-Droid 测试使用 `python tests/androidhost.py --fdroid`，该选项仅在临时服开启允许自定义客户端。可复制助手 JAR 并将副本后缀改为 ZIP，在独立安卓环境用同版游戏导入，重启后以 Mobile 为名连接测试服。在 build/android-run/commands.txt 末尾每行追加一个控制台命令，前缀 `PC ` 发给桌面测试客户端，单独一行 `exit` 结束。用 `admin add Mobile` 授权，在手机地图里调整上限、开启并行、开放始发地区、更换主区、前往并集合，用 `multi list` 和 `PC stats` 检查两端人数和区块。
+手动复测安卓时可运行 `python tests/androidhost.py`。脚本启动临时战役服和桌面玩家，输出随机端口，约 24 分钟后自动退出。v0.1.0 的 F-Droid 测试使用 `python tests/androidhost.py --fdroid`，该选项仅在临时服开启允许自定义客户端。可复制助手 JAR 并将副本后缀改为 ZIP，在独立安卓环境用同版游戏导入，重启后以 Mobile 为名连接测试服。在 build/android-run/commands.txt 末尾每行追加一个控制台命令，前缀 `PC ` 发给桌面测试客户端，单独一行 `exit` 结束。用 `admin add Mobile` 授权，在手机地图里调整上限、开启并行、开放始发地区、更换主区、前往并集合，用 `multi list` 和 `PC stats` 检查两端人数和区块。
+
+## v0.1.1 验证方法
+
+构建时会将 locale/en.tsv 的英文界面词条和原版内容名打包为共享字典，两端使用同一份字节码源。无须在服务器上安装语言包。原版中文和英文内容名称取自 Mindustry 资源。生成的 Java 文件仅存在于临时构建目录。
+
+battle 测试原版无头服上的新建、保存、重载和返回合作。war 和 async 仅在隔离测试目录内向插件副本加入 tests/Fixture.java。该文件用于放入测试材料、触发真实发射载荷、延迟指定执行器和移除指定阵营的核心。构建入口只编译 src 或 client 及 shared，发布包不含该测试入口。
 
 ## 实现参考
 

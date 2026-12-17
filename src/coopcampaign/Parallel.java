@@ -16,6 +16,7 @@ import static coopcampaign.CampaignServer.*;
 /** Primary sector owns admission, shared research, permissions, the public socket and saved metadata. */
 final class Parallel{
     final CampaignServer game;
+    final Set<Sector> stopped=new HashSet<>();
     final Map<Sector,Room> rooms=new LinkedHashMap<>();
     final Map<NetConnection,Visit> moved=new IdentityHashMap<>();
     final Map<NetConnection,Long> lastMove=new IdentityHashMap<>();
@@ -28,7 +29,7 @@ final class Parallel{
     long revision;
     SectorNet router;
     Sector view;
-    boolean enabled,saveSoon,inFrame,closing;
+    boolean enabled,saveSoon,inFrame,closing,ratesDirty=true;
     long seq;
     static class Visit{
         final Room room;final long id;
@@ -36,12 +37,13 @@ final class Parallel{
     }
     Parallel(CampaignServer server,CommandHandler console){
         game=server;
-        console.register("multi","[action] [target...]","Multi-sector: on, open, home, limit, list, off <planet> <sector>.",a->Log.info("@",Strings.stripColors(command(null,a))));
+        console.register("multi","[action] [target...]","Multi-sector: on, open, home, limit, list, off <planet> <sector>.",a->Log.info("@",Lang.console(command(null,a))));
         netServer.clientCommands.<Player>register("multi","[action] [target...]","并行区块列表；管理员可开启、开放和指定集合区块。",(a,p)->{
+            if(game.war.active){game.war.menu.show(p,"");return;}
             if(a.length==0 && game.running()){game.menus.parallel(p);return;}
-            p.sendMessage(command(p,a));
+            Lang.send(p,command(p,a));
         });
-        netServer.clientCommands.<Player>register("joinsector","<planet> [sector]","前往管理员已开放的区块。",(a,p)->p.sendMessage(command(p,new String[]{"join",String.join(" ",a)})));
+        netServer.clientCommands.<Player>register("joinsector","<planet> [sector]","前往管理员已开放的区块。",(a,p)->Lang.send(p,command(p,new String[]{"join",String.join(" ",a)})));
         Events.on(PlayerLeave.class,e->{lastMove.remove(e.player.con);});
         Events.on(PlayerJoin.class,e->{
             if(!enabled || home()==state.getSector())return;
@@ -51,7 +53,7 @@ final class Parallel{
             Core.app.post(()->{
                 if(enabled && game.running() && p.isAdded() && p.con==connection && connection!=null &&
                     connection.isConnected() && !connection.kicked && home()!=state.getSector() && !moved.containsKey(connection)){
-                    p.sendMessage(join(p,home()));
+                    Lang.send(p,join(p,home()));
                 }
             });
         });
@@ -151,6 +153,13 @@ final class Parallel{
                 return "并行模式已开启。multi open erekir 或 multi open serpulo 区块名。玩家用 /multi 选择。";
             }
             if(!enabled)return "并行区块未开启。";
+            if(op.equals("pause")||op.equals("resume")){
+                Sector chosen=resolve(t,p);
+                if(chosen==null||!usable(chosen))return "目标区块暂不可用。";
+                if(op.equals("pause"))stopped.add(chosen);else stopped.remove(chosen);
+                revision++;game.pauseEmpty();
+                return key(chosen)+" · "+(stopped.contains(chosen)?"暂停":"继续");
+            }
             if(!op.equals("open") && !op.equals("join") && !op.equals("off") && !op.equals("home"))return help();
             if(t.length<2)return op.equals("off")?"请指定集合区块，例如 multi off home 或 multi off erekir 10。":help();
             Sector dest=resolve(t,p);
@@ -186,10 +195,11 @@ final class Parallel{
                 plan.from.removeItems(plan.cost);charged=true;
                 if(plan.from==state.getSector())Compat.prepare(plan.from);
             }
-            room.commit();
+            room.prepareSave();
             committed=true;
-            rooms.put(dest,room);revision++;
+            rooms.put(dest,room);revision++;ratesDirty=true;
             room.drain(this);
+            room.runAsync(state.rules.tags.get("coop-clock-160"),CampaignClock.factor());
             if(!game.checkpointSafe())return "区块已运行，保存异常，请使用 campsave 重试。";
             Log.info("Parallel sector started: @ | @",room.name,room.work.getFileName());
             announce("区块已开放 · "+key(dest)+" · "+label(dest)+"，输入 /multi 选择区块。");
@@ -201,10 +211,11 @@ final class Parallel{
             }
         }
     }
+    void broadcast(String text){for(Player p:players())Lang.send(p,text);}
     void announce(String text){
-        for(Player p:players())p.sendMessage("[accent]"+text);
+        for(Player p:players())Lang.send(p,"[accent]"+text);
     }
-    private void removeRoot(Player p){
+    void removeRoot(Player p){
         Unit u=p.unit();
         if(u!=null && u.spawnedByCore && !u.dead)Call.unitDespawn(u);
         p.clearUnit();p.remove();Call.playerDisconnect(p.id);
@@ -217,7 +228,7 @@ final class Parallel{
         if(c.player!=null)game.menus.forget(c.player);
         saveSoon=true;
     }
-    private void reset(Player p){
+    void reset(Player p){
         boolean admin=p.admin;p.reset();p.admin=admin;
         // A playerDisconnect tombstone on clients remaining in the world blocks reuse of the old ID.
         if(!p.isAdded())p.id=mindustry.entities.EntityGroup.nextId();
@@ -243,7 +254,7 @@ final class Parallel{
             }else{
                 Visit v=new Visit(room,++seq);
                 moved.put(c,v);room.clients.put(v.id,c);
-                room.call("join",v.id,c.address,c.uuid,c.usid,c.mobile,p.name,p.locale,p.color.rgba(),p.admin);
+                room.call("join",v.id,c.address,c.uuid,c.usid,c.mobile,p.name,p.locale,p.color.rgba(),p.admin,Lang.language(p));
                 Call.worldDataBegin(c);room.drain(this);
             }
             Log.info("Sector transfer @ -> @",p.plainName(),key(dest));
@@ -283,6 +294,17 @@ final class Parallel{
         announce("并行模式已关闭，全员集合 · "+label(dest));
         return "并行模式已关闭 · 集合 "+key(dest);
     }
+    int holds;
+    void hold(){
+        if(holds++>0)return;
+        try{
+            for(Room r:rooms.values())r.hold();
+            for(Room r:rooms.values())r.fence();
+        }catch(RuntimeException x){release();throw x;}
+    }
+    void release(){
+        if(--holds==0)for(Room r:rooms.values())r.release();
+    }
     void checkpoint() throws IOException{
         if(!enabled||inFrame||closing)return;
         for(Room r:rooms.values())r.commit();
@@ -302,9 +324,13 @@ final class Parallel{
         for(Room r:rooms.values()){
             if(r.failed)continue;
             for(String n:unlocks)r.queue("unlock",n);
-            r.delta=Time.delta;r.rate=CampaignClock.factor();r.clock=state.rules.tags.get("coop-clock-160");
+            r.time(stopped.contains(r.sector)?"1,1,admin":state.rules.tags.get("coop-clock-160"),CampaignClock.factor());
             r.hidden=r.sector.save;r.sector.save=null; // exclude from the primary universe's off-screen settlement
-            r.begin();
+            r.observe();
+        }
+        if(ratesDirty&&state.getSector()!=null){
+            Compat.refresh(state.getSector());
+            ratesDirty=false;
         }
         unlocks.clear();
     }
@@ -312,7 +338,7 @@ final class Parallel{
         if(!inFrame)return;
         for(Room r:rooms.values()){
             if(r.hidden!=null){r.sector.save=r.hidden;r.hidden=null;}
-            r.finish();
+            r.observe();
         }
         inFrame=false;
     }
@@ -320,15 +346,18 @@ final class Parallel{
         if(!enabled)return;
         for(Room r:new ArrayList<>(rooms.values())){
             if(!enabled || !rooms.containsKey(r.sector))break;
+            r.collect(game.freight);
             r.drain(this);
             if(!enabled)break;
-            if(r.lost || r.failed){
+            if(rooms.get(r.sector)!=r)continue;
+            if(r.failed){game.suspend("Sector stopped: "+r.name);return;}
+            if(r.lost){
                 for(NetConnection c:new ArrayList<>(r.clients.values())){
                     lastMove.remove(c);
                     if(c.player!=null)join(c.player,state.getSector());
                 }
-                if(!r.failed)try{r.commit();}catch(Exception e){Log.err(e);r.failed=true;}
-                rooms.remove(r.sector);r.close();saveSoon=true;revision++;
+                if(!game.checkpointSafe()){game.suspend("Lost sector save failed: "+r.name);return;}
+                ratesDirty=true;stopped.remove(r.sector);rooms.remove(r.sector);r.close();saveSoon=true;revision++;
                 if(arrival==r.sector){arrival=state.getSector();announce("原主区不可用，主区已改回 "+key(arrival));}
                 announce("并行区块 "+r.name+(r.failed?" 运行异常，保留最近存档。":" 已失守。"));
             }
@@ -336,14 +365,16 @@ final class Parallel{
         if(saveSoon && enabled && game.running()){saveSoon=false;game.checkpointSafe();}
     }
     void closeRooms(){
-        enabled=false;arrival=null;revision++;
+        enabled=false;arrival=null;revision++;stopped.clear();
         if(router!=null && net==router)net=router.base;
+        if(game.running())Compat.refresh(state.getSector());
         router=null;
         if(state.rules!=null)state.rules.tags.put("coop-multi","0");
         for(Room r:rooms.values())r.close();
         rooms.clear();moved.clear();lastMove.clear();unlocks.clear();saveSoon=false;
     }
     void shutdown(){
+        if(game.war!=null&&game.war.active){game.war.shutdown();return;}
         if(!enabled||closing)return;
         try{
             if(game.running()){

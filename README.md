@@ -1,15 +1,17 @@
 # Mindustry 联机战役
 
+**简体中文** · [English](README.en.md) · [塞普罗对战与平衡方案](docs/pvp.md)
+
 在原版 Mindustry 专用服务器上一起打战役。玩家可以共享科技进度，也能分头行动，一个人留守零号地区，另一个人去埃里克尔开荒。管理员可以随时选择集合地点，带全员回到同一区块。
 
-**[下载 v0.1.0](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.0) · [安装与指令](docs/guide.md) · [从源码构建](BUILD.md) · [测试范围](docs/testing.md)**
+**[下载 v0.1.1 预发布版](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.1) · [安装与指令](docs/guide.md) · [从源码构建](BUILD.md) · [测试范围](docs/testing.md)**
 
 ![星球地图与战役区块列表](docs/map.png)
 
 ## 安装
 
 1. 服主准备与玩家版本一致的 [Mindustry 原版专用服务端](https://github.com/Anuken/Mindustry/releases) 和 Java 17。已有战役请先正常停服并备份整个 `config`。
-2. 下载 [服务端插件（140 至 160.8）](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.0/CoopCampaign-Parallel-140-160.8.jar)，放进服务端的 `config/mods/`。同一插件只保留一份。
+2. 下载 [服务端插件（140 至 160.8）](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/CoopCampaign-Parallel-140-160.8.jar)，放进服务端的 `config/mods/`。同一插件只保留一份。
 3. 运行 `java -jar server-release.jar`，在服务端控制台输入 `campaign`，新建或继续战役。
 4. 玩家通过“加入游戏”连接服务器。未安装助手也能使用聊天指令和原版菜单。
 
@@ -19,11 +21,24 @@
 
 | Mindustry 版本 | 电脑 | 安卓 |
 | --- | --- | --- |
-| 154 至 160.8，含 157.4 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.0/TechClick-MobilePC-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.0/TechClick-MobilePC-154-160.8.zip) |
-| 147 至 153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.0/TechClick-MobilePC-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.0/TechClick-MobilePC-147-153.zip) |
-| 140 至 146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.0/TechClick-MobilePC-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.0/TechClick-MobilePC-140-146.zip) |
+| 154 至 160.8，含 157.4 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-154-160.8.zip) |
+| 147 至 153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-147-153.zip) |
+| 140 至 146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-140-146.zip) |
 
 电脑按 **N** 查看星球地图，按 **J** 打开科技树。安卓点左侧 **战役**。没有助手时，输入 `/planetmap`、`/tech` 或 `/multi`。
+
+## v0.1.1 怎样开对战
+
+**从合作战役进入**时，先关闭并行并集合，打开 **星球地图 → 并行区块 → PvP**。安卓也可以点 **战役 → PvP**。没装助手时输入 **`/war`**。点 **对战设置** 选好参数，再确认开局。控制台可以在未开地图时直接输入 `war start duel` 或 `war start siege`。
+
+| 模式 | 开局与目标 |
+| --- | --- |
+| 双队开局 | 两队在同一区块远距离着陆，各有 29 × 29 格平整矿区，独立科研和发射。消灭对手在整个星球上的全部核心获胜 |
+| 原版攻防 | 从零号地区开始，黄队远征，红队真人接管原版敌方建筑。黄队独占行星发射终端或红队摧毁所有黄方核心时结束 |
+
+局内点 **PvP** 或输入 `/war`。初始科技、攻防红方科技、同时交火数、进攻补给、区块上限、暂停、保存都有对应按钮和指令。默认双方使用起始科技，最多两个交火区，进攻补给为零。[阅读完整规则、指令和六种平衡方案](docs/pvp.md)。
+
+对战与合作分开存档。**`war stop` 会保存并断开玩家**，之后可用 `war resume` 恢复最近一局。首次试玩前请备份整个 `config`。
 
 ## 怎样分头行动
 
@@ -51,7 +66,8 @@
 - 支持原版专用服的塞普罗、埃里克尔战役。客户端本地主持和第三方内容模组的多区运行暂不支持。
 - 所有区块共用一个 Java 进程和端口。额外开放的区块各有模拟线程，有人时完整运行，空区保持加载并暂停。上限默认 4 个，包含主区，可调到 2 至 12 个。
 - 共享科研按所属星球扣料。全服调速支持暂停和 21 档倍率。未安装助手的玩家参与时建议保持 1 倍速。
-- 跨区物流尚不完整。迁移或维护前请集合，执行 `campsave`，正常退出并备份整个 `config`。
+- 地图的 **并行区块** 面板增加 **战役设置** 和 **运输路线**，也可用 `/campsettings`、`/camproute menu`。额外区块独立推进，发射台实发货物可跨活动区块结算，满仓时排队。存档、科研扣料和跨区迁移仍可能短暂停顿。
+- 中文为默认说明语言。游戏内可用 `/lang en`、`/lang zh`、`/lang auto`，控制台可用 `camplang en` 切换主要反馈。游戏自带的内容描述跟随本地游戏语言。
 
 ## 许可与致谢
 

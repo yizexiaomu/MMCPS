@@ -1,5 +1,5 @@
 from pathlib import Path
-import hashlib, zipfile, subprocess as sp, tempfile, sys,os
+import json,hashlib, zipfile, subprocess as sp, tempfile, sys,os
 root=Path(__file__).resolve().parent
 os.chdir(root)
 jar=Path(os.environ.get('GAME_JAR',root/'jars/160.8.jar' if (root/'jars/160.8.jar').exists() else root.parent/'universal/jars/160.8.jar')).resolve()
@@ -14,7 +14,13 @@ def write(name,items):
 for kind in sys.argv[1:] or ['server','client']:
  src='client' if kind=='client' else 'src'
  with tempfile.TemporaryDirectory(dir=out) as tmp:
-  sp.run(['javac','-J-Duser.language=en','-encoding','utf8','--release','8','-proc:none','-cp',str(jar),'-d',tmp]+[str(p) for d in (src,'shared') for p in sorted(Path(d).rglob('*.java'))],check=True)
+  # Embed the same UTF-8 message table in Java and Android bytecode.
+  table=Path(tmp)/'Dictionary.java'
+  rows=Path('locale/en.tsv').read_text('utf8').splitlines()
+  pairs=[r.split('\t',1) for r in rows if r]
+  assert all(len(p)==2 and p[0] for p in pairs) and len(dict(pairs))==len(pairs)
+  table.write_text('package coopclock; final class Dictionary{static final String[] entries={'+','.join(json.dumps(x,ensure_ascii=False) for p in pairs for x in p)+'};}', 'utf8')
+  sp.run(['javac','-J-Duser.language=en','-encoding','utf8','--release','8','-proc:none','-cp',str(jar),'-d',tmp,str(table)]+[str(p) for d in (src,'shared') for p in sorted(Path(d).rglob('*.java'))],check=True)
   files={p.relative_to(tmp).as_posix():p.read_bytes() for p in sorted(Path(tmp).rglob('*.class'))}
   assert all(k.startswith(('cooptech/','coopclock/','coopcampaign/')) for k in files)
   files['META-INF/LICENSE']=Path('LICENSE').read_bytes()

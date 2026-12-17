@@ -38,6 +38,11 @@ public class CheckClient extends ClientLauncher{
         if(s.startsWith("shot "))shot=s.substring(5);
         if(s.equals("close") && dlg!=null)dlg.hide(null);
         if(s.equals("launcher"))tap(ui.hudGroup.find("coop-launcher"));
+        if(s.equals("warhud"))tap(ui.hudGroup.find("coop-war-hud"));
+        if(s.equals("warstats"))out("WARSTATS "+state.rules.tags.get("coop-war")+" sector="+state.rules.tags.get("coop-war-sector")+
+            " id="+player.id+" unit="+player.unit().id+" team="+player.team().name+" players="+mindustry.gen.Groups.player.size()+" alive="+!player.dead()+" admin="+player.admin+
+            " paused="+state.isPaused()+" conveyor="+!state.rules.bannedBlocks.contains(Blocks.conveyor)+" router="+!state.rules.bannedBlocks.contains(Blocks.router)+
+            " copper="+player.team().items().get(mindustry.content.Items.copper)+" tick="+state.tick);
         if(s.equals("stats"))out("STATS "+(state.isCampaign()?state.getPlanet().name+" "+state.getSector().id:"lobby")+" "+state.tick+
             " players="+mindustry.gen.Groups.player.size()+" alive="+!player.dead()+" admin="+player.admin+" wave="+state.wave+
             " menu="+(dlg==null?"none":dlg.name)+" paused="+state.isPaused()+" mobile="+mobile+

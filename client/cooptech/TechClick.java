@@ -29,8 +29,18 @@ public final class TechClick extends Mod{
     }
     @Override public void init(){
         if(headless) return;
+        netClient.addPacketHandler("coop-language",coopclock.Words::language);
+        Events.on(mindustry.game.EventType.ResetEvent.class,e->coopclock.Words.language("auto"));
         new ClockLink().install();
         new AtlasLink().install();
+        Events.on(mindustry.game.EventType.ClientLoadEvent.class,e->Core.app.post(()->{
+            arc.scene.ui.layout.Table overlay=new arc.scene.ui.layout.Table();
+            overlay.setFillParent(true);
+            overlay.touchable=arc.scene.event.Touchable.childrenOnly;
+            overlay.visibility=()->net.client()&&state.isGame()&&state.rules.tags.containsKey("coop-war")&&ui.hudfrag.shown&&!ui.minimapfrag.shown();
+            overlay.center().left().button("PvP",()->Call.sendChatMessage("/war")).size(72,48).name("coop-war-hud").padLeft(4);
+            ui.hudGroup.addChild(overlay);
+        }));
         // Wait for other client mods to finish installing their research dialog.
         if(Version.build<147)new LegacyResearch().install(this);
         else Events.on(mindustry.game.EventType.ClientLoadEvent.class,e -> Core.app.post(() -> bind(ui.research)));

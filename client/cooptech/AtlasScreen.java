@@ -52,7 +52,7 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
     static String title(Sector s){
         return !Compat.visible(s.preset)
             || s.preset.localizedName.startsWith("sector-"+s.planet.name+"-")
-            ? "区块 #"+s.id : s.preset.localizedName+"  #"+s.id;
+            ? coopclock.Words.ui("区块 #")+s.id : coopclock.Words.ui(s.preset.localizedName)+"  #"+s.id;
     }
     AtlasScreen(){
         super("",Styles.fullDialog);
@@ -146,24 +146,24 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         Table left=new Table(Styles.black8);
         left.top().margin(10);
         if(controls() && !compact){
-            left.button("并行区块",Icon.settingsSmall,panel::show).name("atlas-parallel").growX().height(45).row();
+            left.button(coopclock.Words.ui("并行区块"),Icon.settingsSmall,panel::show).name("atlas-parallel").growX().height(45).row();
             left.label(()->panel.indicator()).fontScale(.86f).growX().labelAlign(Align.center).padTop(4).padBottom(6).row();
         }
         for(Planet p:worlds){
-            left.button(p.localizedName,Icon.planetSmall,Styles.flatTogglet,() -> {
+            left.button(coopclock.Words.ui(p.localizedName),Icon.planetSmall,Styles.flatTogglet,() -> {
                 if(view.planet!=p) choose(p==current.planet?current:p.getStartSector(),true);
                 if(compact)tab=browsing?2:0;
             }).name("atlas-planet-"+p.name).height(40).growX().checked(b -> view.planet==p).row();
         }
         left.image().height(2).color(Pal.accent).padTop(7).padBottom(8).growX().row();
         search=left.field(query,q -> {query=q.trim().toLowerCase(Locale.ROOT);buildList();}).name("atlas-search").height(39).growX().get();
-        search.setMessageText("搜索区块名或编号");
+        search.setMessageText(coopclock.Words.ui("搜索区块名或编号"));
         left.row();
         rows.top().left();
         list=left.pane(Styles.smallPane,rows).grow().padTop(6).get();
         list.setScrollingDisabled(true,false);
         left.row();
-        left.button("定位队伍",Icon.homeSmall,Styles.flatt,() -> {
+        left.button(coopclock.Words.ui("定位队伍"),Icon.homeSmall,Styles.flatt,() -> {
             query="";search.setText("");choose(current,true);tab=0;
             buildList();list.setScrollY(0);
         }).name("atlas-home").growX().height(45);
@@ -176,37 +176,37 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         detail.setScrollingDisabled(true,false);
         right.row();
         right.image().color(Pal.gray).height(1).growX().padTop(8).padBottom(6).row();
-        right.label(() -> !received?"正在同步地图":parallel()?(admin?"[accent]并行模式 · 可开放新区块[]":"[accent]可自行前往已开放区块[]"):admin?"[accent]管理员 · 切换会带上全队[]":"[lightgray]仅可查看 · 由服主或管理员切换[]")
+        right.label(() -> !received?coopclock.Words.ui("正在同步地图"):parallel()?(admin?coopclock.Words.ui("[accent]并行模式 · 可开放新区块[]"):coopclock.Words.ui("[accent]可自行前往已开放区块[]")):admin?coopclock.Words.ui("[accent]管理员 · 切换会带上全队[]"):coopclock.Words.ui("[lightgray]仅可查看 · 由服主或管理员切换[]"))
             .fontScale(.88f).wrap().labelAlign(Align.center).growX().padBottom(4).name("atlas-permission").row();
         right.table(actions -> {
-            actions.button("查看前往方案",Icon.playSmall,() -> {
+            actions.button(coopclock.Words.ui("查看前往方案"),Icon.playSmall,() -> {
                 if(!(admin || parallel()) || !travel || !received || !AtlasLink.active() || !epoch.equals(AtlasLink.epoch())) return;
                 if(panel.canOpen()){panel.reviewOpen();return;}
                 Call.serverPacketReliable(AtlasLink.channel(),request("review"));
                 hide(null);
             }).name("atlas-review").update(b->{
-                String name=panel.canOpen()?"开放此区块":parallel()?"查看前往方案":"查看切换方案";
+                String name=panel.canOpen()?coopclock.Words.ui("开放此区块"):parallel()?coopclock.Words.ui("查看前往方案"):coopclock.Words.ui("查看切换方案");
                 if(!name.contentEquals(b.getText()))b.setText(name);
             }).growX().height(46);
         }).growX().visible(() -> (admin || parallel()) && travel && received).height(48f).row();
-        right.button("返回战场",Icon.leftSmall,Styles.flatt,() -> hide(null)).growX().height(44).name("atlas-close");
+        right.button(coopclock.Words.ui("返回战场"),Icon.leftSmall,Styles.flatt,() -> hide(null)).growX().height(44).name("atlas-close");
         Table layer=new Table();
         if(compact){
             layer.top().margin(5);
             layer.table(bar -> {
                 bar.defaults().growX().height(46).pad(1);
-                bar.button("星球",Styles.flatTogglet,()->tab=0).checked(b->tab==0).name("atlas-world");
-                bar.button("区块",Styles.flatTogglet,()->tab=1).checked(b->tab==1).name("atlas-list");
-                bar.button("详情",Styles.flatTogglet,()->tab=2).checked(b->tab==2).name("atlas-info");
-                if(controls())bar.button("并行",Styles.flatTogglet,panel::show).checked(b->panel.open).name("atlas-parallel");
-                bar.button("返回",()->hide(null)).name("atlas-back");
+                bar.button(coopclock.Words.ui("星球"),Styles.flatTogglet,()->tab=0).checked(b->tab==0).name("atlas-world");
+                bar.button(coopclock.Words.ui("区块"),Styles.flatTogglet,()->tab=1).checked(b->tab==1).name("atlas-list");
+                bar.button(coopclock.Words.ui("详情"),Styles.flatTogglet,()->tab=2).checked(b->tab==2).name("atlas-info");
+                if(controls())bar.button(coopclock.Words.ui("并行"),Styles.flatTogglet,panel::show).checked(b->panel.open).name("atlas-parallel");
+                bar.button(coopclock.Words.ui("返回"),()->hide(null)).name("atlas-back");
             }).growX().row();
             Table scene=new Table();scene.touchable=Touchable.childrenOnly;
-            scene.top().add(view.planet.localizedName).update(l->l.setText(view.planet.localizedName+" · "+title(selected==null?current:selected))).style(Styles.outlineLabel).padTop(5).row();
+            scene.top().add(coopclock.Words.ui(view.planet.localizedName)).update(l->l.setText(coopclock.Words.ui(view.planet.localizedName)+" · "+title(selected==null?current:selected))).style(Styles.outlineLabel).padTop(5).row();
             scene.add().grow().row();
             scene.table(z->{
                 z.button("－",()->zoomBy(.2f)).size(52,46).name("atlas-minus");
-                z.button("定位队伍",()->choose(current,true)).size(115,46);
+                z.button(coopclock.Words.ui("定位队伍"),()->choose(current,true)).size(115,46);
                 z.button("＋",()->zoomBy(-.2f)).size(52,46).name("atlas-plus");
             });
             Table lt=new Table(),rt=new Table();
@@ -221,12 +221,12 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         layer.table(center -> {
             center.top();
             center.touchable=Touchable.disabled;
-            center.add("[accent]联机战役[]   /   "+current.planet.localizedName+"  ·  "+title(current)).style(Styles.outlineLabel)
+            center.add(coopclock.Words.ui("[accent]联机战役[]   /   ")+coopclock.Words.ui(current.planet.localizedName)+"  ·  "+title(current)).style(Styles.outlineLabel)
                 .wrap().labelAlign(Align.center).growX().padTop(8).row();
             center.add().grow().row();
-            center.label(() -> hover==null?"拖动旋转    滚轮缩放    点击区块查看":title(hover)+"   "+status(hover))
+            center.label(() -> hover==null?coopclock.Words.ui("拖动旋转    滚轮缩放    点击区块查看"):title(hover)+"   "+status(hover))
                 .style(Styles.outlineLabel).wrap().growX().labelAlign(Align.center).padBottom(8).row();
-            center.add("[accent]◆ 当前[]    [#88e6ac]◆ 已占领[]    [#ff946c]◆ 交战[]    [#75d7ff]◆ 可选[]")
+            center.add(coopclock.Words.ui("[accent]◆ 当前[]    [#88e6ac]◆ 已占领[]    [#ff946c]◆ 交战[]    [#75d7ff]◆ 可选[]"))
                 .style(Styles.outlineLabel).fontScale(.88f).wrap().growX().labelAlign(Align.center).padBottom(8);
         }).grow().padLeft(6).padRight(6);
         layer.add(right).width(infoWidth).growY();
@@ -237,7 +237,7 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         if(isShown())Core.scene.setKeyboardFocus(this);
         boolean changed=s.planet!=view.planet;
         selected=s;received=travel=false;
-        body="正在读取服务端区块信息…";
+        body=coopclock.Words.ui("正在读取服务端区块信息…");
         if(changed){
             view.planet=s.planet;codes="";hover=null;
             query="";search.setText("");list.setScrollY(0);
@@ -272,11 +272,11 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
     }
     private String status(Sector s){
         switch(code(s)){
-            case 'C':return "[accent]当前[]";
-            case 'F':return "[#ff946c]交战中[]";
-            case 'B':return "[#88e6ac]已占领[]";
-            case 'O':return "[#75d7ff]可选[]";
-            default:return "[lightgray]未开放[]";
+            case 'C':return coopclock.Words.ui("[accent]当前[]");
+            case 'F':return coopclock.Words.ui("[#ff946c]交战中[]");
+            case 'B':return coopclock.Words.ui("[#88e6ac]已占领[]");
+            case 'O':return coopclock.Words.ui("[#75d7ff]可选[]");
+            default:return coopclock.Words.ui("[lightgray]未开放[]");
         }
     }
     private void buildList(){
@@ -294,7 +294,7 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
                 Styles.flatTogglet,() -> {choose(s,true);if(compact)tab=2;}).with(b -> {b.left();b.getLabel().setEllipsis(true);})
                 .name("atlas-sector-"+s.id).height(39f).width(listWidth-30f).checked(b -> s==selected).row();
         }
-        if(shown.isEmpty()) rows.add("[lightgray]没有匹配的区块[]").padTop(12);
+        if(shown.isEmpty()) rows.add(coopclock.Words.ui("[lightgray]没有匹配的区块[]")).padTop(12);
     }
     private void buildInfo(){
         info.clearChildren();
@@ -302,7 +302,7 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         float width=infoWidth-36;
         info.add(body).name("atlas-data").width(width).wrap().labelAlign(Align.left).left().row();
         if(selected.preset!=null && selected.preset.description!=null && !selected.preset.description.trim().isEmpty()){
-            info.add("[accent]区块简介[]").padTop(18).left().row();
+            info.add(coopclock.Words.ui("[accent]区块简介[]")).padTop(18).left().row();
             info.add(selected.preset.description).width(width).wrap().labelAlign(Align.left).left().padTop(6).row();
         }
     }

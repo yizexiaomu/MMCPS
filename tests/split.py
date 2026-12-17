@@ -7,6 +7,9 @@ def run(v,mode='split'):
  with tempfile.TemporaryDirectory(dir=base/'build',prefix='check-',ignore_cleanup_errors=True) as tmp,(check/'session.log').open('w',encoding='utf8') as log:
   print('TEST',v,mode,hashlib.sha256(servermod.read_bytes()).hexdigest(),hashlib.sha256(clientmod.read_bytes()).hexdigest(),file=log)
   mods=Path(tmp)/'config/mods';mods.mkdir(parents=True);shutil.copy2(servermod,mods)
+  if mode=='async':
+   from fixture import inject
+   inject(mods,v)
   procs=[]
   def start(tag,*args,profile=None):
    p=Process(tmp,log,*args,tag=tag,profile=profile);procs.append(p);return p
@@ -48,7 +51,7 @@ def run(v,mode='split'):
    action(b,'/multi open erekir');s.cmd('multi list','并行区块 1/')
    s.cmd('multi open erekir','已开放 erekir')
    s.cmd('multi off','请指定集合区块')
-   if mode=='triple':
+   if mode in ('triple','async'):
     s.cmd('multi open serpulo frozenForest','请先在科技树解锁')
     s.cmd('js Vars.state.rules.defaultTeam.items().set(Items.copper,3500)','undefined')
     s.cmd('js Vars.state.rules.defaultTeam.items().set(Items.lead,1500)','undefined')
@@ -69,6 +72,29 @@ def run(v,mode='split'):
     assert threads()=={'campaign-serpulo 64','campaign-erekir 10'}
     now=triple();sleep(1.5);after=triple()
     assert all(j>i+45 for i,j in zip(now,after)),(now,after)
+    if mode=='async':
+     s.cmd("fixture delay 64","FIXTURE delay")
+     before=triple();sleep(1.05);end=triple()
+     assert end[0]>before[0]+32 and end[1]>before[1]+32 and end[2]==before[2],(before,end)
+     print("DELAY",before,end,file=log,flush=True)
+     sleep(1.8)
+     assert triple()[2]>end[2]+12
+     s.cmd("camproute 64 170","→")
+     s.cmd("camproute 170 64","→")
+     def copper(loc):return int(s.cmd("fixture stock "+loc,"STOCK ").split("STOCK ")[-1])
+     for src,dest,n in [("170","64",123),("64","170",51)]:
+      bal=copper(dest)
+      s.cmd("fixture launch "+src+" "+str(n),"FIXTURE launch");sleep(1.4)
+      assert copper(dest)==bal+n,(dest,bal,copper(dest))
+     s.cmd("fixture launch 170 10000","FIXTURE launch");sleep(1.1)
+     s.cmd("camproute status","在途物资 1")
+     pending=s.expect("170 → 64")
+     s.cmd("campsave","Campaign saved");s.cmd("camproute status","在途物资 1")
+     assert pending==s.expect("170 → 64")
+     for p in [a,b,c]:p.close()
+     s.close();s=server();s.cmd("camproute status","在途物资 1")
+     assert pending==s.expect("170 → 64")
+     print("PASS async + freight",v,flush=True);return
     action(c,'/research mechanical-drill');s.expect('Research Autumn | mechanical-drill',6)
     action(a,'/multi join erekir',2.5)
     stats(b,'players=2');stats(a,'players=2')

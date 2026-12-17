@@ -32,10 +32,13 @@ public final class Lane implements Function<Object[],Object>{
     private final ByteBuffer encoded=ByteBuffer.allocate(65536);
     private Consumer<Object[]> output;
     private Sector sector;
+    private Battle war;
     private Fi slot;
     private Boot app;
     private boolean publishing;
     private float frameDelta=1f, movementRate=1f;
+    private int sampled;
+    private Map<String,Integer> snapshot=Collections.emptyMap();
     private final Set<String> granted=new HashSet<>();
     private final Map<String,UnlockableContent> byName=new HashMap<>();
     private String key;
@@ -57,6 +60,7 @@ public final class Lane implements Function<Object[],Object>{
     }
     final class Peer extends NetConnection{
         final long token;
+        String language="auto";
         Peer(String address,long token){super(address);this.token=token;}
         @Override public void send(Object packet,boolean reliable){
             if(hasDisconnected)return;
@@ -85,7 +89,8 @@ public final class Lane implements Function<Object[],Object>{
         p.name=(String)a[6];p.locale=(String)a[7];p.color.set((Integer)a[8]);p.admin=(Boolean)a[9];
         con.hasBegunConnecting=true;
         con.connectTime=Time.millis()-1000;
-        p.team(state.rules.defaultTeam);
+        con.language=(String)a[a.length-1];
+        p.team(war==null?state.rules.defaultTeam:war.teams[(Integer)a[10]]);
         peers.put(token,con);
         netServer.sendWorldData(p);
     }
@@ -134,6 +139,12 @@ public final class Lane implements Function<Object[],Object>{
         key=sector.planet.name+"-s-"+sector.id+"-info";
         slot=new Fi((String)a[6]);
         Saves saves=new Saves();
+        if(a.length>11){
+            war=new Battle(sector,(Boolean)a[11],(Long)a[12]);
+            war.init(slot,(Boolean)a[13],(Integer)a[14],(String)a[15],(String)a[16],(String)a[17]);
+            register();
+            net.host(0);Compat.pause(true);app.before();return;
+        }
         if(slot.exists())sector.save=saves.new SaveSlot(slot);
         for(TechTree.TechNode node:TechTree.all)byName.put(node.content.name,node.content);
         for(Item i:content.items())byName.put(i.name,i);
@@ -141,16 +152,18 @@ public final class Lane implements Function<Object[],Object>{
             if(sector!=null && state.rules!=null)Compat.markResearched(e.content);
             if(!publishing && granted.add(e.content.name))output.accept(new Object[]{"unlock",e.content.name});
         });
+        Events.on(LaunchItemEvent.class,e->{
+            Sector dest=sector.info.destination;
+            if(dest!=null && dest!=sector && e.stack.amount>0){
+                output.accept(new Object[]{"freight",dest.id,e.stack.item.name,e.stack.amount});
+            }
+        });
         Events.on(GameOverEvent.class,e->output.accept(new Object[]{"lost"}));
         Events.on(SectorCaptureEvent.class,e->output.accept(new Object[]{"capture"}));
-        for(String cmd:new String[]{"multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
-            netServer.clientCommands.<Player>register(cmd,"[args...]","战役控制",(args,p)->{
-                if(p.con instanceof Peer)output.accept(new Object[]{"command",((Peer)p.con).token,"/"+cmd+(args.length==0?"":" "+args[0])});
-            });
-        }
+        register();
         universe.clearLoadoutInfo();
         if(sector.hasBase()){
-            Compat.restore(slot,sector);
+            Compat.restore(slot,sector);Compat.pause(false);
             if(state.rules.defaultTeam.core()==null)throw new IOException("Sector has no core");
             state.rules.sector=sector;state.rules.cloudColor=sector.planet.landCloudColor;
         }else{
@@ -186,6 +199,16 @@ public final class Lane implements Function<Object[],Object>{
         Compat.pause(true);
         app.before();
     }
+    private void register(){
+        Events.on(PlayerConnectionConfirmed.class,e->{
+            if(e.player.con instanceof Peer)Call.clientPacketReliable(e.player.con,"coop-language",((Peer)e.player.con).language);
+        });
+        for(String cmd:new String[]{"war","lang","campsettings","campsave","campdifficulty","multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
+            netServer.clientCommands.<Player>register(cmd,"[args...]","战役控制",(args,p)->{
+                if(p.con instanceof Peer)output.accept(new Object[]{"command",((Peer)p.con).token,"/"+cmd+(args.length==0?"":" "+args[0])});
+            });
+        }
+    }
     private void unlock(String name){
         UnlockableContent item=byName.get(name);
         if(item==null||!granted.add(name))return;
@@ -212,10 +235,15 @@ public final class Lane implements Function<Object[],Object>{
             if(!pause&&!state.gameOver)state.tick=before+Time.delta;
             if(state.gameOver)break;
         }
-        if(!pause && state.rules.defaultTeam.core()!=null)
+        if(war==null && !pause && state.rules.defaultTeam.core()!=null)
             state.rules.defaultTeam.items().each((i,n)->{if(n>0&&!i.unlocked())i.unlock();});
-        netServer.update();
-        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),state.rules.defaultTeam.core()!=null};
+        // Early builds overwrite serverPaused on every PvP snapshot, even after an explicit pause.
+        if(war!=null&&war.legacyPause){
+            state.rules.pvp=false;
+            try{netServer.update();}finally{state.rules.pvp=true;}
+        }else netServer.update();
+        if(war==null && sampled++%15==0)snapshot=Collections.unmodifiableMap(inventory());
+        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot};
     }
     private Map<String,Integer> inventory(){
         Map<String,Integer> items=new LinkedHashMap<>();
@@ -223,6 +251,7 @@ public final class Lane implements Function<Object[],Object>{
         return items;
     }
     private Object save(){
+        if(war!=null){SaveIO.save(slot);return "";}
         sector.info.waves=state.rules.waves;sector.info.attack=state.rules.attackMode;
         SaveIO.save(slot);
         sector.saveInfo();
@@ -253,6 +282,9 @@ public final class Lane implements Function<Object[],Object>{
     @Override public Object apply(Object[] a){
         try{
             switch((String)a[0]){
+                case "fence":return null;
+                case "route":sector.info.destination=sector.planet.sectors.get((Integer)a[1]);return null;
+                case "credit":return Freight.credit(content.item((String)a[1]),(Integer)a[2]);
                 case "init":init(a);return null;
                 case "join":add(a);return null;
                 case "leave":remove((Long)a[1]);return null;
@@ -268,7 +300,7 @@ public final class Lane implements Function<Object[],Object>{
                     state.rules.defaultTeam.items().remove(item,amount);return true;
                 }
                 case "shutdown":shutdown();return null;
-                default:throw new IllegalArgumentException("Unknown worker request");
+                default:if(war!=null&&((String)a[0]).startsWith("war-"))return war.command(a);throw new IllegalArgumentException("Unknown worker request");
             }
         }catch(Exception ex){throw new IllegalStateException(ex);}
     }

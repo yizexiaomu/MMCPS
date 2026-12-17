@@ -30,15 +30,18 @@ public final class CampaignServer implements ApplicationListener{
         for(Planet p : planets) if(name.equalsIgnoreCase(p.name) || name.equals(p.localizedName)) return p;
         return null;
     }
-    private final CampaignClock clock;
+    final CampaignClock clock;
     private final CampaignAtlas atlas;
     final CampaignMenus menus;
     final Parallel multi;
+    final Freight freight;
+    final War war;
+    final GroupSave saves;
     Sector view(){return multi!=null && multi.view!=null?multi.view:state.getSector();}
     void bindSlot(Sector s){if(s.save==null)s.save=slots.new SaveSlot(file(s));}
     private final Set<Sector> broken = new HashSet<>();
     private Sector active;
-    private boolean switching, emptyPause, pendingSave;
+    private boolean switching, emptyPause, pendingSave, faulted;
     private long lastSave, lastTick, restartAt, retrySaveAt;
     private int session;
 
@@ -47,6 +50,16 @@ public final class CampaignServer implements ApplicationListener{
         if(Core.assets == null) Core.assets = new AssetManager();
         slots = new Saves();
         dir.mkdirs();
+        try{
+            saves=new GroupSave(dir.file().toPath());
+            if(saves.recover()){
+                for(Planet pl:planets)for(Sector s:pl.sectors)s.loadInfo();
+                for(TechTree.TechNode node:TechTree.all){
+                    if(Core.settings.getBool(node.content.name+"-unlocked",false))node.content.quietUnlock();
+                    for(ItemStack paid:node.finishedRequirements)paid.amount=Core.settings.getInt("req-"+node.content.name+"-"+paid.item.name,0);
+                }
+            }
+        }catch(java.io.IOException ex){throw new IllegalStateException("Campaign recovery failed",ex);}
         for(Planet planet : planets){
             for(Sector s : planet.sectors){
                 Fi f = file(s);
@@ -68,17 +81,20 @@ public final class CampaignServer implements ApplicationListener{
         atlas = new CampaignAtlas(this,menus);
         clock = new CampaignClock(this,server.handler);
         multi=new Parallel(this,server.handler);
+        freight=new Freight(this);
+        Lang.install(server.handler);
+        war=new War(this,server.handler);
         commands(server.handler);
         menus.register(netServer.clientCommands);
         Compat.gameOver(server, this::running, event -> {
             state.gameOver = true;
             checkpointSafe();
             Call.updateGameOver(event.winner);
-            Call.sendMessage("[scarlet]区块失守。[] 10 秒后返回可用基地，若没有基地则重新着陆起始区块。");
+            multi.broadcast("[scarlet]区块失守。[] 10 秒后返回可用基地，若没有基地则重新着陆起始区块。");
             restartAt = Time.millis() + 10000L;
         });
         Events.on(PlayerJoin.class, e -> {
-            if(running()) e.player.sendMessage("[accent]联机战役 · " + label(multi.home()) + "[]\n/planetmap 星球地图   /multi 并行区块   /tech 共享科技树   /campaign 战况   /speed 全服倍率");
+            if(running()) Lang.send(e.player,"[accent]联机战役 · " + label(multi.home()) + "[]\n/planetmap 星球地图   /multi 并行区块   /tech 共享科技树   /campaign 战况   /speed 全服倍率");
         });
         Events.on(PlayerLeave.class, e -> {
             menus.forget(e.player);
@@ -100,7 +116,7 @@ public final class CampaignServer implements ApplicationListener{
                 syncCombatFlags(active);
                 research.auto();
                 checkpointSafe();
-                Call.sendMessage("[green]已占领 " + label(active) + "[]，用 /sectors 查看下一站。");
+                multi.broadcast("[green]已占领 " + label(active) + "[]，用 /sectors 查看下一站。");
             });
         });
         Events.on(StateChangeEvent.class, e -> {
@@ -123,6 +139,7 @@ public final class CampaignServer implements ApplicationListener{
     }
     static String text(String[] a, int i){ return a.length > i ? a[i] : ""; }
     Fi file(Sector s){ return dir.child(s.planet.name + "-" + s.id + ".msav"); }
+    void enterWar(){clock.reset();detach();}
     private void detach(){
         active = null;
         session++;
@@ -132,6 +149,7 @@ public final class CampaignServer implements ApplicationListener{
     }
 
     String select(String[] a){
+        if(war.active)return "war stop";
         String name = a.length == 0 ? Core.settings.getString(lastPlanet, "serpulo") : a[0];
         Planet planet = planet(name);
         if(planet == null) return "campaign [serpulo|erekir] [sector]";
@@ -147,7 +165,7 @@ public final class CampaignServer implements ApplicationListener{
         h.register("sectors", "List bases, available sectors and locked presets.", a -> {
             if(!running()){ Log.info("Campaign inactive."); return; }
             for(Sector s : active.planet.sectors)
-                if(s.preset != null || s.hasBase() || available(s)) Log.info("@  @  @",label(s),s.preset == null ? "-" : s.preset.name,reason(s));
+                if(s.preset != null || s.hasBase() || available(s)) Log.info("@  @  @",Lang.console(label(s)),s.preset == null ? "-" : s.preset.name,Lang.console(reason(s)));
         });
         h.register("campstatus", "Show current campaign status.", a -> report(status()));
         h.register("campsave", "Save current campaign and global research.", a -> {
@@ -157,34 +175,37 @@ public final class CampaignServer implements ApplicationListener{
         h.register("techperm", "[policy] [player...]", "all | view | admin | grant/revoke/reset <name or #id>", a -> report(research.permissions(a)));
         h.register("tech", "[node...]", "Inspect a node or list the available research.", a -> report(research.inspect(text(a,0))));
         h.register("research", "<node...>", "Invest campaign resources in a node.", a -> report(research.spend(null,research.find(a[0]))));
-        h.register("campdifficulty", "<level>", "casual | easy | normal | hard | eradication", a -> {
-            if(!running()){ Log.err("Campaign inactive."); return; }
-            try{
-                Planet planet = active.planet;
-                if(!Compat.difficulty(planet,a[0].toLowerCase(Locale.ROOT))){
-                    Log.info("此版本没有原版战役难度选项，使用该版本默认规则。");
-                    return;
-                }
-                Call.setRules(state.rules);
-                checkpointSafe();
-                report(status());
-            }catch(IllegalArgumentException ex){ Log.err("casual | easy | normal | hard | eradication"); }
-        });
+        h.register("campdifficulty","<level>","casual | easy | normal | hard | eradication",a->report(difficulty(a[0])));
     }
-    private void report(String s){ Log.info("@", Strings.stripColors(s)); }
+    String difficulty(String level){
+        if(!running())return "Campaign inactive.";
+        if(multi.enabled)return "请先关闭并行模式再修改难度。";
+        try{
+            if(!Compat.difficulty(active.planet,level.toLowerCase(Locale.ROOT)))return "此版本没有原版战役难度选项，使用该版本默认规则。";
+            Call.setRules(state.rules);
+            return checkpointSafe()?status():"战役存档失败。";
+        }catch(IllegalArgumentException e){return "casual | easy | normal | hard | eradication";}
+    }
+    private void report(String s){ Log.info("@", Lang.console(s)); }
     String route(String[] args){
         if(!running() || state.gameOver) return "当前没有进行中的战役。";
-        if(multi.enabled && args.length>0)return "跨区运输路线请在单区块模式下修改。";
-        Sector from = args.length < 2 ? active : resolve(active.planet,args[1]);
+        if(args.length==1 && "status".equals(args[0]))return freight.status();
+        Sector from = args.length < 2 ? view() : resolve(view().planet,args[1]);
         if(from == null || !from.hasBase()) return "发射区块必须是本星球已有的基地。";
         Sector old = from.info.destination;
         if(args.length == 0) return label(from)+" → "+(old == null || old == from ? "停运" : label(old));
-        Sector to = "off".equalsIgnoreCase(args[0]) ? from : resolve(active.planet,args[0]);
+        Sector to = "off".equalsIgnoreCase(args[0]) ? from : resolve(from.planet,args[0]);
         if(to == null || !to.hasBase()) return "目的区块必须是本星球已有的基地。";
+        Room r=multi.rooms.get(from);
+        if(r!=null){
+            if(r.failed||r.lost)return "目标区块暂不可用。";
+            r.call("route",to.id);
+        }
         from.info.destination = to;
         from.saveInfo();
         if(old != null) Compat.refresh(old);
         Compat.refresh(to);
+        multi.ratesDirty=true;
         boolean saved = checkpointSafe();
         return label(from)+" → "+(to == from ? "停运" : label(to)) + (saved ? "" : "（未保存）");
     }
@@ -199,7 +220,7 @@ public final class CampaignServer implements ApplicationListener{
     Sector resolve(Planet p, String where){
         String id = where.startsWith("#") ? where.substring(1) : where;
         for(Sector s : p.sectors){
-            if(id.equals(String.valueOf(s.id)) || s.preset != null && (id.equalsIgnoreCase(s.preset.name) || id.equals(s.preset.localizedName))) return s;
+            if(id.equals(String.valueOf(s.id)) || s.preset != null && (id.equalsIgnoreCase(s.preset.name) || id.equals(s.preset.localizedName) || id.equalsIgnoreCase(coopclock.Words.en(s.preset.localizedName)))) return s;
         }
         return null;
     }
@@ -291,6 +312,7 @@ public final class CampaignServer implements ApplicationListener{
     }
 
     String go(Sector dest, String cargo){
+        if(faulted)return "Restart the server to recover the last complete checkpoint.";
         if(multi.enabled)return "并行模式已开启。用 multi open 开放区块，或 multi off 星球 区块 指定集合地点。";
         if(switching || state.isGame() && !running()) return "请先用 stop 关闭当前非战役地图。";
         if(running() && active == dest && !state.gameOver) return status();
@@ -392,9 +414,22 @@ public final class CampaignServer implements ApplicationListener{
         s.info.attack = state.rules.attackMode;
     }
     private void checkpoint() throws java.io.IOException{
-        multi.checkpoint();
+        if(multi.inFrame){pendingSave=true;return;}
         Compat.saveStats(active.planet);
-        SaveIO.save(file(active));
+        if(multi.enabled || !freight.lots.isEmpty() || !Core.settings.getString(Freight.key,"").isEmpty()){
+            multi.hold();
+            try{
+                for(Room r:multi.rooms.values())r.collect(freight);
+                freight.update(true);
+                java.nio.file.Path stage=saves.start();
+                try{
+                    for(Room r:multi.rooms.values())r.stageSave(stage);
+                    SaveIO.save(new Fi(stage.resolve(file(active).name()).toFile()));
+                    saves.metadata(stage);
+                    saves.publish(stage);
+                }finally{GroupSave.clear(stage);}
+            }finally{multi.release();}
+        }else SaveIO.save(file(active));
         Core.settings.forceSave();
         lastSave = Time.millis();
         retrySaveAt = 0;
@@ -407,13 +442,13 @@ public final class CampaignServer implements ApplicationListener{
             retrySaveAt = Time.millis() + 10000;
             pendingSave = true;
             Log.err(t);
-            Call.sendMessage("[scarlet]战役存档失败，请通知服主检查磁盘和日志。");
+            multi.broadcast("[scarlet]战役存档失败，请通知服主检查磁盘和日志。");
             return false;
         }
     }
     void pauseEmpty(){
-        if(clock.paused()){
-            if(!state.gameOver && Compat.playing()) Compat.pause(true);
+        if(clock.paused()||multi.stopped.contains(state.getSector())){
+            if(!state.gameOver && Compat.playing()){emptyPause=true;Compat.pause(true);}
             return;
         }
         if(Groups.player.isEmpty() && Compat.playing() && !state.gameOver){
@@ -424,9 +459,21 @@ public final class CampaignServer implements ApplicationListener{
             if(!state.gameOver) Compat.pause(false);
         }
     }
+    // Never publish a new source balance against an unconfirmed delivery or a failed destination.
+    void suspend(String reason){
+        faulted=true;
+        Log.err("@. Hosting stopped. Restart to recover the last complete checkpoint.",reason);
+        for(Room r:multi.rooms.values())r.keep=true;
+        detach();clock.reset();multi.closeRooms();
+        if(net.server())net.closeServer();
+        logic.reset();
+    }
     @Override public void update(){
+        if(war.active){war.update();return;}
         if(!running()) return;
         multi.update();
+        if(!running())return;
+        try{freight.update(false);}catch(RuntimeException e){Log.err(e);suspend("Unconfirmed shipment");return;}
         long now = Time.millis();
         if(restartAt > 0 && now >= restartAt){
             restartAt = 0;
@@ -449,6 +496,7 @@ public final class CampaignServer implements ApplicationListener{
         if(now >= retrySaveAt && (pendingSave || (Compat.playing() || !multi.moved.isEmpty()) && now-lastSave >= 60000)) checkpointSafe();
     }
     @Override public void dispose(){
+        war.shutdown();
         if(multi.enabled)multi.shutdown();else if(running())checkpointSafe();
     }
 }

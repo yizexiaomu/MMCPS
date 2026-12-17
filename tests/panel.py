@@ -31,13 +31,32 @@ def check(v='160.8',mode='desktop'):
   def stats(p,*expect):return check(p,'stats',*expect)
   try:
    s=host()
-   a=peer('Summer',mode!='bare',mode=='touch');b=peer('Winter',mode not in ('bare','mixed'))
+   a=peer('Summer',mode!='bare',mode=='touch');b=peer('Winter',mode not in ('bare','mixed','settings'))
    for p in (a,b):p.expect('CHECK READY',60)
    for i in range(2):s.expect('has connected.',30)
    sleep(2)
    main=stats(a,'serpulo','players=2').split('serpulo ')[1].split()[0]
    s.cmd('admin add Summer','Changed admin status');sleep(.7)
    stats(a,'admin=true')
+   if mode=='settings':
+    view(a);click(a,"settings");check(a,"menu","战役难度","运输路线","科研权限")
+    act(a,"button 科研权限");act(a,"button view");s.cmd("techperm","科研策略 view")
+    act(a,"button 调速权限");act(a,"button all");s.cmd("speedperm","调速和暂停权限 all")
+    act(a,"button English");check(a,"menu","Research access","Speed access","Difficulty","Freight")
+    act(a,"close");view(a);panel(a,"Enable multi-sector","Settings","Freight");photo(a,"English")
+    click(a,"war");check(a,"menu","Start duel","Start siege","Match settings")
+    act(a,"button Match settings");act(a,"button Attacker aid");act(a,"button 500")
+    s.cmd("war settings","进攻补给 500")
+    act(a,"close");act(b,"/lang en");act(b,"/war");assert "Match settings" not in check(b,"menu","English")
+    act(b,"close");act(b,"/campsettings");assert "Research access" not in check(b,"menu","Freight")
+    act(b,"close");act(b,"/camproute menu");check(b,"menu","Back");act(b,"close")
+    s.cmd("camplang en","camplang en");s.cmd("campstatus","Serpulo");s.cmd("war settings","Starting tech")
+    s.cmd("camplang zh","camplang zh");s.cmd("multi on","已开启");s.cmd("multi open erekir","已开放 erekir")
+    act(a,"/lang zh");act(a,"/campsettings");act(a,"button 区块暂停与继续");act(a,"button 暂停 塞普罗");sleep(.5)
+    stats(a,"paused=true");act(a,"close");act(a,"/multi resume serpulo "+main);stats(a,"paused=false")
+    act(a,"/camproute menu");check(a,"menu","零号地区");act(a,"close")
+    s.cmd("multi off home","集合 serpulo")
+    print("PASS settings and English",v,flush=True);return
    if mode=='mixed':
     view(a);click(a,'on')
     s.cmd('multi home erekir','请先开放目标区块')

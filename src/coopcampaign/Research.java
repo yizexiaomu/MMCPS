@@ -64,7 +64,7 @@ final class Research{
             if(op.equals("reset")) Core.settings.remove(key(match));
             else Core.settings.put(key(match),op.equals("grant") ? 1 : -1);
             result = "科研权限 " + op + " · " + Strings.stripColors(match.name);
-            match.sendMessage("[accent]你的科研权限已更新。[] " + (canSpend(match) ? "可以投入资源。" : "不能投入资源。"));
+            Lang.send(match,"[accent]你的科研权限已更新。[] " + (canSpend(match) ? "可以投入资源。" : "不能投入资源。"));
         }else return "techperm all | view | admin | grant/revoke/reset <名字或 #ID> | clear";
         Core.settings.forceSave();
         return result;
@@ -106,7 +106,7 @@ final class Research{
         if(!server.running() || key.trim().isEmpty()) return null;
         String q = key.trim();
         for(TechNode n : TechTree.all){
-            if((n.content.name.equalsIgnoreCase(q) || n.content.localizedName.equalsIgnoreCase(q)) && belongs(n)) return n;
+            if((n.content.name.equalsIgnoreCase(q) || n.content.localizedName.equalsIgnoreCase(q) || coopclock.Words.en(n.content.localizedName).equalsIgnoreCase(q)) && belongs(n)) return n;
         }
         return null;
     }
@@ -157,6 +157,10 @@ final class Research{
         if(!belongs(n)) return "没有找到当前星球的科技，请用 /tech 查看。";
         if(n.content.unlocked()) return "已解锁，没有重复扣料。";
         if(!ready(n)) return "前置条件尚未满足。\n" + detail(n);
+        server.multi.hold();
+        try{return invest(p,n);}finally{server.multi.release();}
+    }
+    private String invest(Player p,TechNode n){
         Stock stock = new Stock(server.view().planet);
         int used = 0;
         boolean done = true;
@@ -177,7 +181,7 @@ final class Research{
             n.content.unlock();
             Events.fire(new ResearchEvent(n.content));
             auto();
-            Call.sendMessage("[green]共享科研完成[]  " + n.content.localizedName + "  ·  " + who);
+            server.multi.broadcast("[green]共享科研完成[]  " + n.content.localizedName + "  ·  " + who);
         }
         Log.info("Research @ | @ | used @ | completed @",who,n.content.name,used,done);
         boolean saved = server.checkpointSafe();
@@ -193,7 +197,7 @@ final class Research{
             for(Sector s : current.sectors){
                 Room live=server.multi.rooms.get(s);
                 if(live==null && (!s.hasBase() || Compat.frozen(s))) continue;
-                ItemSeq items = live==null?s.items():live.stock();
+                ItemSeq items = live==null?s.items():server.multi.holds>0?live.stock():live.displayStock();
                 items.checkNegative();
                 sectors.put(s,items);
                 sum.add(items);

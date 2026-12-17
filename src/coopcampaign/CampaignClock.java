@@ -23,18 +23,18 @@ public final class CampaignClock{
 
     CampaignClock(CampaignServer campaign, CommandHandler console){
         this.campaign=campaign;
-        console.register("speed","[rate]","Campaign speed 1/16 to 16, pause or resume.",a -> Log.info("@",command(null,a)));
-        console.register("speedperm","[admin|all]","Who can change speed and pause.",a -> Log.info("@",permissions(a)));
+        console.register("speed","[rate]","Campaign speed 1/16 to 16, pause or resume.",a -> Log.info("@",Lang.console(command(null,a))));
+        console.register("speedperm","[admin|all]","Who can change speed and pause.",a -> Log.info("@",Lang.console(permissions(a))));
         installPause(console,campaign,a -> {
             if(!a[0].equals("on") && !a[0].equals("off")){Log.info("pause on | off");return;}
             Log.info("@",change(null,a[0].equals("on")?"pause":"resume"));
         });
         netServer.clientCommands.<Player>register("speed","[rate]","全服调速，pause 暂停，resume 继续。",(a,p) -> {
             String result=command(p,a);
-            if(!result.isEmpty()) p.sendMessage(result);
+            if(!result.isEmpty()) Lang.send(p,result);
         });
         netServer.clientCommands.<Player>register("speedperm","[admin|all]","管理员设置调速和暂停权限。",(a,p) ->
-            p.sendMessage(p.admin ? permissions(a) : "仅管理员可以设置调速权限。"));
+            Lang.send(p,p.admin ? permissions(a) : "仅管理员可以设置调速权限。"));
         netServer.addPacketHandler(channel,(p,request) -> {
             if(!campaign.running() || p==null || p.con==null || !campaign.multi.present(p) || !p.con.hasConnected || request==null || request.length()>8) return;
             if("hello".equals(request)){
@@ -42,12 +42,12 @@ public final class CampaignClock{
                 return;
             }
             String response=change(p,request);
-            if(!response.isEmpty()) p.sendMessage(response);
+            if(!response.isEmpty()) Lang.send(p,response);
         });
         Events.on(PlayerConnectionConfirmed.class,e -> {
             if(campaign.running()){
                 reply(e.player);
-                if(level!=normal || manual) e.player.sendMessage("[accent]全服速度 "+rate()+"。原版客户端建议使用 1 倍速。[]");
+                if(level!=normal || manual) Lang.send(e.player,"[accent]全服速度 "+rate()+"。原版客户端建议使用 1 倍速。[]");
             }
         });
         Events.on(PlayerLeave.class,e -> { synced.remove(e.player);last.remove(e.player); });
@@ -68,7 +68,7 @@ public final class CampaignClock{
     private void reply(Player p){ Call.clientPacketReliable(p.con,channel,snapshot()); }
     static String rate(){ return manual ? "已暂停（继续后 "+rates[level]+"×）" : rates[level]+"×"; }
     private String mode(){return Core.settings.getString(policy,"admin");}
-    private String permissions(String[] args){
+    String permissions(String[] args){
         if(args.length==0) return "调速和暂停权限 "+mode()+" · admin 仅管理员，all 全员";
         if(!args[0].equals("admin") && !args[0].equals("all")) return "speedperm admin | all";
         Core.settings.put(policy,args[0]);
@@ -76,7 +76,7 @@ public final class CampaignClock{
         if(campaign.running()) publish();
         return "调速权限已设为 "+mode()+"（含暂停和继续）";
     }
-    private String command(Player p,String[] args){
+    String command(Player p,String[] args){
         if(!campaign.running()) return "请先启动战役。";
         if(args.length==0){
             int linked=0;
@@ -113,7 +113,7 @@ public final class CampaignClock{
         String msg="全服速度 "+rate()+" · "+(p==null ? "控制台" : p.plainName());
         if(!manual && level!=normal && Groups.player.contains(other -> !synced.contains(other)))
             msg+=" · 有玩家未连接同步插件，建议保持 1×。";
-        Call.sendMessage("[accent]"+msg);
+        campaign.multi.broadcast("[accent]"+msg);
         if(p!=null){Log.info("@",msg);return "";}
         return msg;
     }

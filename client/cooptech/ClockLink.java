@@ -63,22 +63,26 @@ final class ClockLink{
         panel.visibility=() -> linked && ui.hudfrag.shown && !ui.minimapfrag.shown();
         Table target=panel.bottom().left();
         if(mobile){
-            controls=new BaseDialog("联机战役");
+            controls=new BaseDialog(coopclock.Words.ui("联机战役"));
             controls.name="coop-controls";
             controls.cont.table(nav -> {
                 nav.defaults().height(50).pad(3).width(126);
-                nav.button("星球地图",()->{controls.hide(null);ui.planet.show();}).name("coop-map");
-                nav.button("共享科技",()->{controls.hide(null);ui.research.show();}).name("coop-tech");
+                nav.button(coopclock.Words.ui("星球地图"),()->{controls.hide(null);ui.planet.show();}).name("coop-map");
+                nav.button(coopclock.Words.ui("共享科技"),()->{controls.hide(null);ui.research.show();}).name("coop-tech");
             }).row();
-            controls.cont.button("并行区块",()->{controls.hide(null);Call.sendChatMessage("/multi");})
+            controls.cont.button(coopclock.Words.ui("并行区块"),()->{controls.hide(null);Call.sendChatMessage("/multi");})
                 .name("coop-multi").visible(()->state.rules.tags.containsKey("coop-multi")).size(260,44).row();
+            controls.cont.table(t->{
+                t.button(coopclock.Words.ui("战役设置"),()->{controls.hide(null);Call.sendChatMessage("/campsettings");}).size(126,44);
+                t.button("PvP",()->{controls.hide(null);Call.sendChatMessage("/war");}).size(126,44);
+            }).row();
             controls.addCloseButton();
-            panel.center().left().button("战役",()->{if(eligible())controls.show();}).size(70,48).name("coop-launcher").padLeft(4);
+            panel.center().left().button(coopclock.Words.ui("战役"),()->{if(eligible())controls.show();}).size(70,48).name("coop-launcher").padLeft(4);
             target=controls.cont;
         }
         target.table(Tex.pane,t -> {
             t.defaults().pad(3f);
-            pause=t.button("暂停",() -> request(paused?"resume":"pause")).size(68,40).get();
+            pause=t.button(coopclock.Words.ui("暂停"),() -> request(paused?"resume":"pause")).size(68,40).get();
             pause.name="coop-time-pause";
             t.label(() -> {
                 int i=pending<0?level:pending;
@@ -172,7 +176,7 @@ final class ClockLink{
         }
         if(value!=null && !value.equals(current))read(value);
         boolean can=allowed();
-        String text=paused?"继续":"暂停";
+        String text=paused?coopclock.Words.ui("继续"):coopclock.Words.ui("暂停");
         if(!pause.getText().toString().equals(text)) pause.setText(text);
         pause.setDisabled(!can);
         reset.setDisabled(!can);
