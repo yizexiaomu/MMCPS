@@ -1,6 +1,6 @@
 # Mindustry Multithreaded Campaign & PvP Server (MMCPS)
 
-[简体中文](README.md) · **English** · **[Download v0.1.3](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.3)** · [Operations guide](docs/operations.md#english) · [Test coverage](docs/testing-013.md) · [Roadmap](ROADMAP.md)
+[简体中文](README.md) · **English** · **[Download v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · [Operations guide](docs/operations.md#english) · [Test coverage](docs/testing-013.md) · [Roadmap](ROADMAP.md)
 
 Play a shared campaign on a stock Mindustry dedicated server. Work on the same research tree, spread out across live sectors, or start a two-team Serpulo campaign. The client helper is optional. Players with an unmodified game can use chat commands and native menus.
 
@@ -10,15 +10,15 @@ Play a shared campaign on a stock Mindustry dedicated server. Work on the same r
 
 Remove the previous CoopCampaign and TechClick packages before upgrading. The internal mod IDs and save paths are unchanged.
 
-1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Server-140-160.8.jar). Put it in `config/mods/` and remove older copies.
+1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Server-140-160.8.jar). Put it in `config/mods/` and remove older copies.
 2. Run `java -jar server-release.jar`. Enter `campaign` at the console to start or resume. Grant an online player admin status with `admin add PlayerName` before splitting into sectors.
 3. Join through **Play → Join Game**. For the map overlay and speed controls, install one matching helper below. Import a JAR on desktop or an unopened ZIP on Android, then restart the game.
 
 | Game build | Desktop | Android |
 | --- | --- | --- |
-| 154–160.8 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-154-160.8.zip) |
-| 147–153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-147-153.zip) |
-| 140–146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-140-146.zip) |
+| 154–160.8 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-154-160.8.zip) |
+| 147–153 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-147-153.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-147-153.zip) |
+| 140–146 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-140-146.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-140-146.zip) |
 
 Chinese is the default documentation and console language. English clients get English menus automatically. Use `/lang en`, `/lang zh` or `/lang auto` to change your preference. The host can use `camplang en` or `camplang zh` for console feedback. The base game's descriptions and some built-in help still use the game's language.
 

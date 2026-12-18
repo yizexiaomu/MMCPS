@@ -10,7 +10,7 @@ Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign &
 
 - 服主使用 Java 17 和对应版本的原版专用服。移出旧的 `CoopCampaign-Parallel-*.jar`，把一份 `MMCPS-Server-140-160.8.jar` 放到 `config/mods`。启动后输入 `campaign`。如使用另行打包的本地 160.8 整合包，解压以后可直接运行 `start-server.bat` 或 `sh start-server.sh`。
 - 玩家先移出旧的 TechClick 助手。按游戏版本选择 `MMCPS-Client-140-146`、`MMCPS-Client-147-153` 或 `MMCPS-Client-154-160.8`。桌面导入 JAR，安卓直接导入同档 ZIP。新旧文件的内部 ID 相同，不能重复安装。
-- 旧存档、命令、模组 ID 和网络协议前缀延续 0.1.2。项目改名不会自动移动或删除任何目录。[下载 0.1.3](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.3)。
+- 旧存档、命令、模组 ID 和网络协议前缀延续 0.1.2。项目改名不会自动移动或删除任何目录。[下载 0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)。
 - 在星球地图打开 **并行区块 → 服务器管理**。PvP 中打开 **PvP → 服务器管理**。未装助手可输入 `/campops` 使用原版按钮菜单。控制台输入指令时去掉开头的斜杠。
 
 ## 区块调度
