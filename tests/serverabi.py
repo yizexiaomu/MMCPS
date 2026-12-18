@@ -52,7 +52,7 @@ def scan(v,refs):
    return members
   return tuple(sorted((o,n,t) for o,n,t in refs if (n,t) not in names(o)))
 if __name__=='__main__':
- with zipfile.ZipFile(base/'build/CoopCampaign-Parallel-140-160.8.jar') as z:
+ with zipfile.ZipFile(base/'build/MMCPS-Server-140-160.8.jar') as z:
   refs=set().union(*(cls(z.read(n),True) for n in z.namelist() if n.endswith('.class')))
  print('Checking',len(refs),'class/member references')
  groups=defaultdict(list)

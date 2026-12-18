@@ -25,6 +25,33 @@ public class Scenario extends Plugin{
         host.handler.register("scenario","<operation> [args...]","test only",args->{
             String[] a=String.join(" ",args).split(" ");
             try{
+                if(a[0].equals("failcharge")){
+                    Room r=game.multi.rooms.get(game.resolve(Planets.serpulo,a[1]));
+                    java.lang.reflect.Field entry=Room.class.getDeclaredField("entry");entry.setAccessible(true);
+                    java.util.function.Function<Object[],Object> fn=r.entry;
+                    java.nio.file.Path path=game.saves.ready;
+                    java.util.concurrent.atomic.AtomicBoolean once=new java.util.concurrent.atomic.AtomicBoolean(true);
+                    entry.set(r,(java.util.function.Function<Object[],Object>)(v->{
+                        Object result=fn.apply(v);
+                        if(v[0].equals("charge")&&Boolean.TRUE.equals(result)&&once.getAndSet(false)){
+                            try{java.nio.file.Files.createDirectory(path);java.nio.file.Files.createFile(path.resolve("injected"));}
+                            catch(java.io.IOException ex){throw new RuntimeException(ex);}
+                        }
+                        return result;
+                    }));
+                    Log.info("INJECTED after charge");return;
+                }
+                if(a[0].equals("history")){
+                    game.ops.history.next=0;Log.info("HISTORY DUE");return;
+                }
+                if(a[0].equals("unlock")){
+                    Sector to=game.resolve(Planets.serpulo,a[1]);to.preset.unlock();Log.info("UNLOCK @",to.id);return;
+                }
+                if(a[0].equals("budget")){
+                    Room r=game.multi.rooms.values().iterator().next();
+                    r.load=1.2;game.multi.life.next=0;game.multi.life.update(Time.millis());
+                    Log.info("BUDGET @",game.multi.life.budget);return;
+                }
                 if(a[0].equals("open")){
                     calm();
                     for(Item i:content.items())if(i==Items.copper||i==Items.lead||i==Items.silicon||i==Items.graphite||i==Items.titanium)
@@ -166,6 +193,12 @@ public class Scenario extends Plugin{
         return report.toString();
     }
     public static String local(String op){
+        if(op.startsWith("setstock ")){
+            calm();
+            for(Item i:content.items())state.rules.defaultTeam.items().set(i,Integer.parseInt(op.split(" ")[1]));
+            return "ok";
+        }
+        if(op.equals("money"))return ""+state.rules.defaultTeam.items().get(Items.copper);
         if(!op.equals("load")&&!op.equals("stat")&&!op.equals("calm"))return pads(op.split(" "));
         Team t=state.rules.defaultTeam;
         if(op.equals("load"))load();

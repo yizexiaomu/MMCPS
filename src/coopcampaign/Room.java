@@ -36,11 +36,17 @@ final class Room implements AutoCloseable{
     private volatile Throwable failure;
     private volatile long heartbeat;
     private long due;
+    volatile Thread worker;
+    volatile int target=60;
+    volatile boolean background;
+    long emptySince=Time.millis();
+    boolean wasOccupied,fighting;
+    double load,tps,average;
     private volatile String metric="…";
     String performance(){
         return metric+" · Q "+inputs.get()+"/"+outgoing.get()+" · "+Math.max(0,(System.nanoTime()-heartbeat)/1_000_000L)+" ms";
     }
-    private static final long period=1_000_000_000L/60;
+
     private void emit(Object[] m){
         if(closed)return;
         if(m[0].equals("freight")){cargo.add(m);return;}
@@ -55,7 +61,7 @@ final class Room implements AutoCloseable{
     void release(){if(--holds==0)held=false;}
     void time(String clock,float rate){Object[] v=timing;if(v==null || !clock.equals(v[1]) || (Float)v[2]!=rate)timing=new Object[]{"tick",clock,rate};}
     void runAsync(String clock,float rate){
-        time(clock,rate);heartbeat=due=System.nanoTime();
+        time(clock,rate);emptySince=Time.millis();heartbeat=due=System.nanoTime();
         executor.execute(this::step);
     }
     private void step(){
@@ -64,12 +70,13 @@ final class Room implements AutoCloseable{
         try{
             if(!held){
                 Object[] t=timing;
-                Object[] v=(Object[])entry.apply(new Object[]{"tick",1f,t[1],t[2]});
+                Object[] v=(Object[])entry.apply(new Object[]{"tick",1f,t[1],t[2],background});
                 sample=v;metric=(String)v[10];
             }
             heartbeat=System.nanoTime();
             // Accumulate deadlines, not OS wake-up latency. Drop long stalls rather
             // than replaying seconds of simulation in a burst after a save or GC.
+            long period=1_000_000_000L/Math.max(1,target);
             due+=period;
             if(held||heartbeat-due>period*2L)due=heartbeat+Math.max(0,period-(heartbeat-start));
             if(!closed)executor.schedule(this::step,Math.max(0,due-heartbeat),TimeUnit.NANOSECONDS);
@@ -88,6 +95,7 @@ final class Room implements AutoCloseable{
             failed=true;Log.err("Sector @ stopped: @",name,failure==null?"heartbeat timeout":failure);return;
         }
         Object[] v=sample;if(v==null)return;
+        fighting=(Boolean)v[11];load=(Double)v[12];tps=(Double)v[13];average=(Double)v[14];
         tick=((Number)v[0]).doubleValue();wave=(Integer)v[1];players=(Integer)v[2];paused=(Boolean)v[3];
         lost=(Boolean)v[4];thread=(String)v[5];mask=(Integer)v[6];preview=(Map<String,Integer>)v[7];assault=(Integer)v[8];exports=(Map<String,Float>)v[9];
     }
@@ -113,7 +121,7 @@ final class Room implements AutoCloseable{
         stage=work.resolve("live.msav");
         fingerprint=ModProfile.stage(work);
         executor=new ScheduledThreadPoolExecutor(1,r->{
-            Thread t=new Thread(r,"campaign-"+name);t.setDaemon(true);t.setContextClassLoader(loader);return t;
+            Thread t=new Thread(r,"campaign-"+name);worker=t;t.setDaemon(true);t.setContextClassLoader(loader);return t;
         });
         executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
         try{
@@ -140,9 +148,11 @@ final class Room implements AutoCloseable{
         Object[] args={"init",(Consumer<Object[]>)this::emit,work.toString(),seed,sector.planet.name,sector.id,stage.toString(),
             l.from==null?-1:l.from.id,cargo,state.rules.tags.get("coop-atlas-160"),state.rules.tags.get("coop-clock-160")};
         boolean legacy=Compat.legacyPads(sector.planet);
+        String selectedCore=l.schematic==null?"":l.schematic.findCore().name;
         String names=ModProfile.planets();
         return executor.submit(()->{
             entry.apply(new Object[]{"profile",fingerprint,names});
+            entry.apply(new Object[]{"schematic",selectedCore});
             entry.apply(args);return entry.apply(new Object[]{"pad-mode",legacy});
         });
     }
@@ -202,6 +212,16 @@ final class Room implements AutoCloseable{
     void debit(Item i,int n){
         if(!Boolean.TRUE.equals(call("take",i.name,n)))throw new IllegalStateException("Live inventory changed");
     }
+    boolean charge(ItemSeq cost){
+        Map<String,Integer> amounts=new LinkedHashMap<>();
+        cost.each((item,n)->{if(n>0)amounts.put(item.name,n);});
+        return Boolean.TRUE.equals(call("charge",amounts));
+    }
+    void refund(ItemSeq cost){
+        if(failed)return;
+        try{cost.each((item,n)->{if(n>0&&(Integer)call("credit",item.name,n)!=n)failed=true;});}
+        catch(RuntimeException e){failed=true;Log.err(e);}
+    }
     void applyMeta(Object meta)throws IOException{
         if(!(meta instanceof byte[] || meta instanceof String) || !GroupSave.valid(stage))
             throw new IOException("Invalid staged save "+name);
@@ -229,6 +249,10 @@ final class Room implements AutoCloseable{
             if(op.equals("world")){
                 Packets.WorldStream ws=new Packets.WorldStream();
                 ws.stream=new ByteArrayInputStream((byte[])msg[2]);con.sendStream(ws);
+            }
+            if(op.equals("chat")&&con.player!=null){
+                Operations ops=campaign.ops;
+                ops.ordinary(con.player,(String)msg[2],true);
             }
             if(op.equals("command"))owner.forward(con,(String)msg[2]);
             if(op.equals("close"))con.close();

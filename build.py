@@ -37,5 +37,5 @@ for kind in sys.argv[1:] or ['server','client']:
    files['plugin.hjson']=Path('plugin.hjson').read_text('utf-8-sig').encode('utf8')
    files['coopcampaign/bundle_zh_CN.properties']=Path('locale/zh_CN.properties').read_bytes()
    files['coopcampaign/bundle.properties']=b''
-   write('CoopCampaign-Parallel-140-160.8.jar',files)
+   write('MMCPS-Server-140-160.8.jar',files)
 

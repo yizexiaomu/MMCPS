@@ -36,7 +36,7 @@ final class PadNetwork{
             if(rate>0){sources++;perSecond+=rate;}
         }
         Call.clientPacketReliable(p.con,channel,Parallel.key(to)+" "+item+" "+sources+" "+(int)(perSecond*60)+" "+
-            (p.admin?redirectable(to,item).size():0));
+            (Permissions.can(p,"route")?redirectable(to,item).size():0));
     }
 
     // A separate instance lives in every class loader. Universe.runTurn() can replace or

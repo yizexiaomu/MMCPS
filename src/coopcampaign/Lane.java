@@ -44,7 +44,7 @@ public final class Lane implements Function<Object[],Object>{
     private Map<String,Integer> snapshot=Collections.emptyMap();
     private final Set<String> granted=new HashSet<>();
     private final Map<String,UnlockableContent> byName=new HashMap<>();
-    private String key,profile="",planets,epoch;
+    private String key,profile="",planets,epoch,selectedCore="";
 
     static final class Boot extends HeadlessApplication{
         Boot(){super(new ApplicationListener(){});}
@@ -64,6 +64,7 @@ public final class Lane implements Function<Object[],Object>{
     final class Peer extends NetConnection{
         final long token;
         String language="auto";
+        boolean build;
         Peer(String address,long token){super(address);this.token=token;}
         @Override public void send(Object packet,boolean reliable){
             if(hasDisconnected)return;
@@ -92,7 +93,7 @@ public final class Lane implements Function<Object[],Object>{
         p.name=(String)a[6];p.locale=(String)a[7];p.color.set((Integer)a[8]);p.admin=(Boolean)a[9];
         con.hasBegunConnecting=true;
         con.connectTime=Time.millis()-1000;
-        con.language=(String)a[a.length-1];
+        con.language=(String)a[a.length-1];con.build=(Boolean)a[a.length-2];
         p.team(war==null?state.rules.defaultTeam:war.teams[(Integer)a[10]]);
         peers.put(token,con);
         netServer.sendWorldData(p);
@@ -139,6 +140,8 @@ public final class Lane implements Function<Object[],Object>{
         logic=new Logic();
         netServer=new NetServer();
         netServer.init();
+        netServer.admins.addActionFilter(a1->a1.player==null||!(a1.player.con instanceof Peer)||
+            Permissions.pass(((Enum<?>)a1.type).name(),((Peer)a1.player.con).build));
         CampaignClock.movement(()->movementRate);
         Time.setDeltaProvider(()->frameDelta);
         if(!profile.isEmpty())mods.eachClass(m->m.init());
@@ -184,6 +187,8 @@ public final class Lane implements Function<Object[],Object>{
             Sector from=origin<0?sector:sector.planet.sectors.get(origin);
             if(origin>=0){
                 Schematic loadout=sector.planet.generator.defaultLoadout;
+                if(selectedCore.equals("core-foundation"))loadout=mindustry.content.Loadouts.basicFoundation;
+                if(selectedCore.equals("core-nucleus"))loadout=mindustry.content.Loadouts.basicNucleus;
                 ItemSeq cargo=new ItemSeq();
                 ((Map<String,Integer>)a[8]).forEach((n,k)->cargo.add(content.item(n),k));
                 universe.updateLoadout(loadout.findCore(),loadout);universe.updateLaunchResources(cargo);
@@ -213,10 +218,14 @@ public final class Lane implements Function<Object[],Object>{
         app.before();
     }
     private void register(){
+        netServer.admins.addChatFilter((player,text)->{
+            if(!(player.con instanceof Peer))return text;
+            output.accept(new Object[]{"chat",((Peer)player.con).token,text});return null;
+        });
         Events.on(PlayerConnectionConfirmed.class,e->{
             if(e.player.con instanceof Peer)Call.clientPacketReliable(e.player.con,"coop-language",((Peer)e.player.con).language);
         });
-        for(String cmd:new String[]{"war","lang","campperf","campsettings","campsave","campdifficulty","multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
+        for(String cmd:new String[]{"campops","camplife","campbackup","campchat","campmsg","campwho","campmove","camprole","campmods","camplaunch","war","lang","campperf","campsettings","campsave","campdifficulty","multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
             netServer.clientCommands.<Player>register(cmd,"[args...]","战役控制",(args,p)->{
                 if(p.con instanceof Peer)output.accept(new Object[]{"command",((Peer)p.con).token,"/"+cmd+(args.length==0?"":" "+args[0])});
             });
@@ -232,7 +241,7 @@ public final class Lane implements Function<Object[],Object>{
         long started=System.nanoTime();
         frameDelta=(Float)a[1];
         String clock=(String)a[2];
-        boolean pause=clock.contains(",1,") || (peers.isEmpty()&&(war==null||!war.beach.active())) || state.gameOver;
+        boolean pause=clock.contains(",1,") || (peers.isEmpty()&&!(Boolean)a[4]&&(war==null||!war.beach.active())) || state.gameOver;
         if(!clock.equals(state.rules.tags.get("coop-clock-160"))){
             state.rules.tags.put("coop-clock-160",clock);
             Call.clientPacketReliable("coop-clock-160",clock);
@@ -269,7 +278,7 @@ public final class Lane implements Function<Object[],Object>{
             if(!Compat.legacyPads(sector.planet))rates=PadNetwork.exports(sector);
         }
         long now=System.nanoTime();meter.frame(now,now-started);
-        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot,war==null?0:war.beach.signal,rates,meter.text()};
+        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot,war==null?0:war.beach.signal,rates,meter.text(),state.rules.waves||state.rules.attackMode,meter.load,meter.tps,meter.average};
     }
     private Map<String,Integer> inventory(){
         Map<String,Integer> items=new LinkedHashMap<>();
@@ -323,11 +332,23 @@ public final class Lane implements Function<Object[],Object>{
                 case "join":add(a);return null;
                 case "leave":remove((Long)a[1]);return null;
                 case "input":receive(a);return null;
+                case "build-access":{Peer c=peers.get((Long)a[1]);if(c!=null)c.build=(Boolean)a[2];return null;}
                 case "admin":{Peer c=peers.get((Long)a[1]);if(c!=null)c.player.admin=(Boolean)a[2];return null;}
                 case "tick":return tick(a);
                 case "unlock":unlock((String)a[1]);return null;
                 case "save":return save();
                 case "items":return inventory();
+                case "schematic":selectedCore=(String)a[1];return null;
+                case "charge":{
+                    if(state.gameOver||state.rules.defaultTeam.core()==null||state.rules.waves||state.rules.attackMode)return false;
+                    Map<String,Integer> amounts=(Map<String,Integer>)a[1];
+                    for(Map.Entry<String,Integer> e:amounts.entrySet()){
+                        Item i=content.item(e.getKey());
+                        if(i==null||e.getValue()<=0||state.rules.defaultTeam.items().get(i)<e.getValue())return false;
+                    }
+                    amounts.forEach((name,n)->state.rules.defaultTeam.items().remove(content.item(name),n));
+                    snapshot=Collections.unmodifiableMap(inventory());return true;
+                }
                 case "take":{
                     Item item=content.item((String)a[1]);int amount=(Integer)a[2];
                     if(item==null||state.gameOver||state.rules.defaultTeam.core()==null||state.rules.defaultTeam.items().get(item)<amount)return false;

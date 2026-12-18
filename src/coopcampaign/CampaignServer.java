@@ -45,6 +45,7 @@ public final class CampaignServer implements ApplicationListener{
     final Parallel multi;
     final Freight freight;
     final War war;
+    final Operations ops;
     final GroupSave saves;
     Sector view(){return multi!=null && multi.view!=null?multi.view:state.getSector();}
     void bindSlot(Sector s){if(s.save==null)s.save=slots.new SaveSlot(file(s));}
@@ -99,6 +100,7 @@ public final class CampaignServer implements ApplicationListener{
         freight=new Freight(this);
         Lang.install(server.handler);
         war=new War(this,server.handler);
+        ops=new Operations(this,server.handler);
         commands(server.handler);
         menus.register(netServer.clientCommands);
         Compat.gameOver(server, this::running, event -> {
@@ -142,7 +144,7 @@ public final class CampaignServer implements ApplicationListener{
                 detach();
             }
         });
-        Log.info("Coop Campaign | campaign [serpulo|erekir] [sector] | techperm all | speed 1 | campsave");
+        Log.info("MMCPS | campaign [serpulo|erekir] [sector] | techperm all | speed 1 | campsave");
     }
 
     boolean hasSync(Player p){return clock.synced(p);}
@@ -247,8 +249,21 @@ public final class CampaignServer implements ApplicationListener{
     }
     private Sector origin(Sector dest){
         if(dest.hasBase() || dest == dest.planet.getStartSector()) return null;
-        Sector selected = running() && active.planet == dest.planet && active.hasBase() ? active : null;
-        return Compat.origin(dest,selected);
+        Sector current=running()?view():null;
+        Sector selected = current!=null && current.planet==dest.planet && current.hasBase()?current:null;
+        return candidate(dest,selected);
+    }
+    // Vanilla consults sector.info for other bases. Give its selector the workers' latest
+    // immutable inventory samples, then restore the committed metadata even on an error.
+    private Sector candidate(Sector dest,Sector selected){
+        if(dest.allowLaunchLoadout()||dest.preset==null||multi.rooms.isEmpty())return Compat.origin(dest,selected);
+        Map<Sector,ItemSeq> previous=new LinkedHashMap<>();
+        try{
+            for(Room r:multi.rooms.values())if(r.sector.planet==dest.planet&&!r.failed&&!r.lost){
+                previous.put(r.sector,r.sector.info.items);r.sector.info.items=r.displayStock();
+            }
+            return Compat.origin(dest,selected);
+        }finally{previous.forEach((s,items)->s.info.items=items);}
     }
     private String blocked(Sector s){
         if(s == null) return "找不到区块，请用 sectors 查看编号。";
@@ -283,11 +298,23 @@ public final class CampaignServer implements ApplicationListener{
         ItemSeq cargo = new ItemSeq(), cost = new ItemSeq();
         String error;
     }
-    Launch plan(Sector dest, String cargo){
+    ItemSeq stock(Sector source){
+        Room r=multi.rooms.get(source);
+        return r==null?source.items():r.displayStock();
+    }
+    Launch plan(Sector dest,String cargo){return plan(dest,cargo,null);}
+    Launch plan(Sector dest, String cargo,Sector requested){
         Launch l = new Launch();
         l.error = blocked(dest);
         if(l.error != null) return l;
         l.from = origin(dest);
+        if(requested!=null){
+            if(l.from==null||requested==dest||!multi.usable(requested)||dest.planet!=requested.planet||
+                !requested.hasBase()||requested.isAttacked()||candidate(dest,requested)!=requested){
+                l.error="请选择符合原版发射条件的已开放安全基地。";return l;
+            }
+            l.from=requested;
+        }
         if(l.from == null){
             if(!cargo.isEmpty()) l.error = "返回已有基地或起始区块时不能携带发射物资。";
             return l;
@@ -327,7 +354,7 @@ public final class CampaignServer implements ApplicationListener{
             }
         }
         l.cost.add(l.cargo);
-        ItemSeq stock = l.from.items();
+        ItemSeq stock = stock(l.from);
         if(!stock.has(l.cost)){
             StringBuilder b = new StringBuilder(label(l.from) + " 发射物资不足");
             l.cost.each((i,n) -> { if(stock.get(i) < n) b.append("\n").append(i.localizedName).append(" ").append(stock.get(i)).append("/").append(n); });
@@ -508,10 +535,10 @@ public final class CampaignServer implements ApplicationListener{
             if(!state.gameOver && Compat.playing()){emptyPause=true;Compat.pause(true);}
             return;
         }
-        if(Groups.player.isEmpty() && Compat.playing() && !state.gameOver){
+        if(Groups.player.isEmpty() && !multi.life.rootRuns() && Compat.playing() && !state.gameOver){
             emptyPause = true;
             Compat.pause(true);
-        }else if(emptyPause && !Groups.player.isEmpty()){
+        }else if((emptyPause && !Groups.player.isEmpty()) || multi.life.rootRuns()&&!Compat.playing()){
             emptyPause = false;
             if(!state.gameOver) Compat.pause(false);
         }
@@ -531,6 +558,7 @@ public final class CampaignServer implements ApplicationListener{
         Log.err("Primary campaign tick failed",error);
         repairRoot=true;
     }
+    void reloadPrimary(){rootFailures=0;repairPrimary();}
     private void repairPrimary(){
         repairRoot=false;
         long now=Time.millis();
@@ -560,6 +588,7 @@ public final class CampaignServer implements ApplicationListener{
     }
     @Override public void update(){
         if(repairRoot){repairPrimary();return;}
+        if(war.active||running())ops.update();
         if(war.active){war.update();return;}
         if(!running()) return;
         multi.update();
@@ -584,7 +613,7 @@ public final class CampaignServer implements ApplicationListener{
         }
         lastTick = now;
         if(research.needAuto && !state.gameOver) research.auto();
-        if(now >= retrySaveAt && (pendingSave || (Compat.playing() || !multi.moved.isEmpty()) && now-lastSave >= 60000)) checkpointSafe();
+        if(now >= retrySaveAt && (pendingSave || (Compat.playing() || !multi.moved.isEmpty() || multi.rooms.values().stream().anyMatch(r->r.background)) && now-lastSave >= 60000)) checkpointSafe();
     }
     @Override public void dispose(){
         war.shutdown();

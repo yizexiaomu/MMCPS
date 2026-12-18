@@ -29,6 +29,6 @@ public final class CampaignPlugin extends Plugin{
         CampaignServer campaign=new CampaignServer(server);
         Core.app.addListener(campaign);
         CampaignClock.install(campaign);
-        Log.info("Coop Campaign 0.1.2 | Mindustry @ | active. Type campaign to start or resume.",mindustry.core.Version.buildString());
+        Log.info("MMCPS 0.1.3-dev | Mindustry @ | active. Type campaign to start or resume.",mindustry.core.Version.buildString());
     }
 }

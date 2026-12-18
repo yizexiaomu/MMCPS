@@ -30,13 +30,13 @@ final class Research{
         }catch(java.security.NoSuchAlgorithmException ex){ throw new IllegalStateException(ex); }
     }
     boolean canView(Player p){
-        if(p == null || p.admin) return true;
+        if(p == null || p.admin || Permissions.role(p).equals("owner") || Permissions.role(p).equals("admin")) return true;
         return p.team() == state.rules.defaultTeam && (!policy().equals("admin") || Core.settings.getInt(key(p),0) == 1);
     }
     boolean canSpend(Player p){
         if(p == null) return true;
-        if(p.team() != state.rules.defaultTeam) return false;
-        if(p.admin) return true;
+        if(p.team() != state.rules.defaultTeam || !Permissions.can(p,"research")) return false;
+        if(Permissions.role(p).equals("admin")||Permissions.role(p).equals("owner"))return true;
         int override = Core.settings.getInt(key(p),0);
         return override == 1 || override == 0 && policy().equals("all");
     }

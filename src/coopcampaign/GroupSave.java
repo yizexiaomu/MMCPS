@@ -28,7 +28,7 @@ final class GroupSave{
     Path start()throws IOException{
         recover();return Files.createTempDirectory(dir,".next-");
     }
-    private static String hash(Path p)throws IOException{
+    static String hash(Path p)throws IOException{
         try{
             java.security.MessageDigest md=java.security.MessageDigest.getInstance("SHA-256");
             try(InputStream in=Files.newInputStream(p)){

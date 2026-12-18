@@ -1,6 +1,10 @@
 from war import check
 import sys,time
 def atlas(v,mode,s,a,b,teams,act,war,inspect):
+ act(b,'/campchat team ALLIES013',1)
+ inspect(b,'messages','ALLIES013');assert 'ALLIES013' not in inspect(a,'messages')
+ act(b,'/campchat global PLANET013',1)
+ inspect(a,'messages','PLANET013')
  act(a,'N',1.5);inspect(a,'atlas','管理员','区块性能')
  act(a,'shot warAtlas');a.expect('CHECK SCREEN warAtlas')
  act(a,'act atlas-war-settings');inspect(a,'menu','交火上限','远征设置')

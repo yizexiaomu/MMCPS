@@ -3,7 +3,7 @@ import os,sys,threading,re,queue,shutil,subprocess as sp,tempfile,time,traceback
 import concurrent.futures as cf
 from ports import available_port
 base=Path(__file__).resolve().parents[1]
-plugin=base/'build/CoopCampaign-Parallel-140-160.8.jar'
+plugin=base/'build/MMCPS-Server-140-160.8.jar'
 java=os.environ.get('CAMPAIGN_JAVA','java')
 lock=threading.Lock()
 busy=set()

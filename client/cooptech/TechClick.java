@@ -24,6 +24,7 @@ public final class TechClick extends Mod{
         if(headless) return;
         netClient.addPacketHandler("coop-language",coopclock.Words::language);
         Events.on(mindustry.game.EventType.ResetEvent.class,e->coopclock.Words.language("auto"));
+        HistoryChart.install();
         new ClockLink().install();
         if(Version.build>=147)new PadLink().install();
         new AtlasLink().install();

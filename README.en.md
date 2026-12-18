@@ -1,4 +1,12 @@
-# Mindustry Co-op Campaign
+# Mindustry Multithreaded Campaign & PvP Server (MMCPS)
+
+**Local build 0.1.3-dev** · [Roadmap](ROADMAP.md) · [Operations guide](docs/operations.md) · [Development tests](docs/testing-013.md)
+
+The local 0.1.3-dev build adds sleeping sectors, pinned factories, adaptive scheduling, backup history, performance charts, roles, cross-sector chat and direct launches. Open `/campops` for server management. Back up `config` and remove the older CoopCampaign and TechClick packages before installing MMCPS. The internal mod IDs and save paths are unchanged.
+
+## Published stable release
+
+The download links and operating defaults below refer to 0.1.2. See the [development guide in English](docs/operations.md#english) for changes.
 
 **v0.1.2** adds sector recovery, performance monitoring, content mod loading and a PvP planet map. See [expeditions](docs/expeditions.en.md) and [test coverage](docs/testing.md).
 

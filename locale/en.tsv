@@ -1087,3 +1087,107 @@ RTG 发电机	RTG Generator
 U 单位 · B 建筑 · Q 收发队列 · R 恢复次数	U units · B buildings · Q in/out · R recoveries
 对战事务无法确认，请检查存档并重启。	Match transaction unresolved. Check storage and restart.
 请重启以恢复已提交的区块发射。	Restart to complete the committed sector launch.
+服务器管理	Server management
+区块调度	Sector scheduling
+休眠区块	Sleeping sectors
+常驻与休眠	Keep active or sleep
+立即休眠	Sleep now
+立即备份	Back up now
+区块备份	Sector backups
+保留版本数	Generations to keep
+备份间隔	Backup interval
+历史存档	Backup history
+单区回档	Restore sector
+确认回档	Confirm restore
+历史曲线	Performance history
+助手曲线	Open chart in helper
+最近采样	Recent samples
+全服已用堆	Server heap in use
+平均帧耗时	Mean frame time
+建筑热点	Building hotspots
+模组热点	Mod hotspots
+热点采样结果	Profile results
+正在采样	Sampling
+采样失败	Profiler failed
+采样 10 秒	Profile for 10 s
+按调用栈命中次数估计，空白表示未命中。	Estimates use stack sample counts. A dash means no matches.
+暂无采样。	No samples yet.
+空区休眠时间	Idle timeout
+战斗宽限时间	Combat grace period
+自动调度	Adaptive scheduling
+常驻	Keep active
+取消常驻	Unpin
+唤醒	Wake
+唤醒并前往	Wake and join
+休眠 · 前往时唤醒	Asleep · join to wake
+已休眠	Sleeping
+已常驻	Pinned
+已取消常驻	Unpinned
+仅可休眠无人、非常驻且未手动暂停的普通分区。	Choose an empty, unpinned secondary sector outside combat grace. Resume it first if manually paused.
+常驻分区可选	Worker range
+原始托管区固定	Primary world fixed at
+仅合作战役可用。	Co-op only.
+未找到该历史版本。	Backup not found.
+回档前备份	Pre-restore backup
+已备份	Backed up
+已提交区块回档	Sector restore committed
+仅回退本区地图与库存，共享科研和其他区块不会回退。	Restores this map and its inventory only. Shared research and other sectors keep their current state.
+确认请在指令末尾加	To confirm, append
+回档前请撤离该区玩家并结清在途物资。	Move players out and settle pending freight before restoring.
+区块唤醒失败。	Failed to wake sector.
+没有可唤醒的分区。	No sleeping sector here.
+没有空闲区块名额。	No free sector slot.
+读取备份失败。	Could not read backups.
+选择版本查看回档确认。	Select a version to review the restore.
+选择备份区块	Choose a sector
+在线玩家	Online players
+返回在线玩家	Back to players
+返回管理菜单	Back to management
+召回到我这里	Bring to me
+传送到玩家	Go to player
+传送到区块	Move to sector
+大厅	Lobby
+敌方	Opponent
+未找到玩家或区块。	Player or sector not found.
+聊天频道	Chat channel
+队伍	Team
+私聊	Private
+本区	Local
+全服	Global
+当前权限组不允许此操作。	Your role does not allow this action.
+权限组管理	Manage roles
+权限组已更新	Role updated
+已保存权限组	Saved role
+权限组	Role
+设置玩家权限	Assign a player
+设置权限组	Assign role
+新建自定义组	Create custom role
+可选权限	Available permissions
+请先在控制台撤销原版管理员权限。	Remove stock admin rights in the console first.
+跨区发射	Launch between sectors
+选择发射基地	Choose launch base
+选择目标区块	Choose destination
+重置载荷	Reset loadout
+确认发射	Confirm launch
+请选择符合原版发射条件的已开放安全基地。	Choose an open, safe launch base allowed by the game.
+发射库存已变化或基地正遭受进攻。	Launch inventory changed or the base is under attack.
+模组诊断	Mod diagnostics
+模组版本变化	Mod version changed
+缺少依赖	Missing dependency
+缺少上次的模组	Missing baseline mod
+内容错误	Content errors
+注册表不一致	Registry mismatch
+未启用	Disabled
+内容重名	Duplicate content name
+重复模组	Duplicate mod
+版本不兼容	Incompatible version
+内容编号冲突	Content ID conflict
+扫描失败	Scan failed
+项提示	issues
+区块性能与恢复	Sector performance and recovery
+单位	Units
+建筑	Buildings
+恢复次数	Recoveries
+收发队列	Queues
+下一条消息私聊	Private message next
+下一条普通消息仅发给	Your next plain message goes only to

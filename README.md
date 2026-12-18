@@ -1,4 +1,16 @@
-# Mindustry 联机战役
+# Mindustry 多线程战役与 PvP 服务器（MMCPS）
+
+Mindustry Multithreaded Campaign & PvP Server
+
+**本地开发版 0.1.3-dev** · [发展规划](ROADMAP.md) · [新功能和操作](docs/operations.md) · [开发版测试](docs/testing-013.md)
+
+开发版增加空区休眠、常驻调度、历史回档、跨区发射、频道、玩家管理和自定义权限组。输入 `/campops` 或从星球地图的 **并行区块 → 服务器管理** 进入。普通玩家不需要安装助手也能使用原版菜单。
+
+开发版服务端为 `MMCPS-Server-140-160.8.jar`。新客户端按游戏版本安装一份 `MMCPS-Client-*.jar` 或安卓 ZIP。升级先备份整个 `config`，再移出旧的 CoopCampaign 和 TechClick 文件。旧模组 ID 和存档位置保留。
+
+## 已发布的稳定版
+
+下方下载链接和基础说明对应 0.1.2。开发版的默认行为和配置见[开发版指南](docs/operations.md)。
 
 **v0.1.2** 支持分区故障隔离与恢复、性能监控和内容模组加载。对战中也可以打开三维星球地图。[升级与恢复](docs/recovery.md) · [新版降落台](docs/landing-pads.md) · [远征军登陆作战](docs/expeditions.md)
 

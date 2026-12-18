@@ -34,7 +34,7 @@ public final class CampaignClock{
             if(!result.isEmpty()) Lang.send(p,result);
         });
         netServer.clientCommands.<Player>register("speedperm","[admin|all]","管理员设置调速和暂停权限。",(a,p) ->
-            Lang.send(p,p.admin ? permissions(a) : "仅管理员可以设置调速权限。"));
+            Lang.send(p,Permissions.manages(p) ? permissions(a) : "仅管理员可以设置调速权限。"));
         netServer.addPacketHandler(channel,(p,request) -> {
             if(!campaign.running() || p==null || p.con==null || !campaign.multi.present(p) || !p.con.hasConnected || request==null || request.length()>8) return;
             if("hello".equals(request)){
@@ -90,7 +90,7 @@ public final class CampaignClock{
             long now=Time.millis();
             if(now-last.getOrDefault(p,0L)<160L) return "";
             last.put(p,now);
-            if(!p.admin && (!"all".equals(mode()) || p.team()!=state.rules.defaultTeam)){
+            if(!Permissions.can(p,"speed") && (!"all".equals(mode()) || p.team()!=state.rules.defaultTeam || Permissions.role(p).equals("visitor"))){
                 reply(p);
                 return "仅管理员可调速或暂停，当前全服速度 "+rate();
             }
@@ -166,7 +166,15 @@ public final class CampaignClock{
         @Override public void update(){
             campaign.multi.begin();
             long started=System.nanoTime();
-            try{simulate();}catch(RuntimeException ex){campaign.failedFrame(ex);}finally{
+            try{
+                boolean offline=campaign.running()&&campaign.multi.enabled&&!Compat.playing()&&!manual&&!state.gameOver&&
+                    campaign.multi.rooms.values().stream().anyMatch(r->!r.failed&&!r.paused);
+                simulate();
+                if(offline&&!Compat.playing()){
+                    float saved=Time.delta;
+                    try{Time.delta=saved*factor();universe.update();}finally{Time.delta=saved;}
+                }
+            }catch(RuntimeException ex){campaign.failedFrame(ex);}finally{
                 campaign.multi.finish();
                 if(campaign.running()){
                     long now=System.nanoTime();

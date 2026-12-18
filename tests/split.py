@@ -81,7 +81,7 @@ def run(v,mode='split'):
     s.cmd('multi open serpulo frozenForest','已开放 serpulo')
     c=peer('Autumn');c.expect('CHECK READY',65);s.expect('has connected.',30);sleep(2)
     action(b,'/multi join erekir',2.5)
-    action(c,'/multi join serpulo frozenForest',2.5)
+    c.send('/multi join serpulo frozenForest');s.expect('Sector transfer Autumn -> serpulo 64');sleep(2.5)
     for p,loc in [(a,'serpulo 170'),(b,'erekir 10'),(c,'serpulo 64')]:
      stats(p,loc,'players=1','alive=true');photo(p,p.tag)
     def triple():

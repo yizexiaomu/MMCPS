@@ -50,10 +50,10 @@ final class CampaignMenus{
             else if(ok(p))settings(p,"");
         });
         h.<Player>register("campsave","Save campaign",(a,p)->{
-            if(!p.admin){Lang.send(p,"仅管理员可以保存战役。");return;}
+            if(!Permissions.can(p,"save")){Lang.send(p,"仅管理员可以保存战役。");return;}
             if(ok(p))Lang.send(p,server.checkpointSafe()?"Campaign saved":"战役存档失败。");
         });
-        h.<Player>register("campdifficulty","<level>","战役难度 / Difficulty",(a,p)->Lang.send(p,p.admin?server.difficulty(a[0]):"仅管理员可以修改难度。"));
+        h.<Player>register("campdifficulty","<level>","战役难度 / Difficulty",(a,p)->Lang.send(p,Permissions.can(p,"sector")?server.difficulty(a[0]):"仅管理员可以修改难度。"));
         h.<Player>register("tech","[node...]","共享科技树，可按中文名或内部名查看节点。",(a,p) -> {
             if(server.war.active){server.war.menu.tree(p,0);return;}
             if(!allowed(p)) return;
@@ -65,7 +65,7 @@ final class CampaignMenus{
             if(ok(p)) Lang.send(p,tech.spend(p,tech.find(a[0])));
         });
         h.<Player>register("techperm","[policy] [player...]","管理员设置科研权限。",(a,p) -> {
-            if(!p.admin){ Lang.send(p,"仅管理员可修改科研权限。"); return; }
+            if(!Permissions.manages(p)){ Lang.send(p,"仅管理员可修改科研权限。"); return; }
             String message = tech.permissions(a);
             Log.info("Campaign permissions by @: @",p.plainName(),message);
             Lang.send(p,message);
@@ -73,7 +73,7 @@ final class CampaignMenus{
         h.<Player>register("sectors","查看本星球区块，管理员可切换。",(a,p) -> { if(ok(p)) sectors(p,0); });
         h.<Player>register("camproute","[destination] [source]","查看运输目的地，管理员可重定向发射台。",(a,p) -> {
             if(a.length==1&&a[0].equals("menu")&&ok(p)){routes(p,null,0);return;}
-            if(a.length > 0 && !a[0].equals("status") && !p.admin){ Lang.send(p,"仅管理员可修改运输路线。"); return; }
+            if(a.length > 0 && !a[0].equals("status") && !Permissions.can(p,"route")){ Lang.send(p,"仅管理员可修改运输路线。"); return; }
             if(a.length==2&&"select".equals(a[0])&&ok(p)){
                 Sector here=server.multi.sector(p);Item item=content.item(a[1]);
                 if(item!=null&&!Compat.legacyPads(here.planet))confirmGather(p,here,item,server.freight.pads.redirectable(here,item.name),0);
@@ -83,12 +83,12 @@ final class CampaignMenus{
         });
         h.<Player>register("sector","<sector> [cargo...]","管理员带全员切换区块。",(a,p) -> {
             if(!ok(p)) return;
-            if(!p.admin){ Lang.send(p,"仅管理员可切换区块。"); return; }
+            if(!Permissions.can(p,"sector")){ Lang.send(p,"仅管理员可切换区块。"); return; }
             Lang.send(p,server.go(server.resolve(server.view().planet,a[0]),text(a,1)));
         });
         h.<Player>register("campaign","[planet] [sector]","战况和科研权限。管理员可切换星球。",(a,p) -> {
             if(a.length > 0){
-                if(!p.admin){ Lang.send(p,"仅管理员可切换星球。"); return; }
+                if(!Permissions.can(p,"sector")){ Lang.send(p,"仅管理员可切换星球。"); return; }
                 if(ok(p)) Lang.send(p,server.select(a));
                 return;
             }
@@ -100,12 +100,13 @@ final class CampaignMenus{
         if(!ok(p))return;
         Page page=new Page(p);
         page.pair("并行区块",()->parallel(p),"运输路线",()->routes(p,null,0));
+        page.add("服务器管理",()->server.ops.ui.home(p,""));
         page.pair("全服速度",()->options(p,"speed",java.util.Arrays.asList(coopclock.Speeds.rates),0),"赛普罗 PvP",()->server.war.menu.show(p,""));
-        if(p.admin){
+        if(Permissions.manages(p)){
             page.pair("科研权限",()->options(p,"techperm",Arrays.asList("all","view","admin","grant","revoke","reset","clear"),0),
                 "调速权限",()->options(p,"speedperm",Arrays.asList("admin","all"),0));
             page.pair("战役难度",()->options(p,"campdifficulty",Arrays.asList("casual","easy","normal","hard","eradication"),0),
-                "保存",()->{if(p.admin)settings(p,server.checkpointSafe()?"Campaign saved":"战役存档失败。");});
+                "保存",()->{if(Permissions.manages(p))settings(p,server.checkpointSafe()?"Campaign saved":"战役存档失败。");});
             if(server.multi.enabled)page.add("区块暂停与继续",()->toggle(p,0));
         }
         page.pair("中文",()->settings(p,Lang.change(p,"zh")),"English",()->settings(p,Lang.change(p,"en")));
@@ -115,11 +116,11 @@ final class CampaignMenus{
     private void options(Player p,String op,List<String> values,int pos){
         Page page=new Page(p);
         list(page,values,pos,x->x,x->{
-            if(!p.admin&&!op.equals("speed"))return;
+            if(!Permissions.manages(p)&&!op.equals("speed"))return;
             if(op.equals("techperm")&&Arrays.asList("grant","revoke","reset").contains(x)){playerChoice(p,x,0);return;}
             if(op.equals("techperm")&&x.equals("clear")){
                 Page confirm=new Page(p);
-                confirm.add("确认",()->{if(p.admin)settings(p,tech.permissions(new String[]{"clear"}));});
+                confirm.add("确认",()->{if(Permissions.manages(p))settings(p,tech.permissions(new String[]{"clear"}));});
                 confirm.add("返回",()->settings(p,""));confirm.show("科研权限","clear");return;
             }
             String[] a={x};
@@ -133,7 +134,7 @@ final class CampaignMenus{
     private void playerChoice(Player p,String op,int pos){
         Page page=new Page(p);List<Player> list=server.multi.players();list.removeIf(x->x.admin);
         list(page,list,pos,x->x.plainName()+" #"+x.id,x->{
-            if(p.admin&&server.multi.present(x))settings(p,tech.permissions(new String[]{op,"#"+x.id}));
+            if(Permissions.manages(p)&&server.multi.present(x))settings(p,tech.permissions(new String[]{op,"#"+x.id}));
         },i->playerChoice(p,op,i));
         page.add("返回",()->settings(p,""));page.show("科研权限",op);
     }
@@ -149,21 +150,21 @@ final class CampaignMenus{
         Sector here=server.multi.sector(p);
         Page page=new Page(p);List<Sector> list=new ArrayList<>();
         for(Sector s:here.planet.sectors)if(s.hasBase()&&s!=source)list.add(s);
-        if(p.admin){
+        if(Permissions.can(p,"route")){
             if(source==null&&!Compat.legacyPads(here.planet))
-                page.add("[accent]按物品汇入当前区块",()->{if(fresh(page,true)&&server.multi.sector(p)==here)gather(p,here,0);});
+                page.add("[accent]按物品汇入当前区块",()->{if(routeFresh(page)&&server.multi.sector(p)==here)gather(p,here,0);});
             list(page,list,pos,CampaignServer::label,s->{
-                if(!fresh(page,true)||server.multi.sector(p)!=here)return;
+                if(!routeFresh(page)||server.multi.sector(p)!=here)return;
                 if(source==null)routes(p,s,0);
                 else settings(p,server.route(new String[]{""+s.id,""+source.id}));
             },i->routes(p,source,i));
-            if(source!=null)page.add("停运",()->{if(fresh(page,true)&&server.multi.sector(p)==here)settings(p,server.route(new String[]{"off",""+source.id}));});
+            if(source!=null)page.add("停运",()->{if(routeFresh(page)&&server.multi.sector(p)==here)settings(p,server.route(new String[]{"off",""+source.id}));});
         }
         page.add("返回",()->settings(p,""));
         page.show("运输路线",(source==null?"发射基地":label(source)+" →")+"\n"+server.route(new String[0])+"\n"+server.route(new String[]{"status"}));
     }
     private void gather(Player p,Sector here,int pos){
-        if(!ok(p)||!p.admin||server.multi.sector(p)!=here)return;
+        if(!ok(p)||!Permissions.can(p,"route")||server.multi.sector(p)!=here)return;
         PadNetwork pads=server.freight.pads;
         Page page=new Page(p);
         Map<Item,List<Sector>> choices=new LinkedHashMap<>();
@@ -172,30 +173,32 @@ final class CampaignMenus{
             if(!from.isEmpty())choices.put(item,from);
         }
         list(page,new ArrayList<>(choices.keySet()),pos,i->i.localizedName+" × "+choices.get(i).size(),i->{
-            if(!fresh(page,true)||server.multi.sector(p)!=here)return;
+            if(!routeFresh(page)||server.multi.sector(p)!=here)return;
             confirmGather(p,here,i,choices.get(i),pos);
         },n->gather(p,here,n));
         page.add("返回",()->routes(p,null,0));
         page.show("按物品汇入当前区块",choices.isEmpty()?"没有可改线的出口基地。":label(here)+" · /camproute gather copper");
     }
     private void confirmGather(Player p,Sector here,Item i,List<Sector> sources,int pos){
-        if(!p.admin||server.multi.sector(p)!=here)return;
+        if(!Permissions.can(p,"route")||server.multi.sector(p)!=here)return;
         if(sources.isEmpty()){Lang.send(p,"没有可改线的出口基地。");return;}
         PadNetwork pads=server.freight.pads;
         Page confirm=new Page(p);
         confirm.add("确认改线",()->{
-            if(!fresh(confirm,true)||server.multi.sector(p)!=here)return;
+            if(!routeFresh(confirm)||server.multi.sector(p)!=here)return;
             if(!sources.equals(pads.redirectable(here,i.name))){gather(p,here,pos);return;}
             settings(p,pads.gather(here,i.name));
         });
         confirm.add("取消并返回",()->gather(p,here,pos));
         confirm.show("按物品汇入当前区块",i.localizedName+" × "+sources.size()+" → "+label(here)+"\n将同时改动这些基地的全部出口物品。");
     }
+    private boolean routeFresh(Page page){return Permissions.can(page.p,"route")&&fresh(page,false);}
     void parallel(Player p){
         if(!ok(p))return;
         Parallel h=server.multi;
         Page page=new Page(p);
         if(h.enabled){
+            if(!h.life.sleeping.isEmpty())page.add("休眠区块",()->server.ops.ui.dormant(p,0));
             for(Sector s:h.list()){
                 if(s==h.sector(p) || !h.usable(s))continue;
                 page.add("[accent]前往 "+place(s)+(s==h.home()?"（主区）":""),()->{
@@ -203,7 +206,7 @@ final class CampaignMenus{
                 });
             }
         }
-        if(p.admin){
+        if(Permissions.can(p,"sector")){
             if(!h.enabled)page.add("[accent]开启并行模式",()->{
                 if(fresh(page,true)){Lang.send(p,h.command(p,new String[]{"on"}));parallel(p);}
             });
@@ -213,17 +216,18 @@ final class CampaignMenus{
             }
             page.add("区块上限 · "+h.max,()->{if(fresh(page,true))limit(p);});
         }
-        if(p.admin)page.add("区块性能",()->h.monitor.panel(p,""));
+        if(Permissions.can(p,"perf"))page.add("区块性能",()->h.monitor.panel(p,""));
         page.add("刷新状态",()->parallel(p));
         page.add("战役设置",()->settings(p,""));
+        page.add("服务器管理",()->server.ops.ui.home(p,""));
         StringBuilder summary=new StringBuilder("已开放 "+h.list().size()+" / "+h.max+"   ·   在线 "+h.count()+" 人");
         for(Sector s:h.list())summary.append("\n").append(s==h.home()?"[accent]主区[]  ":"").append(place(s)).append("   ").append(h.population(s)).append(" 人 · ").append(h.health(s));
         page.show("并行区块",h.enabled?summary+"\n前往只移动自己。":
-            "并行模式已关闭。\n当前区块 · "+place(h.home())+"\n"+(p.admin?"开启后当前区块成为主区。":"需由服主或管理员开启。"));
+            "并行模式已关闭。\n当前区块 · "+place(h.home())+"\n"+(Permissions.can(p,"sector")?"开启后当前区块成为主区。":"需由服主或管理员开启。"));
     }
     private static String place(Sector s){return s.planet.localizedName+" · "+label(s);}
     private boolean fresh(Page page,boolean admin){
-        if(admin && !page.p.admin){Lang.send(page.p,"只有服主或管理员可以修改并行设置。");return false;}
+        if(admin && !Permissions.can(page.p,"sector")){Lang.send(page.p,"只有服主或管理员可以修改并行设置。");return false;}
         if(page.revision!=server.multi.revision){Lang.send(page.p,"并行设置已变化，请重新选择。");parallel(page.p);return false;}
         return true;
     }
@@ -384,19 +388,21 @@ final class CampaignMenus{
         }
         if(launch.error != null && !launch.error.equals(server.reason(s))) msg.append("\n").append(launch.error);
         if(server.multi.enabled){
-            if(server.multi.usable(s)){
-                if(s!=server.multi.sector(p))page.add("[accent]仅自己前往",()->{if(fresh(page,false))Lang.send(p,server.multi.join(p,s));});
-                if(p.admin){
+            if(server.multi.life.sleeping.contains(s)){
+                page.add("[accent]唤醒并前往",()->{if(fresh(page,false)&&Permissions.can(p,"travel"))Lang.send(p,server.multi.join(p,s));});
+            }else if(server.multi.usable(s)){
+                if(s!=server.multi.sector(p))page.add("[accent]仅自己前往",()->{if(fresh(page,false)&&Permissions.can(p,"travel"))Lang.send(p,server.multi.join(p,s));});
+                if(Permissions.can(p,"sector")){
                     if(s!=server.multi.home())page.add("设为主区",()->{if(fresh(page,true))confirm(p,s,"home");});
                     page.add("[orange]关闭并集合到这里",()->{if(fresh(page,true))confirm(p,s,"off");});
                 }
-            }else if(p.admin && !server.multi.live(s) && launch.error==null)page.add("[accent]开放并行区块",()->{
+            }else if(Permissions.can(p,"sector") && !server.multi.live(s) && launch.error==null)page.add("[accent]开放并行区块",()->{
                 if(!fresh(page,true) || !server.multi.enabled)return;
                 if(server.plan(s,"").from!=launch.from){Lang.send(p,"发射基地已变化，请重新选择。");return;}
                 Lang.send(p,server.multi.command(p,new String[]{"open",Parallel.key(s)}));
                 if(index>=0)parallel(p);
             });
-        }else if(p.admin && launch.error == null && state.getSector() != s){
+        }else if(Permissions.can(p,"sector") && launch.error == null && state.getSector() != s){
             page.add("[orange]确认全员切换",() -> {
                 if(!fresh(page,true) || !ok(p) || state.gameOver) return;
                 CampaignServer.Launch now = server.plan(s,"");
@@ -404,6 +410,8 @@ final class CampaignMenus{
                 Lang.send(p,server.go(s,""));
             });
         }
+        if(server.multi.enabled&&Permissions.can(p,"sector")&&!server.multi.life.allowed(s)&&!s.hasBase())
+            page.add("选择发射基地",()->server.ops.ui.sources(p,s,0));
         if(index >= 0) page.add("返回区块列表",() -> sectors(p,s.planet,index));
         page.show(s.planet.localizedName+" · "+label(s),msg.toString());
     }

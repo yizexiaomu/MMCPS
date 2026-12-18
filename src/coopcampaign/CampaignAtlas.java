@@ -90,8 +90,8 @@ final class CampaignAtlas{
         boolean allowed=w.mayJoin(target,side);
         boolean launch=w.reachable(here,target,side)&&!w.paused&&w.winner<0;
         switch(a[0]){
-            case "settings":if(p.admin)w.menu.settings(p,"");return;
-            case "monitor":if(p.admin)w.hub.monitor.panel(p,"");return;
+            case "settings":if(Permissions.can(p,"war"))w.menu.settings(p,"");return;
+            case "monitor":if(Permissions.can(p,"perf"))w.hub.monitor.panel(p,"");return;
             case "manage":w.menu.show(p,"");return;
             case "tree":w.menu.tree(p,0);return;
             case "review":
@@ -110,8 +110,8 @@ final class CampaignAtlas{
             "\n交火 "+w.fights()+"/"+w.fronts+" · 区块上限 "+w.hub.max+"\n\n"+
             (w.exp.runs.containsKey(target)?"先遣作战":w.mask(target)==3?"交火":w.mask(target)==0?"无人占领":w.team(w.mask(target)==1?0:1))+
             "\n"+(target==here?"队伍所在区块":allowed?"己方区块":launch?"可发射区块":"目标不可用。");
-        if(p.admin&&w.rooms.containsKey(target))detail+="\n\n[accent]区块性能[]\n"+w.hub.monitor.line(target);
-        Call.clientPacketReliable(p.con,channel,w.epoch+" serpulo "+id+" "+(p.admin?1:0)+" "+
+        if(Permissions.can(p,"perf")&&w.rooms.containsKey(target))detail+="\n\n[accent]区块性能[]\n"+w.hub.monitor.line(target);
+        Call.clientPacketReliable(p.con,channel,w.epoch+" serpulo "+id+" "+(Permissions.can(p,"war")?1:0)+" "+
             (target!=here&&allowed?"1":launch?"2":"0")+" "+codes+"\n"+Lang.text(p,detail));
     }
     private void request(Player p,String message){
@@ -126,7 +126,7 @@ final class CampaignAtlas{
         boolean review = "review".equals(a[0]);
         boolean panel = "view71".equals(a[0]);
         if(!action && !panel && !review && !"view".equals(a[0])) return;
-        if(review && !p.admin && !server.multi.enabled){Lang.send(p,"仅服主或管理员可以切换区块。");return;}
+        if(review && !Permissions.can(p,"sector") && !server.multi.enabled){Lang.send(p,"仅服主或管理员可以切换区块。");return;}
         long now=Time.millis();
         if(!action && !review && now-recent.getOrDefault(p,0L)<100L) return;
         if(!action)recent.put(p,now);
@@ -148,15 +148,15 @@ final class CampaignAtlas{
             return;
         }
         if(review){
-            if(!state.gameOver && s!=server.view() && (p.admin || server.multi.enabled && server.multi.live(s)))menus.reviewTravel(p,s,-1);
+            if(!state.gameOver && s!=server.view() && (Permissions.can(p,"sector") || server.multi.enabled && server.multi.life.allowed(s)))menus.reviewTravel(p,s,-1);
             return;
         }
         CampaignServer.Launch launch=server.plan(s,"");
-        boolean travel=s!=server.view() && !state.gameOver && (server.multi.enabled && server.multi.live(s) || p.admin && launch.error==null);
+        boolean travel=s!=server.view() && !state.gameOver && (server.multi.enabled && server.multi.life.allowed(s) || Permissions.can(p,"sector") && launch.error==null);
         if(server.multi.enabled)summaries.clear();
-        String header=epoch+" "+planet.name+" "+s.id+" "+(p.admin?"1":"0")+" "+(travel?"1":"0")+" "+summary(planet);
+        String header=epoch+" "+planet.name+" "+s.id+" "+(Permissions.can(p,"sector")?"1":"0")+" "+(travel?"1":"0")+" "+summary(planet);
         if(panel)header+=" "+snapshot(launch);
-        Call.clientPacketReliable(p.con,channel,header+"\n"+Lang.text(p,describe(s,launch)+(p.admin&&server.multi.live(s)?"\n\n[accent]区块性能[]\n"+server.multi.monitor.line(s):"")));
+        Call.clientPacketReliable(p.con,channel,header+"\n"+Lang.text(p,describe(s,launch)+(Permissions.can(p,"perf")&&server.multi.live(s)?"\n\n[accent]区块性能[]\n"+server.multi.monitor.line(s):"")));
     }
     // Only new clients request this extra field. No names, addresses or player identifiers are sent.
     private String snapshot(CampaignServer.Launch launch){
@@ -173,7 +173,7 @@ final class CampaignAtlas{
     private String apply(Player p,Sector s,String rev,String op,String value){
         Parallel h=server.multi;
         if(!Long.toString(h.revision).equals(rev))return "并行设置已变化，请重新选择。";
-        if(!"join".equals(op) && !p.admin)return "只有服主或管理员可以修改并行设置。";
+        if(!"join".equals(op) && !Permissions.can(p,"sector"))return "只有服主或管理员可以修改并行设置。";
         if("on".equals(op))return h.command(p,new String[]{"on"});
         if("limit".equals(op))return h.command(p,new String[]{"limit",value});
         if(!h.enabled)return "并行模式已关闭。";
@@ -187,6 +187,7 @@ final class CampaignAtlas{
     }
     private String describe(Sector s,CampaignServer.Launch l){
         StringBuilder b=new StringBuilder();
+        if(server.multi.life.sleeping.contains(s))b.append("[accent]休眠 · 前往时唤醒[]\n");
         if(s==server.view()) b.append("[accent]队伍所在区块[]\n");
         if(server.multi.enabled && server.multi.live(s))b.append("[accent]").append(s==server.multi.home()?"主区":"分区")
             .append(" · ").append(server.multi.population(s)).append(" 人 · ").append(server.multi.health(s)).append("[]\n");
@@ -215,7 +216,7 @@ final class CampaignAtlas{
         }
         if(l.from!=null){
             b.append("\n\n[accent]发射基地[]\n").append(label(l.from)).append("\n\n[accent]库存 / 发射所需[]");
-            ItemSeq items=l.from.items();
+            ItemSeq items=server.stock(l.from);
             l.cost.each((item,num)-> b.append("\n").append(items.get(item)<num?"[orange]":"[white]")
                 .append(item.localizedName).append("   ").append(items.get(item)).append(" / ").append(num).append("[]"));
             if(l.error!=null) b.append("\n[orange]发射物资不足[]");

@@ -1,6 +1,6 @@
 from matrix import *
 stock=base/'jars' if (base/'jars').exists() else base.parent/'universal/jars'
-plugin=base/'build/CoopCampaign-Parallel-140-160.8.jar'
+plugin=base/'build/MMCPS-Server-140-160.8.jar'
 def smoke(v):
  with tempfile.TemporaryDirectory(dir=base/'build',ignore_cleanup_errors=True) as d,(base/'build'/('smoke-'+v+'.log')).open('w',encoding='utf8') as log:
   mods=Path(d)/'config/mods';mods.mkdir(parents=True);shutil.copy2(plugin,mods)

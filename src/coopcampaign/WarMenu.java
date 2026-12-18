@@ -24,7 +24,7 @@ final class WarMenu{
                 page.pair("远征进度",()->show(p,war.exp.status(war.side(p))),"缩为仅核心",()->confirm(p,"shrink","缩为仅核心"));
             else page.add("远征进度",()->show(p,war.exp.status(war.side(p))));
         }
-        if(p.admin){
+        if(Permissions.can(p,"war")){
             if(!war.active){
                 page.pair("双队开局",()->confirm(p,"start duel","双队开局"),"原版攻防",()->confirm(p,"start siege","原版攻防"));
                 page.add("恢复上局",()->confirm(p,"resume","恢复上局"));
@@ -34,8 +34,9 @@ final class WarMenu{
                 page.add("[orange]保存并停止",()->confirm(p,"stop","停止后玩家将断开连接。"));
             }
             page.add("对战设置",()->settings(p,""));
-            if(war.active)page.add("区块性能",()->war.hub.monitor.panel(p,""));
+            if(war.active&&Permissions.can(p,"perf"))page.add("区块性能",()->war.hub.monitor.panel(p,""));
         }
+        page.add("服务器管理",()->war.game.ops.ui.home(p,""));
         page.pair("中文",()->show(p,Lang.change(p,"zh")),"English",()->show(p,Lang.change(p,"en")));
         page.add("自动选择语言",()->show(p,Lang.change(p,"auto")));
         String status=war.status();
@@ -56,7 +57,7 @@ final class WarMenu{
         page.show(title,cmd.startsWith("start")?"将保存合作战役并开启新对战。恢复上局将指向新对战。":"/war "+cmd);
     }
     void settings(Player p,String notice){
-        if(!p.admin)return;
+        if(!Permissions.can(p,"war"))return;
         Page page=menus.new Page(p);
         page.pair("初始科技",()->choose(p,"tech",Arrays.asList("starter","all")),"攻防红方科技",()->choose(p,"deftech",Arrays.asList("starter","all")));
         page.pair("交火上限",()->numbers(p,"fronts",1,12),"进攻补给",()->choose(p,"aid",Arrays.asList("0","250","500","1000")));
@@ -76,7 +77,7 @@ final class WarMenu{
         }
     }
     void expSettings(Player p,String notice,int pos){
-        if(!p.admin)return;
+        if(!Permissions.can(p,"war"))return;
         Page page=menus.new Page(p);
         menus.list(page,new ArrayList<>(Expeditions.options.keySet()),pos,k->Expeditions.names.get(k)+" · "+modeName(war.exp.setting(k)),k->{
             Page q=menus.new Page(p);

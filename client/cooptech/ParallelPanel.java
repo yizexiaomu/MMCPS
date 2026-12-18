@@ -194,6 +194,7 @@ final class ParallelPanel{
             if(map.admin){
                 if(!live.containsKey(map.selected)){
                     note(coopclock.Words.ui("地图所选  [accent]")+place(map.selected)+"[]");
+                    if(live.size()<limit)button("source",coopclock.Words.ui("选择发射基地"),()->menu("/camplaunch select "+map.selected.planet.name+" "+map.selected.id));
                     if(live.size()>=limit)note(coopclock.Words.ui("[orange]已达上限，请先调整区块上限。[]"));
                     else if(map.travel)button("open",coopclock.Words.ui("[accent]开放所选区块"),()->select("open",map.selected));
                     else note(coopclock.Words.ui("[lightgray]暂时不能开放，请在区块详情查看前置要求。[]"));
@@ -220,6 +221,7 @@ final class ParallelPanel{
             row.button(coopclock.Words.ui("运输路线"),()->menu("/camproute menu")).name("parallel-route").growX().height(46).pad(2);
             row.button("PvP",()->menu("/war")).name("parallel-war").growX().height(46).pad(2);
         }).growX().row();
+        button("ops",coopclock.Words.ui("服务器管理"),()->menu("/campops"));
         if(map.admin)button("perf",coopclock.Words.ui("区块性能"),()->menu("/campperf"));
     }
 }

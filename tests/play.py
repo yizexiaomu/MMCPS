@@ -9,7 +9,7 @@ def desktop(v):
  f=official/(v+'.jar')
  if f.exists():return f
  return {'160.8':base.parent/'universal/desktop160.8.jar','160.5':base.parent/'v160/Mindustry.jar'}[v]
-servermod=base/'build/CoopCampaign-Parallel-140-160.8.jar'
+servermod=base/'build/MMCPS-Server-140-160.8.jar'
 def suite(v,kind='full'):
  clientmod=base/'build'/artifact(v)
  jar=desktop(v)

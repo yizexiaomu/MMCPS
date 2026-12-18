@@ -35,6 +35,11 @@ public class CheckClient extends ClientLauncher{
         if(s.equals("leave"))net.disconnect();
         if(s.equals("join"))connect();
         if(s.startsWith("/"))Call.sendChatMessage(s);
+        if(s.startsWith("say "))Call.sendChatMessage(s.substring(4));
+        if(s.equals("messages")){
+            Object messages=arc.util.Reflect.get(ui.chatfrag,"messages");
+            out("MESSAGES "+messages.toString().replace('\n',' '));
+        }
         if(s.startsWith("shot "))shot=s.substring(5);
         if(s.equals("close") && dlg!=null)dlg.hide(null);
         if(s.equals("launcher"))tap(ui.hudGroup.find("coop-launcher"));

@@ -1,4 +1,23 @@
-# 构建与测试
+# MMCPS 构建与测试
+
+## 0.1.3-dev
+
+在下文的构建环境运行 `python build.py`，输出为 `build/MMCPS-Server-140-160.8.jar` 和三档 `build/MMCPS-Client-*.jar`。安卓导入时把对应客户端 JAR 原样复制成 ZIP。项目内部 ID 继续使用 `coop-campaign-server` 和 `coop-tech-click`。
+
+```shell
+python tests/operations.py
+python tests/upgrade.py /path/to/CoopCampaign-Parallel-140-160.8.jar
+python tests/diagnostics.py 140
+python tests/diagnostics.py 160.8
+python tests/panel.py 140 ops
+python tests/panel.py 160.8 ops
+python tests/war_atlas.py 160.8 duel
+python tests/war_atlas.py 160.8 siege
+```
+
+`operations.py` 在 160.8 专用服的临时插件副本中模拟负载、触发备份计时、注入扣料之后的提交故障并损坏一份测试备份。`diagnostics.py` 在两次独立启动之间变更模组组合。`panel.py … ops` 使用两个真实 SDL 桌面客户端，其中一个启用触控布局。详见[开发版测试记录](docs/testing-013.md)。
+
+## 本地环境
 
 在源码包根目录使用 64 位 JDK 17 和 Python 3.10 或以上版本。将 JAVA_HOME 指向完整 JDK 并把 bin 放到 PATH 前面。下载脚本需要 curl。Windows 实测 JDK 17.0.3。
 

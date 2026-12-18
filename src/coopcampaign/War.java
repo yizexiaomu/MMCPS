@@ -90,7 +90,7 @@ final class War{
     String command(Player p,String raw){
         try{
             String[] a=raw.trim().split("\\s+");String op=a[0].toLowerCase(Locale.ROOT);
-            boolean admin=p==null||p.admin;
+            boolean admin=Permissions.can(p,"war");
             if(op.isEmpty()||op.equals("status"))return status();
             if(op.equals("exp"))return exp.settings(a,admin);
             if(op.equals("price")&&a.length==3&&Arrays.asList("basic","guard","outpost").contains(a[2]))return price(a[1])+" · "+a[2]+" + "+Expeditions.kitCost(a[2]);
@@ -133,6 +133,8 @@ final class War{
             if(p==null)return "war status | inspect [sector] | save | stop | pause | fronts 1-12 | tech starter/all | deftech starter/all | aid 0/250/500/1000";
             int i=side(p);
             if(i<0)return "请等待分队。";
+            if(op.equals("join")&&!Permissions.can(p,"travel")||op.equals("research")&&!Permissions.can(p,"research")||
+                Arrays.asList("launch","shrink","invade","reinforce").contains(op)&&!Permissions.can(p,"fight"))return Permissions.denied;
             if(op.equals("join")&&a.length==2)return travel(p,game.resolve(Planets.serpulo,a[1]));
             if(op.equals("targets"))return targets(p);
             if(op.equals("army"))return "可调部队 "+exp.army(p);
@@ -255,7 +257,7 @@ final class War{
             if(hub.moved.containsKey(c))hub.detach(c);else hub.removeRoot(p);
             hub.reset(p);
             Parallel.Visit v=new Parallel.Visit(r,++hub.seq);hub.moved.put(c,v);r.clients.put(v.id,c);
-            r.call("join",v.id,c.address,c.uuid,c.usid,c.mobile,p.name,p.locale,p.color.rgba(),p.admin,side,Lang.language(p));
+            r.call("join",v.id,c.address,c.uuid,c.usid,c.mobile,p.name,p.locale,p.color.rgba(),p.admin,side,Permissions.can(p,"build"),Lang.language(p));
             Call.worldDataBegin(c);r.drain(hub);
             data.setProperty(key(p)+".sector",""+s.id);
             Log.info("PvP join team=@ sector=@",side,s.id);
