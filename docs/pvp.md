@@ -2,7 +2,7 @@
 
 对战中按 **N** 或点左侧星球按钮，管理员可通过地图进入对战设置。未安装助手可用 `/war`。基础规则沿用 v0.1.1，选址、后到方、运输与攻防增援参见[远征军与登陆规则](expeditions.md)。
 
-[返回首页](../README.md) · [English](../README.en.md) · [合作战役和运输](guide.md)
+[返回首页](../README.md) · [English](pvp.en.md) · [合作战役和运输](guide.md)
 
 ## 开一场双队对战
 

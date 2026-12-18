@@ -1,5 +1,7 @@
 # MMCPS 构建与测试
 
+[English](BUILD.en.md)
+
 ## 0.1.3
 
 在下文的构建环境运行 `python build.py`，输出为 `build/MMCPS-Server-140-160.8.jar` 和三档 `build/MMCPS-Client-*.jar`。安卓导入时把对应客户端 JAR 原样复制成 ZIP。项目内部 ID 继续使用 `coop-campaign-server` 和 `coop-tech-click`。

@@ -1,6 +1,8 @@
 # Mindustry Multithreaded Campaign & PvP Server (MMCPS)
 
-[简体中文](README.md) · **English** · **[Download v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · [Operations guide](docs/operations.md#english) · [Test coverage](docs/testing-013.md) · [Roadmap](ROADMAP.md)
+[简体中文](README.md) · **English** · **[Download v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · [Operations guide](docs/operations.en.md) · [Test coverage](docs/testing-013.en.md) · [Roadmap](ROADMAP.en.md)
+
+[Getting started](docs/guide.en.md) · [Landing pads](docs/landing-pads.en.md) · [Campaign PvP](docs/pvp.en.md) · [Expeditions](docs/expeditions.en.md) · [Recovery and mods](docs/recovery.en.md) · [Build and test](BUILD.en.md) · [Earlier tests](docs/testing.en.md)
 
 Play a shared campaign on a stock Mindustry dedicated server. Work on the same research tree, spread out across live sectors, or start a two-team Serpulo campaign. The client helper is optional. Players with an unmodified game can use chat commands and native menus.
 
@@ -75,7 +77,7 @@ Open **Sectors → PvP** or type `/war`. Merge any active co-op sectors first. A
 
 Players can use `/war status`, `/war settings`, `/war stock`, `/war tree`, `/war cost conveyor` and `/war research conveyor`. Research uses local team inventory and is shared across that team's sectors. Main campaign destinations up to Planetary Launch Terminal cost resources based on difficulty. Adjacent sectors are also accessible. Expansion presets are excluded.
 
-Use `/war targets` and `/war price shard` to plan a trip. Example commands are `/war launch groundZero shard copper=100 lead=50` and `/war join groundZero`. Core prices come from the game. A failed landing with no safe space is refunded. Launching leaves teammates in place. Recommended first trial settings are two fronts and 250 aid for duel, or one front with starter technology for both teams in siege. [Detailed balance proposals in Chinese](docs/pvp.md).
+Use `/war targets` and `/war price shard` to plan a trip. Example commands are `/war launch groundZero shard copper=100 lead=50` and `/war join groundZero`. Core prices come from the game. A failed landing with no safe space is refunded. Launching leaves teammates in place. Recommended first trial settings are two fronts and 250 aid for duel, or one front with starter technology for both teams in siege. [Rules and balance options](docs/pvp.en.md).
 
 ## Scope and building
 
@@ -93,6 +95,6 @@ Install compatible content mods and dependencies on both server and clients. Eac
 
 Server management plugins stay with the coordinator. Global file access, native libraries, custom protocols, dedicated-server dependencies and unconventional technology trees may need additional work. The helper cannot make a mod load on an unsupported game build. A Java sample, a script mod, a JSON mod and two versions of Saturation Firepower were exercised. Other packs need their own validation. Multi-sector hosting runs in one dedicated JVM. Android packages include DEX. The earlier 0.1.2 development helper was tested on an Android 12 emulator. The PvP touch layout was exercised on desktop with touch input enabled.
 
-Use JDK 17 and Python 3.10 or later. Run `python tests/download.py server 160.8`, `python tests/toolchain.py`, `python build.py` and `python tests/smoke.py 160.8`. Server-only builds can skip the toolchain step and use `python build.py server`. See [BUILD.md](BUILD.md) for further checks.
+Use JDK 17 and Python 3.10 or later. Run `python tests/download.py server 160.8`, `python tests/toolchain.py`, `python build.py` and `python tests/smoke.py 160.8`. Server-only builds can skip the toolchain step and use `python build.py server`. See [the build guide](BUILD.en.md) for further checks.
 
 Released under [GPL v3](LICENSE). Game assets and names come from [Mindustry](https://github.com/Anuken/Mindustry) and [Arc](https://github.com/Anuken/Arc). [MindustryY](https://github.com/UniverseEmbedded/MindustryY) and [ArcY](https://github.com/UniverseEmbedded/ArcY) informed the in-process sector design.

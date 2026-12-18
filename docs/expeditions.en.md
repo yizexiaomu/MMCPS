@@ -1,6 +1,6 @@
 # Serpulo expeditions · 0.1.3
 
-[简体中文](expeditions.md) · [Campaign guide](../README.en.md)
+[简体中文](expeditions.md) · [Campaign guide](guide.en.md) · [Serpulo PvP](pvp.en.md)
 
 Back up the entire config directory before upgrading. Use the 0.1.3 helper for the PvP globe or use the built-in menus and commands. An older server cannot safely resume a checkpoint with a pending expedition.
 

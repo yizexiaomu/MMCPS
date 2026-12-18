@@ -1,6 +1,6 @@
 # MMCPS 发展规划 · Mindustry 多线程战役与 PvP 服务器
 
-[项目首页](README.md) · [0.1.3 使用说明](docs/operations.md) · [English](README.en.md)
+[项目首页](README.md) · [0.1.3 使用说明](docs/operations.md) · [English](ROADMAP.en.md)
 
 | 版本 | 重点 | 计划内容 | 优先级 | 状态 |
 | --- | --- | --- | --- | --- |

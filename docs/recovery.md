@@ -1,6 +1,6 @@
 # 区块性能、恢复与模组 · v0.1.3
 
-[返回首页](../README.md) · [安装](guide.md) · [实测结果](testing-013.md) · [English](../README.en.md)
+[返回首页](../README.md) · [安装](guide.md) · [实测结果](testing-013.md) · [English](recovery.en.md)
 
 ## 升级之前
 

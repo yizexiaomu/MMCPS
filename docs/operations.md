@@ -2,7 +2,7 @@
 
 Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign & PvP Server
 
-[发展规划](../ROADMAP.md) · [基础操作](guide.md) · [故障恢复](recovery.md) · [版本测试](testing-013.md) · [English](#english)
+[发展规划](../ROADMAP.md) · [基础操作](guide.md) · [故障恢复](recovery.md) · [版本测试](testing-013.md) · [English](operations.en.md)
 
 ## 安装与升级
 
@@ -105,10 +105,4 @@ Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign &
 
 ## English
 
-Install one MMCPS server JAR in `config/mods`. Remove the previous CoopCampaign JAR first and keep a full backup. The old mod IDs and campaign paths are preserved. Choose the matching MMCPS client JAR on desktop or ZIP on Android. Open **Sectors → Server management** or type `/campops`. The console omits the leading slash.
-
-Empty co-op workers sleep after 300 seconds. A sector recently left in combat has a 120-second grace period. Use `/camplife pin erekir 10 30` for a 30 TPS target without players, `/camplife unpin erekir 10` to release it, or `/multi join erekir 10` to wake and enter. Native offline production depends on campaign turns. The original host remains resident. PvP uses separate match rules.
-
-Use `/campbackup list serpulo 64` for history. Empty the sector and settle pending freight before restoring. A rollback changes one map and its inventory only. Research and completed transfers remain in place. Default retention is eight generations per sector with a 15-minute interval. Keep external backups.
-
-Use `/campperf` for history, heap and stack sampling, `/campmods` for diagnostics, `/campwho` for players, `/campchat team` for team chat, and `/campmsg Name message` for private chat. Console owners can assign roles with `camprole set Name owner`. Plugin roles do not grant stock admin rights. `/camplaunch serpulo 64 219 copper=300` launches directly from a live sector if all campaign requirements are met.
+[Read the full server operations guide in English.](operations.en.md)

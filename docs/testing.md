@@ -1,6 +1,6 @@
 # v0.1.2 正式版测试
 
-[升级和故障恢复](recovery.md) · [复测步骤](../BUILD.md) · [English](../README.en.md)
+[升级和故障恢复](recovery.md) · [复测步骤](../BUILD.md) · [English](testing.en.md)
 
 服务端 SHA-256 为 `53e5aebe4be094bf240dcda04c7fb4fd5c39e1fe6821eba49c76b1d1380ebe57`。使用 Java 17 和临时数据目录。故障注入和生产线测试在正式 JAR 的临时副本中加入测试入口，发布文件不含测试入口。
 
@@ -89,7 +89,7 @@
 
 # v0.1.1 预发布版测试记录
 
-[安装和使用](guide.md) · [两种 PvP 规则和方案](pvp.md) · [English](../README.en.md)
+[安装和使用](guide.md) · [两种 PvP 规则和方案](pvp.md) · [English](testing.en.md)
 
 使用 Windows、JDK 17 和隔离的临时游戏目录。每次使用匹配版本的原版游戏，两种对战与合作模式均不需要修改游戏 JAR。
 
