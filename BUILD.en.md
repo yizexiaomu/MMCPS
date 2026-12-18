@@ -18,6 +18,32 @@ python tests/smoke.py 160.8
 
 Find `MMCPS-Server-140-160.8.jar` and three `MMCPS-Client-*.jar` bands in `build/`. Copy a matching helper unchanged with a ZIP extension for Android. Internal IDs remain `coop-campaign-server` and `coop-tech-click`.
 
+## 0.1.4-dev process tests
+
+[Process guide](docs/processes.en.md) · [Test scope](docs/testing-014.en.md)
+
+Build the plugin and helper first. The full matrix requires `python tests/download.py server all`. Desktop scenarios need the matching desktop JARs and a working SDL/OpenGL environment. These examples use PowerShell. In a POSIX shell use `export MMCPS_TEST_PROCESS=1` and `unset MMCPS_TEST_PROCESS`.
+
+```powershell
+python tests/docs.py
+python tests/processes.py 140 157.4 160.8
+python tests/panel.py 160.8 process
+python tests/operations.py process
+python tests/upgrade.py /path/to/0.1.3/MMCPS-Server-140-160.8.jar
+$env:MMCPS_TEST_PROCESS = '1'
+python tests/smoke.py all
+python tests/split.py 160.8 async
+python tests/war.py 160.8 duel
+python tests/war_atlas.py 160.8 siege
+python tests/expedition.py 160.8 siege
+python tests/mods.py 160.8
+python tests/soak.py 180 12
+python tests/soak_audit.py build/soak-MMDD-HHMMSS --minimum 180
+Remove-Item Env:MMCPS_TEST_PROCESS
+```
+
+Replace `build/soak-MMDD-HHMMSS` with the directory printed by `soak.py`. This scenario starts twelve desktop clients, one coordinator and eleven child JVMs at once. Try smaller scenarios first. The failure test uses `jcmd` from a full JDK and terminates only children of its own temporary server. The operations test modifies a disposable copy of the plugin. For the optional SSH check, install OpenSSH and the Python package `asyncssh`, then run `python tests/node_loopback.py`. It uses loopback, temporary keys and an isolated configuration.
+
 ## Compatibility and multiplayer
 
 ```shell

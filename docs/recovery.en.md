@@ -2,6 +2,8 @@
 
 [简体中文](recovery.md) · [Home](../README.en.md) · [Installation](guide.en.md) · [Test results](testing-013.en.md)
 
+In 0.1.4-dev [separate JVMs](processes.en.md) can coexist with threaded sectors on one game port. Recovery reuses the failed instance’s mode, node and heap limit. Restore connectivity to a failed remote node before retrying. See [development results](testing-014.en.md).
+
 ## Before an upgrade
 
 Regroup and run `campsave`, then `exit` after success. For PvP use `war save` and `war stop` before shutdown. Back up the complete `config` directory. Keep the original game build and dependencies while replacing the plugin. Install only one matching helper per client. Try two sectors on a copy first. Never swap mod files while running.

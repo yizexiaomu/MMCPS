@@ -76,7 +76,7 @@ final class Recovery{
                 storage.repair(file);
                 if(!GroupSave.valid(file))throw new IOException("Missing committed map "+old.name);
                 j.started=now;
-                j.candidate=new Room(hub.game,s);
+                j.candidate=new Room(hub.game,s,old.plan);
                 if(battle){
                     j.init=j.candidate.battleAsync(file,w.siege,w.seed,s==w.first,0,"shard",
                         String.join(",",w.tech.get(0)),String.join(",",w.tech.get(1)));

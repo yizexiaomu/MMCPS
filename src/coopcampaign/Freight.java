@@ -113,7 +113,7 @@ final class Freight{
                 if(r.failed||r.lost)continue;
                 x.offered=batch;
                 String item=x.item.name;
-                x.receipt=r.executor.submit(()->r.entry.apply(new Object[]{"credit",item,batch}));
+                x.receipt=r.submit("credit",item,batch);
             }else if(x.to==state.getSector()){
                 int accepted=credit(x.item,batch);x.amount-=accepted;x.credited+=accepted;
             }

@@ -6,7 +6,7 @@ set "JAVA_CMD=java.exe"
 if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_CMD=%JAVA_HOME%\bin\java.exe"
 if not exist "server-release.jar" goto missing
 if not exist "config\mods\MMCPS-Server-140-160.8.jar" goto missing
-echo Mindustry 160.8 + MMCPS 0.1.3 - Java 17
+echo Mindustry 160.8 + MMCPS 0.1.4-dev - Java 17
 echo Console commands include war exp, war start duel, war start siege, war stop, war resume, exit
 "%JAVA_CMD%" -Dfile.encoding=UTF-8 -jar "server-release.jar" campaign
 if errorlevel 1 (

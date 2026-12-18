@@ -1,6 +1,6 @@
 # MMCPS server operations
 
-[简体中文](operations.md) · [Getting started](guide.en.md) · [Roadmap](../ROADMAP.en.md) · [Recovery](recovery.en.md) · [0.1.3 results](testing-013.en.md)
+[简体中文](operations.md) · [Getting started](guide.en.md) · [Roadmap](../ROADMAP.en.md) · [Recovery](recovery.en.md) · [Process management](processes.en.md) · [0.1.4-dev results](testing-014.en.md) · [0.1.3 results](testing-013.en.md)
 
 ## Installation and upgrades
 
@@ -89,6 +89,7 @@ Use `/camprole list` and `/camprole show operator` to inspect groups. An owner c
 | `research`, `fight` | Research investments and PvP expeditions or reinforcements |
 | `speed`, `sector`, `route` | Time controls, world selection and launches, export routing |
 | `save`, `perf`, `mods` | Saves and retries, performance data and diagnostics |
+| `process` | Manage JVMs, restart and migrate sectors. Owners and admins by default |
 | `life`, `backup`, `restore` | Scheduling and history. A restore needs both backup and restore |
 | `move`, `war` | Player transfers and match administration |
 

@@ -1,4 +1,4 @@
-"""12 actual desktop clients, 12 busy worlds in a single dedicated server JVM."""
+"""12 desktop clients and busy worlds, with optional independent worker JVMs."""
 from fixture import *
 import json
 def run(seconds=3600,count=12):
@@ -28,6 +28,8 @@ def run(seconds=3600,count=12):
    digest=hashlib.sha256(servermod.read_bytes()).hexdigest()
    print('TEST',v,digest,file=log,flush=True)
    s=server()
+   process=os.environ.get('MMCPS_TEST_PROCESS')=='1'
+   if process:s.cmd('campprocess mode process','独立进程')
    scenario('calm 170','calm')
    s.cmd('multi limit 12','上限已设为');s.cmd('multi on','并行模式已开启')
    ids=['170']
@@ -49,11 +51,18 @@ def run(seconds=3600,count=12):
    dump=sp.check_output(['jcmd',str(s.p.pid),'Thread.print'],encoding='utf8',errors='replace')
    names=[l.split('"')[1] for l in dump.splitlines() if l.startswith('"campaign-')]
    assert len(names)==count-1,names
+   def check_pids():
+    s.cmd('campprocess status','新分区默认模式')
+    pids=[int(re.search(r'PID (\d+)',s.expect('serpulo '+sector+' · local · PID'))[1]) for sector in ids[1:]]
+    assert len(set(pids))==count-1 and s.p.pid not in pids
+    return pids
+   pids=check_pids() if process else []
    begin=time.monotonic();previous=None;records=[];saves=[]
    while True:
     line=s.cmd('scenario sample','SAMPLE ').split('SAMPLE ')[-1]
     data=[list(map(int,x.split(':'))) for x in line.split()[:-1]]
     elapsed=round(time.monotonic()-begin,3)
+    if process:assert check_pids()==pids
     rec=dict(elapsed=elapsed,wall=time.strftime('%Y-%m-%d %H:%M:%S'),worlds=data,heapMiB=int(line.split('heap=')[-1]))
     with (check/'samples.jsonl').open('a',encoding='utf8') as f:print(json.dumps(rec),file=f)
     print(rec['wall'],elapsed,'s','min belts occupied',min(x[4] for x in data),'heap',rec['heapMiB'],flush=True)
@@ -66,7 +75,7 @@ def run(seconds=3600,count=12):
      t=time.monotonic();s.send('campsave');s.expect('Campaign saved',90);saves.append(round(time.monotonic()-t,3))
     sleep(max(.05,min(30,seconds-(time.monotonic()-begin))))
    assert all(x[7]>0 and x[8]>0 for x in data) or seconds<120,data
-   (check/'duration.json').write_text(json.dumps(dict(duration=elapsed,sha256=digest,workers=names,saves=saves,final=data),indent=2),encoding='utf8')
+   (check/'duration.json').write_text(json.dumps(dict(duration=elapsed,pids=pids,sha256=digest,workers=names,saves=saves,final=data),indent=2),encoding='utf8')
    s.send('campsave');s.expect('Campaign saved',90)
    s.send('multi off home');s.expect('集合 serpulo',120);sleep(5)
    for p in clients:verify(p,'170',count)
@@ -75,6 +84,7 @@ def run(seconds=3600,count=12):
    s.cmd('multi on','并行模式已开启')
    for loc in ids[1:]:
     s.send('multi open serpulo '+loc);s.expect('已开放 serpulo',90)
+   if process:check_pids()
    line=s.cmd('scenario sample','SAMPLE ').split('SAMPLE ')[-1]
    restored=[list(map(int,x.split(':'))) for x in line.split()[:-1]]
    assert len(restored)==count and all(x[3]>=1200 and x[5]>=60 for x in restored),restored

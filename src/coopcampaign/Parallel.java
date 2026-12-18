@@ -260,7 +260,8 @@ final class Parallel{
             old.room.emptySince=Time.millis();
             life.next=0;
         }
-        if(!old.room.failed)old.room.call("leave",old.id);
+        if(!old.room.failed)try{old.room.call("leave",old.id);}
+        catch(RuntimeException ex){old.room.failed=true;Log.err(ex);}
         if(c.player!=null)game.menus.forget(c.player);
         saveSoon=true;
     }

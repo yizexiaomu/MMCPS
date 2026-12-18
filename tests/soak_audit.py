@@ -49,6 +49,18 @@ def audit(folder,minimum=3600):
         sentDelta=sum(b[7]-a[7] for a,b in zip(first['worlds'],last['worlds'])),
         landingsStartedDelta=sum(b[8]-a[8] for a,b in zip(first['worlds'],last['worlds'])),
         restored=restored,communityBrowserErrors=len(browser))
+    pids=timing.get('pids',[])
+    if pids:
+        assert len(pids)==len(set(pids))==11
+        snapshots=[i for i,l in enumerate(lines[:merge]) if l=='S > campprocess status']
+        assert len(snapshots)==len(samples)+1
+        totals=[]
+        for i,sample in zip(snapshots[1:],samples):
+            rows=[re.search(r'serpulo (\d+) · local · PID (\d+) · JVM (\d+)/',line) for line in lines[i+1:i+16]]
+            values=[list(map(int,row.groups())) for row in rows if row]
+            assert [v[0] for v in values]==ids[1:] and [v[1] for v in values]==pids
+            totals.append(sum(v[2] for v in values)+sample['heapMiB'])
+        result.update(workerCount=len(pids),peakCombinedSampledHeapMiB=max(totals))
     (path/'audit.json').write_text(json.dumps(result,indent=2),encoding='utf8')
     print('PASS',result)
 if __name__=='__main__':

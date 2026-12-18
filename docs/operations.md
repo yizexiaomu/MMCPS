@@ -1,8 +1,10 @@
-# MMCPS 0.1.3 使用指南
+# MMCPS 0.1.4-dev 使用指南
 
 Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign & PvP Server
 
 [发展规划](../ROADMAP.md) · [基础操作](guide.md) · [故障恢复](recovery.md) · [版本测试](testing-013.md) · [English](operations.en.md)
+
+[分区进程管理、热重启与迁移](processes.md) · [0.1.4-dev 验证记录](testing-014.md)
 
 ## 安装与升级
 
@@ -10,7 +12,7 @@ Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign &
 
 - 服主使用 Java 17 和对应版本的原版专用服。移出旧的 `CoopCampaign-Parallel-*.jar`，把一份 `MMCPS-Server-140-160.8.jar` 放到 `config/mods`。启动后输入 `campaign`。如使用另行打包的本地 160.8 整合包，解压以后可直接运行 `start-server.bat` 或 `sh start-server.sh`。
 - 玩家先移出旧的 TechClick 助手。按游戏版本选择 `MMCPS-Client-140-146`、`MMCPS-Client-147-153` 或 `MMCPS-Client-154-160.8`。桌面导入 JAR，安卓直接导入同档 ZIP。新旧文件的内部 ID 相同，不能重复安装。
-- 旧存档、命令、模组 ID 和网络协议前缀延续 0.1.2。项目改名不会自动移动或删除任何目录。[下载 0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)。
+- 旧存档、命令、模组 ID 和网络协议前缀延续 0.1.2。项目改名不会自动移动或删除任何目录。[下载已发布版 0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)。
 - 在星球地图打开 **并行区块 → 服务器管理**。PvP 中打开 **PvP → 服务器管理**。未装助手可输入 `/campops` 使用原版按钮菜单。控制台输入指令时去掉开头的斜杠。
 
 ## 区块调度
@@ -25,7 +27,7 @@ Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign &
 | 常驻 | `/camplife pin erekir 10 30` | 无人时以 30 TPS 为目标，可设 1 至 60，省略为 60 |
 | 取消常驻 | `/camplife unpin erekir 10` | 恢复普通空区规则 |
 | 负载调度 | `/camplife adaptive on` | 默认开启。关闭用 `off` |
-| 手动休眠 | `/camplife sleep erekir 10` | 保存后释放模拟线程和类加载器，腾出一个运行名额 |
+| 手动休眠 | `/camplife sleep erekir 10` | 保存后释放分区线程或子进程，腾出一个运行名额 |
 | 唤醒 | `/camplife wake erekir 10` | 只加载，玩家留在原处 |
 | 玩家返回 | `/multi join erekir 10` | 前往已开放的休眠区时自动载入。也可在管理界面选 **休眠区块** |
 
@@ -53,7 +55,7 @@ Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign &
 
 ## 性能和模组
 
-- `/campperf` → **历史曲线**，选择地图。服务器保存近期 120 个采样点，约每秒一次。新版助手点 **助手曲线** 查看图形快照。无助手可读文本趋势，或用 `/campperf history serpulo 170`。TPS 和平均耗时按区块统计，堆内存为整个 JVM 的已用值。
+- `/campperf` → **历史曲线**，选择地图。服务器保存近期 120 个采样点，约每秒一次。新版助手点 **助手曲线** 查看图形快照。无助手可读文本趋势，或用 `/campperf history serpulo 170`。TPS 和平均耗时按区块统计，堆内存为该区所在 JVM 的已用值，同进程分区共用此数值。
 - `/campperf profile serpulo 170` 只采样所选区块的模拟线程，持续约 10 秒，结束后用 `/campperf result` 查看建筑更新类和模组包名的调用栈命中排序。一次只能采一个区。结果是热点线索，无法精确区分复用同一 Java 类的建筑、脚本、后台线程或原生库的 CPU 时间。暂停或负载过低时可能无命中。
 - `/campmods` 检查游戏报告的内容错误、缺失依赖、重复编号与名称、启用状态、版本基线和运行中分区的注册表。确认新组合正常以后，服主可用 `/campmods accept` 更新本地版本基线。插件在游戏装载后运行，游戏自身启动前就崩溃的模组需要从原版日志排查。不能据此断言所有模组都兼容。
 
@@ -92,6 +94,7 @@ Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign &
 | `research`、`fight` | 科研投入、对战远征与增援 |
 | `speed`、`sector`、`route` | 调速、并行与切区及发射、运输路线 |
 | `save`、`perf`、`mods` | 存档和重试、性能信息、模组诊断 |
+| `process` | 分区进程设置、热重启和迁移，默认仅服主和管理员可用 |
 | `life`、`backup`、`restore` | 调度、历史备份、恢复。恢复需同时拥有 backup 和 restore |
 | `move`、`war` | 玩家调度、对战设置 |
 

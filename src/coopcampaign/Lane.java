@@ -25,7 +25,7 @@ import java.util.concurrent.*;
 import java.util.function.*;
 import static mindustry.Vars.*;
 
-/** Loaded once per sector in a private engine class loader. Only JDK values cross the boundary. */
+/** Loaded once per sector in a private engine class loader or worker JVM. Only JDK values cross the boundary. */
 public final class Lane implements Function<Object[],Object>{
     private final Map<Long,Peer> peers=new LinkedHashMap<>();
     private final ArcNetProvider.PacketSerializer serializer=new ArcNetProvider.PacketSerializer();
@@ -38,6 +38,7 @@ public final class Lane implements Function<Object[],Object>{
     private boolean publishing;
     private float frameDelta=1f, movementRate=1f;
     private int sampled;
+    private FutureTask<String> profileTask;
     private final SectorMeter meter=new SectorMeter();
     private final PadNetwork.View pads=new PadNetwork.View();
     private Map<String,Float> rates=Collections.emptyMap();
@@ -225,7 +226,7 @@ public final class Lane implements Function<Object[],Object>{
         Events.on(PlayerConnectionConfirmed.class,e->{
             if(e.player.con instanceof Peer)Call.clientPacketReliable(e.player.con,"coop-language",((Peer)e.player.con).language);
         });
-        for(String cmd:new String[]{"campops","camplife","campbackup","campchat","campmsg","campwho","campmove","camprole","campmods","camplaunch","war","lang","campperf","campsettings","campsave","campdifficulty","multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
+        for(String cmd:new String[]{"campops","campprocess","camplife","campbackup","campchat","campmsg","campwho","campmove","camprole","campmods","camplaunch","war","lang","campperf","campsettings","campsave","campdifficulty","multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
             netServer.clientCommands.<Player>register(cmd,"[args...]","战役控制",(args,p)->{
                 if(p.con instanceof Peer)output.accept(new Object[]{"command",((Peer)p.con).token,"/"+cmd+(args.length==0?"":" "+args[0])});
             });
@@ -325,6 +326,13 @@ public final class Lane implements Function<Object[],Object>{
     @Override public Object apply(Object[] a){
         try{
             switch((String)a[0]){
+                case "profile-begin":{
+                    Thread owner=Thread.currentThread();
+                    profileTask=new FutureTask<>(()->Telemetry.sampleThread(owner,(String)a[1],(Map<String,String>)a[2]));
+                    Thread sampling=new Thread(profileTask,"mmcps-jvm-profiler");
+                    sampling.setDaemon(true);sampling.start();return null;
+                }
+                case "profile-result":return profileTask!=null&&profileTask.isDone()?profileTask.get():null;
                 case "profile":profile=(String)a[1];planets=(String)a[2];epoch=a.length>3?(String)a[3]:null;return null;
                 case "fence":return null;
                 case "pad-mode":Compat.padMode(sector.planet,(Boolean)a[1]);

@@ -9,7 +9,7 @@ import static mindustry.Vars.*;
 
 /** Campaign grants never set the vanilla Player.admin flag. Only the console can grant owner. */
 final class Permissions{
-    static final List<String> caps=Arrays.asList("travel","build","chat","research","fight","speed","sector","route","save","perf","mods","life","backup","restore","move","war");
+    static final List<String> caps=Arrays.asList("travel","build","chat","research","fight","speed","sector","route","save","perf","mods","life","backup","restore","move","war","process");
     static final List<String> builtin=Arrays.asList("owner","admin","builder","player","visitor");
     static final String denied="当前权限组不允许此操作。";
     static final String prefix="coop-ops-role-";

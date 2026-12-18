@@ -2,7 +2,7 @@
 from play import *
 def run(old):
  v='160.8'
- with tempfile.TemporaryDirectory(dir=base/'build',ignore_cleanup_errors=True) as tmp,(base/'build/upgrade013.log').open('w',encoding='utf8') as log:
+ with tempfile.TemporaryDirectory(dir=base/'build',ignore_cleanup_errors=True) as tmp,(base/'build/upgrade014.log').open('w',encoding='utf8') as log:
   config=Path(tmp)/'config';mods=config/'mods';mods.mkdir(parents=True)
   def start():
    s=Process(tmp,log,'-Xmx2200m','-jar',stock/(v+'.jar'),'config port '+available_port()+',campaign')
@@ -18,7 +18,7 @@ def run(old):
   (mods/Path(old).name).unlink()
   shutil.copy2(servermod,mods);s=start()
   try:
-   assert any('MMCPS 0.1.3' in line for line in s.lines)
+   assert any('MMCPS 0.1.4-dev' in line for line in s.lines)
    s.cmd('research conveyor','没有重复扣料')
    s.cmd('js "STOCK "+Vars.state.rules.defaultTeam.items().get(Items.copper)','STOCK 2195')
    s.cmd('multi on','并行模式已开启');s.cmd('multi open erekir','已开放 erekir')
@@ -26,6 +26,6 @@ def run(old):
    s.cmd('camplife wake erekir 10','已开放 erekir')
    s.cmd('multi off home','集合 serpulo')
    assert not any('[E]' in line for line in s.lines)
-   print('PASS 0.1.2 -> 0.1.3 on stock 160.8, research, inventory, second world and backups')
+   print('PASS',Path(old).name,'-> 0.1.4-dev on stock 160.8, research, inventory, second world and backups')
   finally:s.close()
 if __name__=='__main__':run(*sys.argv[1:])

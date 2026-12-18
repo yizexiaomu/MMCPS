@@ -74,7 +74,7 @@ By default everyone can inspect the map. In single-sector play only administrato
 
 ## Live sectors and saves
 
-The original server thread handles admission and coordination. By default each extra sector has a private class loader, thread, world and clock in that JVM. Changing home only changes arrivals. Inventory transactions, transfers, generation and saves may briefly wait for workers. Start at 1× with two sectors.
+The original server thread handles admission and coordination. By default each extra sector has a private class loader, thread, world and clock in that JVM. In 0.1.4-dev you can [move selected sectors into separate JVMs](processes.en.md). Changing home only changes arrivals. Inventory transactions, transfers, generation and saves may briefly wait for workers. Start at 1× with two sectors.
 
 Occupied worlds simulate fully. Unpinned empty worlds normally pause and sleep after 300 seconds, with a 120-second grace period for combat. Sleeping and unopened sectors follow the game's campaign turn rules. Live sectors are excluded from offline accounting. After a server restart, co-op starts in one sector. Regroup and save at the desired starting point before shutdown.
 

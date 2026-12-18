@@ -1191,3 +1191,22 @@ U 单位 · B 建筑 · Q 收发队列 · R 恢复次数	U units · B buildings 
 收发队列	Queues
 下一条消息私聊	Private message next
 下一条普通消息仅发给	Your next plain message goes only to
+新分区默认模式	Default for new sectors
+可用节点	Available nodes
+分区进程管理	Sector processes
+默认多线程	Default to threads
+默认独立进程	Default to processes
+子进程堆上限	Worker heap limit
+默认节点	Default node
+热重启与迁移	Restart or migrate
+默认设置仅影响新分区。	Defaults apply to new workers only.
+只能选择已开放的额外分区或对战区块。	Choose a live co-op worker or a PvP sector.
+热重启	Hot restart
+迁移到多线程	Move to thread
+迁移到独立进程	Move to process
+先保存再切换，区内玩家会重新加载地图。	Save before switching. Players in this sector will reload the map.
+独立进程	Separate JVM
+多线程	Threads
+已更新分区设置	Worker settings updated
+区块热切换完成	Sector handoff complete
+热切换未完成，原区块保持不变。	Handoff failed. The original sector is unchanged.

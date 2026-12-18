@@ -6,11 +6,24 @@
 | --- | --- | --- | --- | --- |
 | 0.1.2 | Sector reliability | Fault isolation, automatic reconstruction, transactional saves, content mod loading, performance panel and PvP planet map | Highest | Released |
 | 0.1.3 | Long-running servers | Sleep and wake, pinning, adaptive scheduling, map history and rollback, profiling, mod diagnostics, chat, player management, roles, launches from live sectors and routes out of duel spawns | Highest | Released |
-| 0.1.4 | Optional processes | Keep single-sector and threaded play. Add separate JVMs, supervision and recovery, transfers across processes, a common ledger and permissions, heap limits, hot restart and a remote worker interface | Highest | Planned |
+| 0.1.4 | Optional processes | Keep single-sector and threaded play. Add separate JVMs, supervision and recovery, transfers across processes, a common ledger and permissions, heap limits, hot restart and a remote worker interface | Highest | Local 0.1.4-dev |
 | 0.1.5 | Teamwork | Show players, attacks, stock, production, freight and power on the strategic map. Add search and markers. Optional logistics rules cover requests, reserves, multiple destinations, priorities, alerts and history. Assign capture, production, transport and defense tasks | High | Planned |
 | 0.2.0 | Planetary warfare | Multiple factions, separate economies and technology, capital relocation, diplomacy and trade, intelligence, fog of war, expedition fleets, supply and blockades, multiple fronts, postwar control, offline protection and mobilization periods | Highest | Planned |
 | 0.2.1 | Web administration | Resource monitoring, maps and sectors, players, mods, allowlists, bans, logs, scheduled backups and a console. Local access by default, authentication for remote access | High | Planned |
-| 0.3.0 | Multi-host deployment | Place sectors on several physical servers, migrate across hosts and recover from host failures | Medium | Planned |
+| 0.3.0 | Multi-host deployment | Automate placement, load-based migration and failover across physical servers | Medium | Planned |
+
+## 0.1.4 development checks
+
+[Process guide](docs/processes.en.md) · [Results and limits](docs/testing-014.en.md)
+
+| Feature | Local verification |
+| --- | --- |
+| Modes | Keep single-sector play and default threads. Mix threads and separate JVMs for extra co-op worlds and PvP battles |
+| Supervision | Stop real child processes, evacuate players, rebuild with the original policy and rejoin |
+| Migration and restart | Transfer players and move live sectors. Preserve the old world if the candidate fails to start |
+| Consistency | Keep permissions, research, freight and saves on the coordinator. Verify refunds and retry after a failed commit |
+| Memory and monitoring | Configure a heap limit for each child JVM. Inspect the node, PID, heap use, TPS and stack samples |
+| Remote interface | Manually select trusted SSH nodes. Tested on loopback only, without a second physical machine |
 
 ## 0.1.3 acceptance criteria
 

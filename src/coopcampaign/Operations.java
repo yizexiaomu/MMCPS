@@ -22,9 +22,10 @@ final class Operations{
     boolean filtering;
     Operations(CampaignServer game,CommandHandler console){
         g=game;h=g.multi;roles=new Permissions(g);history=new History(g);ui=new OpsMenu(this);mods=new Diagnostics(g);
-        for(String name:new String[]{"campops","camplife","campbackup","campchat","campmsg","campwho","campmove","camprole","campmods","camplaunch"}){
+        for(String name:new String[]{"campops","campprocess","camplife","campbackup","campchat","campmsg","campwho","campmove","camprole","campmods","camplaunch"}){
             console.register(name,"[args...]","MMCPS · "+name,a->Log.info("@",Lang.console(run(null,name,String.join(" ",a)))));
             netServer.clientCommands.<Player>register(name,"[args...]","MMCPS · "+name,(a,p)->{
+                if(a.length==0&&name.equals("campprocess")&&Permissions.can(p,"process")){ui.process(p,"");return;}
                 if(a.length==0&&name.equals("campops")){ui.home(p,"");return;}
                 if(name.equals("camplaunch")&&a.length==1&&a[0].startsWith("select ")&&h.enabled&&Permissions.can(p,"sector")){
                     String[] parts=a[0].split(" ");Sector dest=parts.length==3?sector(parts[1],parts[2]):null;
@@ -119,6 +120,7 @@ final class Operations{
     String run(Player p,String name,String raw){
         try{
             String[] a=raw.trim().isEmpty()?new String[0]:raw.trim().split("\\s+");
+            if(name.equals("campprocess"))return WorkerControl.run(g,p,a);
             if(name.equals("campmods")){
                 if(!Permissions.can(p,"mods"))return Permissions.denied;
                 if(raw.equals("accept")){
@@ -128,7 +130,7 @@ final class Operations{
                 return mods.report();
             }
             if(name.equals("camprole"))return roles.command(p,a);
-            if(name.equals("campops"))return "MMCPS · campwho · campmove · campchat · campmsg · camprole · camplife · campbackup · campmods · camplaunch · campperf";
+            if(name.equals("campops"))return "MMCPS · campprocess · campwho · campmove · campchat · campmsg · camprole · camplife · campbackup · campmods · camplaunch · campperf";
             if(!g.running()&&!g.war.active)return "当前没有进行中的战役。";
             if(name.equals("campwho"))return who(p);
             if(name.equals("campmove")&&a.length>=2){

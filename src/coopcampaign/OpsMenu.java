@@ -31,10 +31,53 @@ final class OpsMenu{
                 if(can(p,"sector"))page.add("跨区发射",()->destinations(p,0));
             }
         }
+        if(can(p,"process"))page.add("分区进程管理",()->process(p,""));
         if(can(p,"mods"))page.add("模组诊断",()->diagnose(p));
         if(Permissions.manages(p))page.add("权限组管理",()->groups(p,0));
         page.add("返回",()->{if(g.war.active)g.war.menu.show(p,"");else if(g.running())menus.parallel(p);});
         page.show("MMCPS · 服务器管理",msg+"\n"+ops.run(p,"camprole","")+"\n"+Telemetry.memory());
+    }
+    void process(Player p,String notice){
+        if(!can(p,"process"))return;
+        Page page=page(p);
+        page.pair("默认多线程",()->process(p,ops.run(p,"campprocess","mode thread")),
+            "默认独立进程",()->process(p,ops.run(p,"campprocess","mode process")));
+        page.pair("子进程堆上限",()->workerOptions(p,true,0),"默认节点",()->workerOptions(p,false,0));
+        page.add("热重启与迁移",()->workers(p,0));
+        page.add("刷新状态",()->process(p,""));back(page);
+        page.show("分区进程管理",notice+"\n"+WorkerControl.status(g)+"\n默认设置仅影响新分区。");
+    }
+    void workerOptions(Player p,boolean heap,int start){
+        if(!can(p,"process"))return;
+        Page page=page(p);
+        List<String> values=heap?Arrays.asList("256","384","512","768","1024","1536","2048","3072","4096","6144","8192"):new ArrayList<>(WorkerPlan.nodes);
+        menus.list(page,values,start,v->v+(heap?" MiB":""),v->process(p,ops.run(p,"campprocess",(heap?"heap ":"node ")+v)),n->workerOptions(p,heap,n));
+        page.add("返回",()->process(p,""));page.show(heap?"子进程堆上限":"默认节点","/campprocess "+(heap?"heap 256..8192":"node <alias>"));
+    }
+    void workers(Player p,int start){
+        if(!can(p,"process"))return;
+        Page page=page(p);
+        menus.list(page,new ArrayList<>(h.monitor.rooms().values()),start,r->r.name+" · "+r.plan.label(),r->workerAction(p,r,0),n->workers(p,n));
+        page.add("返回",()->process(p,""));page.show("热重启与迁移","只能选择已开放的额外分区或对战区块。");
+    }
+    void workerAction(Player p,Room r,int start){
+        if(!can(p,"process"))return;
+        Page page=page(p);
+        page.pair("热重启",()->confirmWorker(p,r,"restart "+r.name),"迁移到多线程",()->confirmWorker(p,r,"migrate "+r.name+" thread"));
+        menus.list(page,new ArrayList<>(WorkerPlan.nodes),start,node->"迁移到独立进程 · "+node,
+            node->confirmWorker(p,r,"migrate "+r.name+" process "+node),n->workerAction(p,r,n));
+        page.add("返回",()->workers(p,0));page.show("热重启与迁移",r.name+" · "+r.runtime());
+    }
+    void confirmWorker(Player p,Room r,String action){
+        if(!can(p,"process"))return;
+        Page page=page(p);
+        page.add("确认",()->{
+            if(!can(p,"process"))return;
+            String message=page.revision==h.revision&&h.monitor.rooms().get(r.sector)==r?ops.run(p,"campprocess",action):"区块状态已变化。";
+            Lang.send(p,message);
+        });
+        page.add("取消并返回",()->workers(p,0));
+        page.show("热重启与迁移","/campprocess "+action+"\n先保存再切换，区内玩家会重新加载地图。");
     }
     void diagnose(Player p){
         if(!can(p,"mods"))return;

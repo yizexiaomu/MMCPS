@@ -18,11 +18,15 @@ import java.util.function.*;
 import static mindustry.Vars.*;
 import static coopcampaign.CampaignServer.*;
 
-/** One class loader and one serial executor per additional live sector. No subprocess or extra port. */
+/** A serial executor drives either an isolated loader or a separate JVM. The host owns all public sockets. */
 final class Room implements AutoCloseable{
     final Sector sector;
     final String name;
     final URLClassLoader loader;
+    final WorkerPlan plan;
+    final WorkerLink link;
+    String runtime(){return link==null?"多线程":link.stats();}
+    double heapMiB(){return link==null?-1:link.used/1048576d;}
     final ScheduledThreadPoolExecutor executor;
     // Worker publishes immutable samples. Only the coordinator touches clients or the campaign Sector.
     private final java.util.concurrent.atomic.AtomicInteger inputs=new java.util.concurrent.atomic.AtomicInteger();
@@ -44,7 +48,7 @@ final class Room implements AutoCloseable{
     double load,tps,average;
     private volatile String metric="…";
     String performance(){
-        return metric+" · Q "+inputs.get()+"/"+outgoing.get()+" · "+Math.max(0,(System.nanoTime()-heartbeat)/1_000_000L)+" ms";
+        return runtime()+" · "+metric+" · Q "+inputs.get()+"/"+outgoing.get()+" · "+Math.max(0,(System.nanoTime()-heartbeat)/1_000_000L)+" ms";
     }
 
     private void emit(Object[] m){
@@ -52,6 +56,11 @@ final class Room implements AutoCloseable{
         if(m[0].equals("freight")){cargo.add(m);return;}
         if(outgoing.incrementAndGet()>16384){outgoing.decrementAndGet();failure=new IOException("Outbound queue limit");return;}
         out.add(m);
+    }
+    boolean prepared(long id){
+        if(failure!=null||failed||closed||link!=null&&link.dead())return false;
+        for(Object[] msg:out)if("world".equals(msg[0])&&Long.valueOf(id).equals(msg[1])&&((byte[])msg[2]).length>0)return true;
+        return false;
     }
     boolean hasCargo(){return !cargo.isEmpty();}
     void collect(Freight f){for(Object[] m;(m=cargo.poll())!=null;)f.record(sector,(Integer)m[1],(String)m[2],(Integer)m[3]);}
@@ -91,8 +100,8 @@ final class Room implements AutoCloseable{
     }
     void observe(){
         if(failed||closed||timing==null)return;
-        if(failure!=null || !held && System.nanoTime()-heartbeat>12_000_000_000L){
-            failed=true;Log.err("Sector @ stopped: @",name,failure==null?"heartbeat timeout":failure);return;
+        if(failure!=null || link!=null&&link.dead() || !held && System.nanoTime()-heartbeat>12_000_000_000L){
+            failed=true;Log.err("Sector @ stopped: @",name,failure!=null?failure:link!=null&&link.dead()?"process exited":"heartbeat timeout");return;
         }
         Object[] v=sample;if(v==null)return;
         fighting=(Boolean)v[11];load=(Double)v[12];tps=(Double)v[13];average=(Double)v[14];
@@ -111,19 +120,23 @@ final class Room implements AutoCloseable{
     boolean paused=true,lost,failed,keep;
     long lastSnapshot=Time.millis();
     String thread="?";
+    Room(CampaignServer campaign,Sector s) throws Exception{this(campaign,s,WorkerPlan.current());}
     @SuppressWarnings("unchecked")
-    Room(CampaignServer campaign,Sector s) throws Exception{
+    Room(CampaignServer campaign,Sector s,WorkerPlan policy) throws Exception{
+        plan=policy;
         this.campaign=campaign;sector=s;name=Parallel.key(s);
         URL game=Vars.class.getProtectionDomain().getCodeSource().getLocation();
         URL plugin=mods.locateMod("coop-campaign-server").file.file().toURI().toURL();
-        loader=new URLClassLoader(new URL[]{plugin,game},ClassLoader.getSystemClassLoader().getParent());
         work=Files.createTempDirectory(dataDirectory.child("campaign-workers").file().toPath(),s.planet.name+"-"+s.id+"-");
         stage=work.resolve("live.msav");
         fingerprint=ModProfile.stage(work);
+        link=plan.process?new WorkerLink(plan,work,Paths.get(plugin.toURI()),Paths.get(game.toURI()),this::emit):null;
+        loader=plan.process?null:new URLClassLoader(new URL[]{plugin,game},ClassLoader.getSystemClassLoader().getParent());
         executor=new ScheduledThreadPoolExecutor(1,r->{
-            Thread t=new Thread(r,"campaign-"+name);worker=t;t.setDaemon(true);t.setContextClassLoader(loader);return t;
+            Thread t=new Thread(r,"campaign-"+name);worker=t;t.setDaemon(true);if(loader!=null)t.setContextClassLoader(loader);return t;
         });
         executor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
+        if(link!=null){entry=link;return;}
         try{
             entry=executor.submit(()->(Function<Object[],Object>)loader.loadClass("coopcampaign.Lane").getConstructor().newInstance()).get(25,TimeUnit.SECONDS);
         }catch(Exception e){executor.shutdownNow();loader.close();throw e;}
@@ -176,8 +189,15 @@ final class Room implements AutoCloseable{
         return await(submit(a),(String)a[0]);
     }
     Object await(Future<Object> future,String op){
-        try{return future.get(op.equals("fence")?2:35,TimeUnit.SECONDS);}
-        catch(Exception e){if(e instanceof TimeoutException)failed=true;throw new IllegalStateException("Sector "+name+" / "+op,e);}
+        try{return future.get(op.equals("fence")?2:link!=null&&op.equals("shutdown")?3:35,TimeUnit.SECONDS);}
+        catch(Exception e){
+            if(e instanceof TimeoutException || link!=null&&link.dead()){
+                failed=true;
+                if(link!=null)link.terminate();
+            }
+            if(e instanceof InterruptedException)Thread.currentThread().interrupt();
+            throw new IllegalStateException("Sector "+name+" / "+op,e);
+        }
     }
     void queue(Object... a){
         if(failed)return;
@@ -189,7 +209,7 @@ final class Room implements AutoCloseable{
             if(peer!=null)peer.close();
             return;
         }
-        executor.execute(()->{try{if(!closed)entry.apply(a);}catch(Throwable t){emit(new Object[]{"error",t});}finally{if(input)inputs.decrementAndGet();}});
+        executor.execute(()->{try{if(!closed)entry.apply(a);}catch(Throwable t){if(link!=null&&link.dead())failure=t;else emit(new Object[]{"error",t});}finally{if(input)inputs.decrementAndGet();}});
     }
     boolean contributes(mindustry.content.TechTree.TechNode node){
         if(sample==null)return true;
@@ -275,6 +295,11 @@ final class Room implements AutoCloseable{
         if(closed)return;
         closed=true;held=true;
         out.clear();cargo.clear();
+        if(link!=null){
+            link.terminate();executor.shutdownNow();
+            Log.warn("Quarantined process @, retaining @",name,work);
+            return;
+        }
         executor.execute(()->{
             try{entry.apply(new Object[]{"shutdown"});}catch(Throwable ignored){}
             try{loader.close();}catch(IOException ignored){}
@@ -287,9 +312,10 @@ final class Room implements AutoCloseable{
         if(failed){quarantine();return;}
         closed=true;held=true;
         try{call("shutdown");}catch(Throwable t){Log.err(t);keep=true;}
+        if(link!=null)link.finish();
         executor.shutdownNow();
         try{if(!executor.awaitTermination(2,TimeUnit.SECONDS)){keep=true;Log.err("Sector executor still stopping: @",name);return;}}catch(InterruptedException x){Thread.currentThread().interrupt();keep=true;return;}
-        try{loader.close();}catch(IOException e){Log.err(e);}
+        if(loader!=null)try{loader.close();}catch(IOException e){Log.err(e);}
         clients.clear();out.clear();
         if(failed || keep)Log.warn("Retaining sector recovery data in @",work);
         if(!failed && !keep && work.getParent().equals(dataDirectory.child("campaign-workers").file().toPath())){

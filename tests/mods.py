@@ -34,6 +34,8 @@ def run(v='160.8',*archives):
   s=Process(tmp,log,'-Xmx4500m','-jar',stock/(v+'.jar'),'config port '+available_port()+',campaign')
   try:
    s.expect('战役就绪',45)
+   process=os.environ.get('MMCPS_TEST_PROCESS')=='1'
+   if process:s.cmd('campprocess mode process','独立进程')
    s.cmd('js Vars.content.planets().toString()','serpulo')
    s.cmd('js Vars.state.rules.tags.get("coop-atlas-planets")','serpulo')
    if not archives:
@@ -47,11 +49,16 @@ def run(v='160.8',*archives):
     s.cmd('multi off home','集合 serpulo')
    for _ in range(2):
     s.cmd('multi on','并行模式已开启');s.cmd('multi open erekir','已开放 erekir')
+    if process:
+     s.cmd('campprocess status','新分区默认模式');s.expect('erekir 10 · local · PID')
+     if not archives:
+      child=next((Path(tmp)/'config/campaign-workers').glob('erekir-*/worker.log')).read_text('utf8',errors='replace')
+      assert 'JAVA_READY' in child and 'SCRIPT_READY' in child,child
     s.cmd('campperf save erekir 10','已保存分区');s.cmd('multi off home','集合 serpulo')
    s.cmd('war start siege','PvP ready siege')
    s.cmd('war stop','war resume')
    if not archives:
-    for k in ['JAVA_READY','SCRIPT_READY']:assert sum(k in l for l in s.lines)>=4,k
+    for k in ['JAVA_READY','SCRIPT_READY']:assert sum(k in l for l in s.lines)>=(1 if process else 4),k
    assert not any('[E]' in l for l in s.lines),[l for l in s.lines if '[E]' in l][:5]
    print('PASS',name,v,flush=True)
   finally:s.close()

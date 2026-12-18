@@ -32,6 +32,7 @@ def check(v='160.8',mode='duel',scenario=None):
   def stats(p,*expect):return check(p,'stats',*expect)
   try:
    s=host()
+   if os.environ.get('MMCPS_TEST_PROCESS')=='1':s.cmd('campprocess mode process','独立进程')
    if scenario:
     s.cmd('war tech all','下局生效');s.cmd('war deftech all','下局生效')
    a=peer('Summer',mode!='bare',mode=='touch');b=peer('Winter',scenario is not None and scenario.__name__=='atlas',scenario is not None and scenario.__name__=='atlas')

@@ -114,6 +114,7 @@ public class Scenario extends Plugin{
     }
     static String invoke(Room r,String op)throws Exception{
         if(r==null)return local(op);
+        if(r.link!=null)return (String)r.call("test-local",op);
         return r.executor.submit(()->(String)r.loader.loadClass("coopcampaign.Scenario").getMethod("local",String.class).invoke(null,op)).get();
     }
     static void calm(){

@@ -40,7 +40,7 @@ public class Fixture extends Plugin{
                 }
                 if(a[0].equals("forces")||a[0].equals("occupy")||a[0].equals("wipe")||a[0].equals("block")||a[0].equals("clear")||a[0].equals("count")){
                     Room r=game.war.rooms.get(a[1].equals("first")?game.war.first:game.resolve(Planets.serpulo,a[1]));
-                    String value=r.executor.submit(()->(String)r.loader.loadClass("coopcampaign.Fixture").getMethod("army",String.class,int.class).invoke(null,a[0],Integer.parseInt(a[2]))).get();
+                    String value=r.link!=null?(String)r.call("test-army",a[0],Integer.parseInt(a[2])):r.executor.submit(()->(String)r.loader.loadClass("coopcampaign.Fixture").getMethod("army",String.class,int.class).invoke(null,a[0],Integer.parseInt(a[2]))).get();
                     Log.info("FIXTURE @ @ @ @",a[0],a[1],value,r.call("war-stock",Integer.parseInt(a[2])));return;
                 }
                 if(a[0].equals("report")){
@@ -56,7 +56,7 @@ public class Fixture extends Plugin{
                 if(a[0].equals("destroy")){
                     int side=Integer.parseInt(a[1]);
                     for(Sector s:new ArrayList<>(game.war.owners.keySet()))if(game.war.owns(s,side))game.war.open(s,s==game.war.first,side,"shard");
-                    for(Room r:game.war.rooms.values())r.executor.submit(()->{
+                    for(Room r:game.war.rooms.values())if(r.link!=null)r.call("test-destroy",side);else r.executor.submit(()->{
                         r.loader.loadClass("coopcampaign.Fixture").getMethod("destroy",int.class).invoke(null,side);
                         return null;
                     }).get();
@@ -77,6 +77,7 @@ public class Fixture extends Plugin{
                 }else if(a[0].equals("launch")){
                     int n=Integer.parseInt(a[2]);
                     if(r==null)launch(n);
+                    else if(r.link!=null)r.call("test-launch",n);
                     else r.executor.submit(()->{r.loader.loadClass("coopcampaign.Fixture").getMethod("launch",int.class).invoke(null,n);return null;}).get();
                 }else if(a[0].equals("stock")){
                     Log.info("STOCK @",r==null?state.rules.defaultTeam.items().get(Items.copper):r.stock().get(Items.copper));return;

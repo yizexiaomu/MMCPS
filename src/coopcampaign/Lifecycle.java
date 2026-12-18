@@ -114,7 +114,7 @@ final class Lifecycle{
         if(!h.enabled||now<next)return;
         next=now+500;
         boolean busy=h.monitor.primary.load>0.82;
-        for(Room r:h.rooms.values())if(!r.failed&&r.load>0.82)busy=true;
+        for(Room r:h.rooms.values())if(!r.failed&&(r.load>0.82||r.link!=null&&r.link.used>r.link.limit*.86))busy=true;
         Runtime vm=Runtime.getRuntime();
         busy|=(vm.totalMemory()-vm.freeMemory())>vm.maxMemory()*.86;
         if(!adaptive)budget=60;

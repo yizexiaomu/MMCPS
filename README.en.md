@@ -1,8 +1,12 @@
 # Mindustry Multithreaded Campaign & PvP Server (MMCPS)
 
-[简体中文](README.md) · **English** · **[Download v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · [Operations guide](docs/operations.en.md) · [Test coverage](docs/testing-013.en.md) · [Roadmap](ROADMAP.en.md)
+[简体中文](README.md) · **English** · **[Download stable v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · [Operations guide](docs/operations.en.md) · [Test coverage](docs/testing-013.en.md) · [Roadmap](ROADMAP.en.md)
 
 [Getting started](docs/guide.en.md) · [Landing pads](docs/landing-pads.en.md) · [Campaign PvP](docs/pvp.en.md) · [Expeditions](docs/expeditions.en.md) · [Recovery and mods](docs/recovery.en.md) · [Build and test](BUILD.en.md) · [Earlier tests](docs/testing.en.md)
+
+> **This branch contains the local 0.1.4-dev build.** GitHub download links below still point to 0.1.3. Use the local artifacts or [build from source](BUILD.en.md). Back up the entire `config` directory first.
+>
+> Open **Server management → Sector processes** or use `/campprocess mode process`. Threads remain the default. A policy change affects new and waking workers. Migrate or restart an active worker separately. See [process management](docs/processes.en.md) and [development results](docs/testing-014.en.md).
 
 Play a shared campaign on a stock Mindustry dedicated server. Work on the same research tree, spread out across live sectors, or start a two-team Serpulo campaign. The client helper is optional. Players with an unmodified game can use chat commands and native menus.
 
@@ -44,7 +48,7 @@ On desktop, press **N → Sectors** for the planet map and **J** for research. O
 
 ![Settings, freight and PvP on the sector panel](docs/controls-en.png)
 
-Multi-sector play starts disabled. Home controls arrivals and reconnects. Changing home leaves current players where they are. Extra sectors have independent simulation threads in the same JVM and share one server port. Ordinary empty sectors pause and sleep after 300 seconds by default. Combat grace lasts 120 seconds. Pinned sectors can keep running. Saving, spending shared resources and travelling may still briefly block other activity. Start with two sectors at 1×. The default limit is four, including home, with a configurable range of two to twelve.
+Multi-sector play starts disabled. Home controls arrivals and reconnects. Changing home leaves current players where they are. Each extra sector runs on its own simulation thread, either in the original JVM or in a separate process. Players share one server port. Ordinary empty sectors pause and sleep after 300 seconds by default. Combat grace lasts 120 seconds. Pinned sectors can keep running. Saving, spending shared resources and travelling may still briefly block other activity. Start with two sectors at 1×. The default limit is four, including home, with a configurable range of two to twelve.
 
 ### Landing pads
 
@@ -83,7 +87,7 @@ Use `/war targets` and `/war price shard` to plan a trip. Example commands are `
 
 ### PvP planet map and sector recovery
 
-With the 0.1.3 helper, press **N** or tap the globe below **PvP**. Pick a friendly sector to travel, or an eligible target to plan a launch. Admins can open **Match settings** and **Sector performance** from the map. Without the helper, use `/war`, `/planetmap` and `/campperf`.
+With the matching helper, press **N** or tap the globe below **PvP**. Pick a friendly sector to travel, or an eligible target to plan a launch. Admins can open **Match settings** and **Sector performance** from the map. Without the helper, use `/war`, `/planetmap` and `/campperf`.
 
 The admin panel shows updates per second, mean and peak update time in milliseconds, units, buildings, input and output queues, heartbeat age and recovery count. Select a live sector on the map for periodic updates. Use `/campperf save erekir 10` or `/campperf retry erekir 10` for a single worker. Substitute the planet and sector ID from your own game. Omit the slash in the server console.
 
@@ -93,7 +97,7 @@ On a failed worker or 12 seconds without a heartbeat, co-op players return to th
 
 Install compatible content mods and dependencies on both server and clients. Each worker loads a private copy of the host's enabled content through the game's Java, script and data loaders. Content indices and packet registrations must agree. Eligible mod planets appear in co-op. Their technology gates still apply. PvP targets remain on Serpulo. Technology trees that omit planet associations use a best-effort fallback.
 
-Server management plugins stay with the coordinator. Global file access, native libraries, custom protocols, dedicated-server dependencies and unconventional technology trees may need additional work. The helper cannot make a mod load on an unsupported game build. A Java sample, a script mod, a JSON mod and two versions of Saturation Firepower were exercised. Other packs need their own validation. Multi-sector hosting runs in one dedicated JVM. Android packages include DEX. The earlier 0.1.2 development helper was tested on an Android 12 emulator. The PvP touch layout was exercised on desktop with touch input enabled.
+Server management plugins stay with the coordinator. Global file access, native libraries, custom protocols, dedicated-server dependencies and unconventional technology trees may need additional work. The helper cannot make a mod load on an unsupported game build. A Java sample, a script mod, a JSON mod and two versions of Saturation Firepower were exercised. Other packs need their own validation. The original world and PvP lobby stay on the coordinator. Android packages include DEX. The earlier 0.1.2 development helper was tested on an Android 12 emulator. The PvP touch layout was exercised on desktop with touch input enabled.
 
 Use JDK 17 and Python 3.10 or later. Run `python tests/download.py server 160.8`, `python tests/toolchain.py`, `python build.py` and `python tests/smoke.py 160.8`. Server-only builds can skip the toolchain step and use `python build.py server`. See [the build guide](BUILD.en.md) for further checks.
 

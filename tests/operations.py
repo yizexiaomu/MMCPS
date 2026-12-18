@@ -15,6 +15,7 @@ def run():
   def tick(loc):return int(scenario('stat',loc).split(':')[1])
   def save(loc):return cmd('campbackup save serpulo '+loc,'已备份 serpulo '+loc+' · ')
   try:
+   if 'process' in sys.argv[1:]:cmd('campprocess mode process','独立进程')
    cmd('campmods','模组诊断');cmd('multi on','并行模式已开启')
    cmd('camplife pin serpulo 170','已常驻');sleep(1.5);t=tick('170');sleep(1.5)
    assert tick('170')-t>60
@@ -31,6 +32,9 @@ def run():
    assert int(cmd('scenario budget','BUDGET '))<60
    cmd('camplife adaptive off','adaptive off');cmd('camplife sleep '+loc,'仅可休眠')
    cmd('campperf history '+loc,'JVM');cmd('campperf profile '+loc,'正在采样')
+   if 'process' in sys.argv[1:]:
+    s.expect('RUNNABLE',20)
+    cmd('campprocess status','新分区默认模式');s.expect(loc+' · local · PID')
    print('PASS pinned ticking, clock, budget, history',flush=True)
    cmd('camplife unpin '+loc,'已取消常驻');sleep(1)
    scenario('setstock',one,2400);cmd('campsave','Campaign saved');sleep(1.3)

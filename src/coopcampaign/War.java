@@ -422,6 +422,7 @@ final class War{
         boolean changed=reconcile;reconcile=false;
         for(Room r:new ArrayList<>(rooms.values())){
             if(rooms.get(r.sector)!=r)continue;
+            for(NetConnection c:r.clients.values())hub.refresh(c);
             r.observe();
             if(r.failed){hub.recovery.poll(r,true);continue;}
             r.drain(hub);

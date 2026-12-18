@@ -35,6 +35,7 @@ def run(v,mode='split'):
    s=start('S','-Xmx2200m','-jar',stock/(v+'.jar'),'config port '+port+',campaign');s.expect('战役就绪',35);return s
   try:
    s=server()
+   if os.environ.get('MMCPS_TEST_PROCESS')=='1':s.cmd('campprocess mode process','独立进程')
    a=peer('Summer');b=peer('Winter',mode=='touch',mode!='bare')
    for p in [a,b]:p.expect('CHECK READY',65)
    for i in range(2):s.expect('has connected.',30)
@@ -94,6 +95,13 @@ def run(v,mode='split'):
     now=triple();sleep(1.5);after=triple()
     assert all(j>i+45 for i,j in zip(now,after)),(now,after)
     if mode=='async':
+     if os.environ.get('MMCPS_TEST_PROCESS')=='1':
+      s.cmd('campprocess status','新分区默认模式')
+      assert 'PID' in s.expect('erekir 10 · local');assert 'PID' in s.expect('serpulo 64 · local')
+      action(b,'/multi join serpulo 64',2.4)
+      stats(b,'serpulo 64','players=2','alive=true');stats(c,'players=2')
+      action(b,'/multi join erekir 10',2.4)
+      stats(b,'erekir 10','players=1','alive=true');stats(c,'players=1')
      s.cmd("fixture delay 64","FIXTURE delay")
      before=triple();sleep(1.05);end=triple()
      assert end[0]>before[0]+32 and end[1]>before[1]+32 and end[2]==before[2],(before,end)

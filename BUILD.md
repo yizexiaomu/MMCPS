@@ -2,7 +2,33 @@
 
 [English](BUILD.en.md)
 
-## 0.1.3
+## 0.1.4-dev 多进程测试
+
+[分区进程指南](docs/processes.md) · [实测范围](docs/testing-014.md)
+
+先按下文配置 JDK 17、Python 和游戏文件并运行 `python build.py`。全版本测试需要 `python tests/download.py server all`，桌面场景还需要对应版本的桌面 JAR 和可运行 SDL/OpenGL 的环境。以下示例使用 PowerShell。在其他 shell 中可通过 `export MMCPS_TEST_PROCESS=1` 和 `unset MMCPS_TEST_PROCESS` 设置和取消进程测试模式。
+
+```powershell
+python tests/docs.py
+python tests/processes.py 140 157.4 160.8
+python tests/panel.py 160.8 process
+python tests/operations.py process
+python tests/upgrade.py /path/to/0.1.3/MMCPS-Server-140-160.8.jar
+$env:MMCPS_TEST_PROCESS = '1'
+python tests/smoke.py all
+python tests/split.py 160.8 async
+python tests/war.py 160.8 duel
+python tests/war_atlas.py 160.8 siege
+python tests/expedition.py 160.8 siege
+python tests/mods.py 160.8
+python tests/soak.py 180 12
+python tests/soak_audit.py build/soak-MMDD-HHMMSS --minimum 180
+Remove-Item Env:MMCPS_TEST_PROCESS
+```
+
+将 `build/soak-MMDD-HHMMSS` 换成 `soak.py` 输出的目录。此命令会同时启动 12 个桌面客户端、主服及 11 个工作进程，建议先跑小规模脚本。`processes.py` 依赖完整 JDK 的 `jcmd`，只对临时测试服的子进程注入故障。`tests/operations.py process` 使用临时插件副本。若需要复测 SSH，安装系统 OpenSSH 和 Python 包 `asyncssh`，运行 `python tests/node_loopback.py`。脚本使用回环地址、临时密钥和独立配置。
+
+## 既有功能回归
 
 在下文的构建环境运行 `python build.py`，输出为 `build/MMCPS-Server-140-160.8.jar` 和三档 `build/MMCPS-Client-*.jar`。安卓导入时把对应客户端 JAR 原样复制成 ZIP。项目内部 ID 继续使用 `coop-campaign-server` 和 `coop-tech-click`。
 

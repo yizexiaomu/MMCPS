@@ -1,7 +1,7 @@
 """Two real peers. Exercise fenced transfer, pause, restart, blocked pads and defender rights."""
 from war import check
 from time import sleep
-import sys,re
+import sys,re,os
 
 def run(v,mode,s,a,b,teams,act,stats,read):
  yellow,red=(a,b) if 'sharded' in teams[0] else (b,a)
@@ -46,7 +46,13 @@ def run(v,mode,s,a,b,teams,act,stats,read):
  s.cmd('war pause on','暂停');sleep(.4)
  snap=report();sleep(.7)
  assert snap.split('REPORT 0')[1]==report().split('REPORT 0')[1]
+ if os.environ.get('MMCPS_TEST_PROCESS')=='1':
+  s.cmd('campprocess restart serpulo '+dest,'区块热切换完成')
+  sleep(1.5)
+  assert snap.split('REPORT 0')[1]==report().split('REPORT 0')[1]
+  count(dest,0,'core=false','units=3')
  s.cmd('war save','PvP saved');s.cmd('war stop','war resume');s.cmd('war resume','PvP ready '+mode)
+ s.cmd('war pause off','运行')
  count(dest,0,'core=false','units=3')
  for p in [a,b]:
   act(p,'close');p.send('join');s.expect('PvP join team=',25);sleep(1.2)
@@ -56,7 +62,12 @@ def run(v,mode,s,a,b,teams,act,stats,read):
   if j==2 and '控制 0/' in progress:count(dest,0,'units=3',op='occupy')
   sleep(1)
  count(dest,0,'core=true','copper=75','units=2')
- stats(yellow,'alive=true')
+ # Landing sends a new world before the client has respawned. Poll the actual player state.
+ for _ in range(24):
+  snapshot=stats(yellow)
+  if 'alive=true' in snapshot and 'unit=-1 ' not in snapshot:break
+  sleep(.25)
+ else:raise AssertionError('No pilot after landing')
  if mode=='siege':
   count('first',1,'units=4',op='forces')
   send(1,'reinforce '+dest+' unit.flare=1 copper=28','增援已抵达')
