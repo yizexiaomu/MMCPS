@@ -129,13 +129,15 @@ final class OpsMenu{
         if(h.enabled)page.add("常驻与休眠",()->worlds(p,0));
         back(page);page.show("区块调度",notice+"\n"+h.life.status());
     }
-    void setting(Player p,String op,int[] values){
+    void setting(Player p,String op,int[] values){setting(p,op,values,0);}
+    void setting(Player p,String op,int[] values,int pos){
+        if(g.war.active||!can(p,op.equals("idle")||op.equals("combat")?"life":"backup"))return;
         Page page=page(p);boolean life=op.equals("idle")||op.equals("combat");
         List<Integer> list=new ArrayList<>();for(int i:values)list.add(i);
-        menus.list(page,list,0,i->i==0?"关闭":i+(life?" s":op.equals("interval")?" min":""),i->{
+        menus.list(page,list,pos,i->i==0?"关闭":i+(life?" s":op.equals("interval")?" min":""),i->{
             String result=ops.run(p,life?"camplife":"campbackup",op+" "+i);
             if(life)life(p,result);else archives(p,result);
-        },i->{});back(page);page.show(op,life?"s":op.equals("interval")?"min":"keep");
+        },i->setting(p,op,values,i));back(page);page.show(op,life?"s":op.equals("interval")?"min":"keep");
     }
     void worlds(Player p,int pos){
         if(!can(p,"life")||!h.enabled)return;

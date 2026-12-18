@@ -1,16 +1,16 @@
-# MMCPS 0.1.3-dev 使用指南
+# MMCPS 0.1.3 使用指南
 
 Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign & PvP Server
 
-[发展规划](../ROADMAP.md) · [基础操作](guide.md) · [故障恢复](recovery.md) · [开发版测试](testing-013.md) · [English](#english)
+[发展规划](../ROADMAP.md) · [基础操作](guide.md) · [故障恢复](recovery.md) · [版本测试](testing-013.md) · [English](#english)
 
 ## 安装与升级
 
-本地开发版。先在副本上试用。旧服先集合、输入 `campsave` 和 `exit`。对战中先用 `war save`、`war stop`。备份整个 `config`，包括隐藏目录和 `settings.bin`。保留游戏版本、依赖和内容模组。
+建议在副本上试用。旧服先集合、输入 `campsave` 和 `exit`。对战中先用 `war save`、`war stop`。备份整个 `config`，包括隐藏目录和 `settings.bin`。保留游戏版本、依赖和内容模组。
 
-- 服主使用 Java 17 和对应版本的原版专用服。移出旧的 `CoopCampaign-Parallel-*.jar`，把一份 `MMCPS-Server-140-160.8.jar` 放到 `config/mods`。启动后输入 `campaign`。160.8 整合包解压以后可直接运行 `start-server.bat` 或 `sh start-server.sh`。
+- 服主使用 Java 17 和对应版本的原版专用服。移出旧的 `CoopCampaign-Parallel-*.jar`，把一份 `MMCPS-Server-140-160.8.jar` 放到 `config/mods`。启动后输入 `campaign`。如使用另行打包的本地 160.8 整合包，解压以后可直接运行 `start-server.bat` 或 `sh start-server.sh`。
 - 玩家先移出旧的 TechClick 助手。按游戏版本选择 `MMCPS-Client-140-146`、`MMCPS-Client-147-153` 或 `MMCPS-Client-154-160.8`。桌面导入 JAR，安卓直接导入同档 ZIP。新旧文件的内部 ID 相同，不能重复安装。
-- 旧存档、命令、模组 ID 和网络协议前缀延续 0.1.2。项目改名不会自动移动或删除任何目录。**0.1.3-dev 尚未发布，首页的 GitHub 下载链接仍指向 0.1.2。**
+- 旧存档、命令、模组 ID 和网络协议前缀延续 0.1.2。项目改名不会自动移动或删除任何目录。[下载 0.1.3](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.3)。
 - 在星球地图打开 **并行区块 → 服务器管理**。PvP 中打开 **PvP → 服务器管理**。未装助手可输入 `/campops` 使用原版按钮菜单。控制台输入指令时去掉开头的斜杠。
 
 ## 区块调度
@@ -47,7 +47,7 @@ Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign &
 | `/campbackup list serpulo 64` | 列出时间和版本号 |
 | `/campbackup restore serpulo 64 版本号 confirm` | 验证并回退单个区块。用实际的 13 位版本号替换占位文字 |
 
-回档前先撤出该区全部玩家，等待旧式在途物资结清。服务端会校验游戏版本、内容注册表、区块身份和 SHA-256，再保存回档前的版本。操作只回退该区地图与区块数据，**其他区块、共享科技及过去已完成的跨区交易保持现状**。因此回档有可能使以前运出的物资产生重复或损失。建议先暂停、核对库存并单独备份整个 `config`。原始托管区回档会短暂停顿。额外分区提交后会重建，看到恢复成功提示后再前往。
+回档前先撤出该区全部玩家，等待旧式在途物资结清。服务端会校验游戏版本、内容注册表、区块身份和 SHA-256，再保存回档前的版本。操作只回退该区地图与区块数据，**其他区块、共享科技及过去已完成的跨区交易保持现状**。因此回档有可能使以前运出的物资产生重复或损失。建议先暂停、核对库存并单独备份整个 `config`。原始托管区回档会短暂停顿。额外分区提交后会重建，看到恢复成功提示后再前往。主动回档不占额外分区的自动故障恢复次数。
 
 历史位置为 `config/campaign/.history/地图文件名/版本号/`。历史版本、镜像和主存档在同一块磁盘上，仍需另外保留异地备份。
 
@@ -57,7 +57,7 @@ Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign &
 - `/campperf profile serpulo 170` 只采样所选区块的模拟线程，持续约 10 秒，结束后用 `/campperf result` 查看建筑更新类和模组包名的调用栈命中排序。一次只能采一个区。结果是热点线索，无法精确区分复用同一 Java 类的建筑、脚本、后台线程或原生库的 CPU 时间。暂停或负载过低时可能无命中。
 - `/campmods` 检查游戏报告的内容错误、缺失依赖、重复编号与名称、启用状态、版本基线和运行中分区的注册表。确认新组合正常以后，服主可用 `/campmods accept` 更新本地版本基线。插件在游戏装载后运行，游戏自身启动前就崩溃的模组需要从原版日志排查。不能据此断言所有模组都兼容。
 
-![开发版助手性能曲线](mmcps-history.png)
+![助手性能曲线](mmcps-history.png)
 
 ## 跨区聊天与玩家管理
 

@@ -23,7 +23,7 @@ final class Battle{
     final boolean siege;
     boolean legacyPause;
     final Random random;
-    final int radius=14;
+    static final int radius=14;
     final Beachhead beach=new Beachhead(this);
     Battle(Sector s,boolean npc,long seed){
         sector=s;siege=npc;random=new Random(seed+s.id*700001L);
@@ -75,10 +75,8 @@ final class Battle{
             ArrayList<Unit> initialUnits=new ArrayList<>();
             for(Unit u:Groups.unit)initialUnits.add(u);
             for(Unit u:initialUnits)u.remove();
-            int x=world.width(),y=world.height();
             if(first&&!siege){
-                Tile[] pair=pair(x,y);
-                land(pair[0],0,"shard");land(pair[1],1,"shard");
+                new DuelTerrain(random).generate(this);
             }else{
                 if(siege && teams[1].core()==null){
                     Tile at=free(teams[0]);if(at==null)throw new IllegalStateException("No defender site");
@@ -138,21 +136,6 @@ final class Battle{
         Set<String> set=side==0?a:b;set.clear();set.addAll(Arrays.asList(names.split(",")));
         for(Player p:Groups.player)if(p.team()==teams[side])sendRules(p);
     }
-    private Tile[] pair(int w,int h){
-        Tile p=null,q=null;
-        double best=0,offset=random.nextDouble()*Math.PI*2;
-        for(int i=0;i<64;i++){
-            double angle=offset+i*Math.PI/32;
-            for(double r=.425;r>=.245;r-=.025){
-                int dx=(int)(Math.cos(angle)*r*w),dy=(int)(Math.sin(angle)*r*h);
-                Tile l=world.tile(w/2+dx,h/2+dy),m=world.tile(w/2-dx,h/2-dy);
-                double d=4.0*(dx*dx+dy*dy);
-                if(d>best && fits(l)&&fits(m)){p=l;q=m;best=d;break;}
-            }
-        }
-        if(p==null || best<Math.pow(Math.min(w,h)*.48,2) || best<3600)throw new IllegalStateException("Insufficient spawn separation");
-        return new Tile[]{p,q};
-    }
     private boolean fits(Tile t){
         if(t==null)return false;
         for(int x=t.x-radius-1;x<=t.x+radius+1;x++)for(int y=t.y-radius-1;y<=t.y+radius+1;y++){
@@ -179,11 +162,14 @@ final class Battle{
         }
         return result;
     }
-    private void land(Tile center,int side,String core){
+    private void land(Tile center,int side,String core){land(center,side,core,false);}
+    void land(Tile center,int side,String core,boolean natural){
         if(!fits(center))throw new IllegalStateException("Landing footprint occupied");
         for(int dx=-radius;dx<=radius;dx++)for(int dy=-radius;dy<=radius;dy++){
             Tile t=world.tile(center.x+dx,center.y+dy);
-            t.setBlock(Blocks.air);t.setFloor((Floor)(dy>=10&&dx<=-7?Blocks.sand:Blocks.stone));
+            if(t.block()!=Blocks.air)t.setBlock(Blocks.air);
+            if(dy>=10&&dx<=-7)t.setFloor((Floor)Blocks.sand);
+            else if(!natural||!DuelTerrain.dry(t)||t.floor().itemDrop!=null)t.setFloor((Floor)Blocks.stone);
             t.clearOverlay();
             if(Math.abs(dx-7)<=2 && Math.abs(dy)<=2)t.setOverlay(Blocks.oreCopper);
             if(Math.abs(dx+7)<=2 && Math.abs(dy)<=2)t.setOverlay(Blocks.oreLead);

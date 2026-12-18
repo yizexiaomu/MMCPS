@@ -2,30 +2,24 @@
 
 Mindustry Multithreaded Campaign & PvP Server
 
-**本地开发版 0.1.3-dev** · [发展规划](ROADMAP.md) · [新功能和操作](docs/operations.md) · [开发版测试](docs/testing-013.md)
+**[下载 v0.1.3](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.3)** · **简体中文** · [English](README.en.md) · [安装与指令](docs/guide.md) · [服务器管理](docs/operations.md) · [测试记录](docs/testing-013.md) · [发展规划](ROADMAP.md)
 
-开发版增加空区休眠、常驻调度、历史回档、跨区发射、频道、玩家管理和自定义权限组。输入 `/campops` 或从星球地图的 **并行区块 → 服务器管理** 进入。普通玩家不需要安装助手也能使用原版菜单。
+在原版 Mindustry 专用服上共享战役、研究科技，或在塞普罗开一场双队 PvP。开启并行后，玩家可以同时在不同区块发展。各区块在同一 Java 进程中独立运行，共用一个端口。管理员能选择集合地点，把全员带回同一区块。
 
-开发版服务端为 `MMCPS-Server-140-160.8.jar`。新客户端按游戏版本安装一份 `MMCPS-Client-*.jar` 或安卓 ZIP。升级先备份整个 `config`，再移出旧的 CoopCampaign 和 TechClick 文件。旧模组 ID 和存档位置保留。
+**0.1.3 的双队开局** 优先选择天然空地，两边都有连续五格宽的干地通向地图中心。厚墙会打通，深水会补成陆地，研究普通传送带后就能铺过去。只在新建双队首区时处理地形，已有存档不会重新挖路。
 
-## 已发布的稳定版
+**服务器管理** 新增空区休眠、常驻限速、历史回档、性能曲线、模组诊断、跨区发射、聊天、玩家调度与权限组。打开 **并行区块 → 服务器管理** 或输入 `/campops`。不装客户端助手也能用原版菜单。
 
-下方下载链接和基础说明对应 0.1.2。开发版的默认行为和配置见[开发版指南](docs/operations.md)。
-
-**v0.1.2** 支持分区故障隔离与恢复、性能监控和内容模组加载。对战中也可以打开三维星球地图。[升级与恢复](docs/recovery.md) · [新版降落台](docs/landing-pads.md) · [远征军登陆作战](docs/expeditions.md)
-
-**简体中文** · [English](README.en.md) · [塞普罗对战与平衡方案](docs/pvp.md)
-
-在原版 Mindustry 专用服务器上一起打战役。玩家可以共享科技进度，也能分头行动，一个人留守零号地区，另一个人去埃里克尔开荒。管理员可以随时选择集合地点，带全员回到同一区块。
-
-**[下载 v0.1.2](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.2) · [安装与指令](docs/guide.md) · [从源码构建](BUILD.md) · [测试范围](docs/testing.md)**
+[星球对战](docs/pvp.md) · [远征军登陆](docs/expeditions.md) · [故障恢复和模组](docs/recovery.md) · [新版降落台](docs/landing-pads.md) · [从源码构建](BUILD.md)
 
 ![星球地图与战役区块列表](docs/map.png)
 
 ## 安装
 
-1. 服主准备与玩家版本一致的 [Mindustry 原版专用服务端](https://github.com/Anuken/Mindustry/releases) 和 Java 17。已有战役请先正常停服并备份整个 `config`。
-2. 下载 [服务端插件（140 至 160.8）](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/CoopCampaign-Parallel-140-160.8.jar)，放进服务端的 `config/mods/`。同一插件只保留一份。
+升级时先保存、停服并备份完整的 `config`。移出旧的 CoopCampaign 和 TechClick 文件，同一端只保留一份。MMCPS 保留原模组 ID 和存档位置。
+
+1. 服主准备与玩家版本一致的 [Mindustry 原版专用服务端](https://github.com/Anuken/Mindustry/releases) 和 Java 17。
+2. 下载 [服务端插件（140 至 160.8）](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Server-140-160.8.jar)，放进服务端的 `config/mods/`。同一插件只保留一份。
 3. 运行 `java -jar server-release.jar`，在服务端控制台输入 `campaign`，新建或继续战役。
 4. 玩家通过“加入游戏”连接服务器。未安装助手也能使用聊天指令和原版菜单。
 
@@ -35,22 +29,22 @@ Mindustry Multithreaded Campaign & PvP Server
 
 | Mindustry 版本 | 电脑 | 安卓 |
 | --- | --- | --- |
-| 154 至 160.8，含 157.4 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-154-160.8.zip) |
-| 147 至 153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-147-153.zip) |
-| 140 至 146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-140-146.zip) |
+| 154 至 160.8，含 157.4 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-154-160.8.zip) |
+| 147 至 153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-147-153.zip) |
+| 140 至 146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-140-146.zip) |
 
 电脑按 **N** 查看星球地图，按 **J** 打开科技树。安卓点左侧 **战役**。没有助手时，输入 `/planetmap`、`/tech` 或 `/multi`。
 
-## v0.1.2 怎样开对战
+## 怎样开对战
 
 **从合作战役进入**时，先关闭并行并集合，打开 **星球地图 → 并行区块 → PvP**。安卓也可以点 **战役 → PvP**。没装助手时输入 **`/war`**。点 **对战设置** 选好参数，再确认开局。控制台可以在未开地图时直接输入 `war start duel` 或 `war start siege`。
 
 | 模式 | 开局与目标 |
 | --- | --- |
-| 双队开局 | 两队在同一区块远距离着陆，各有 29 × 29 格平整矿区，独立科研和发射。消灭对手在整个星球上的全部核心获胜 |
+| 双队开局 | 两队在同一区块远距离着陆，各有 29 × 29 格可建矿区和通向中央的等长通道，独立科研和发射。消灭对手在整个星球上的全部核心获胜 |
 | 原版攻防 | 从零号地区开始，黄队远征，红队真人接管原版敌方建筑。黄队独占行星发射终端或红队摧毁所有黄方核心时结束 |
 
-对战中按 **N** 或点 **PvP 下方的星球图标**。普通玩家能看战况、前往己方区块、选择发射目标。管理员可以直接点 **对战设置**，也可以从地图进入 **区块性能**。更新客户端助手至 0.1.2 才有新版三维对战地图。
+对战中按 **N** 或点 **PvP 下方的星球图标**。普通玩家能看战况、前往己方区块、选择发射目标。管理员可以直接点 **对战设置**，也可以从地图进入 **区块性能**。建议两端同时升级到 0.1.3。
 
 ![对战中的三维星球地图与区块性能](docs/pvp-map.png)
 
@@ -84,7 +78,7 @@ Mindustry Multithreaded Campaign & PvP Server
 - 适用于原版无头专用服。支持塞普罗、埃里克尔，并自动发现带生成器、区块网格和有效起点的可访问模组星球。PvP 仍限塞普罗。玩家本地主持不提供多区托管。
 - 启用内容模组时，请确保服务端和玩家安装对应版本及依赖。分区会按原版流程装载 Java、脚本和数据内容，核对内容与网络包编号。模组自身须兼容对应的原版无头服。[兼容性说明和实测组合](docs/recovery.md#第三方模组)。
 - 管理员可在地图查看区块负载。输入 `/campperf` 打开面板，`/campperf save erekir 10` 单独保存，`/campperf retry erekir 10` 重试恢复。请把示例编号换成当前版本的区块编号。
-- 所有区块共用一个 Java 进程和端口。额外开放的区块各有模拟线程，有人时完整运行，空区保持加载并暂停。上限默认 4 个，包含主区，可调到 2 至 12 个。
+- 所有区块共用一个 Java 进程和端口。额外开放的区块各有模拟线程，有人时完整运行，普通空区暂停，默认空闲 300 秒后保存并休眠。战斗宽限默认 120 秒，可单独设置常驻和限速。上限默认 4 个，包含主区，可调到 2 至 12 个。
 - 共享科研按所属星球扣料。全服调速支持暂停和 21 档倍率。未安装助手的玩家参与时建议保持 1 倍速。
 - 地图的 **并行区块** 面板增加 **战役设置** 和 **运输路线**，也可用 `/campsettings`、`/camproute menu`。额外区块独立推进。新版物流按出口均值由本区接收台收货，旧式跨区直送在满仓时排队。存档、科研扣料和跨区迁移仍可能短暂停顿。
 - 中文为默认说明语言。游戏内可用 `/lang en`、`/lang zh`、`/lang auto`，控制台可用 `camplang en` 切换主要反馈。游戏自带的内容描述跟随本地游戏语言。

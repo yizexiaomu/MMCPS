@@ -16,6 +16,7 @@ final class Recovery{
     final Parallel hub;
     static final class Job{
         int attempts;
+        boolean planned;
         long next,started;
         Room candidate;
         Future<Object> init;
@@ -24,19 +25,21 @@ final class Recovery{
     }
     final Map<Sector,Job> jobs=new HashMap<>();
     final Map<Sector,Integer> restarts=new HashMap<>();
-    final Map<Sector,Long> last=new HashMap<>();
+    final Map<Sector,Deque<Long>> recent=new HashMap<>();
     Recovery(Parallel h){hub=h;}
     void clear(){
         for(Job j:jobs.values())j.discard();
-        jobs.clear();restarts.clear();last.clear();
+        jobs.clear();restarts.clear();recent.clear();
     }
     String retry(Sector s){
         Job j=jobs.get(s);
         if(j==null||j.init!=null)return "没有等待重试的区块。";
-        j.next=0;j.attempts=0;last.remove(s);
+        j.next=0;j.attempts=0;recent.remove(s);
         return "正在恢复 "+Parallel.key(s);
     }
-    void poll(Room old,boolean battle){
+    void poll(Room old,boolean battle){poll(old,battle,false);}
+    void reloadBackup(Room old){poll(old,false,true);}
+    private void poll(Room old,boolean battle,boolean planned){
         Sector s=old.sector;
         War w=hub.game.war;
         long now=Time.millis();
@@ -44,7 +47,7 @@ final class Recovery{
         if(j==null){
             old.failed=true;
             old.quarantine();
-            j=new Job();jobs.put(s,j);
+            j=new Job();j.planned=planned;jobs.put(s,j);
             hub.revision++;hub.ratesDirty=true;
             if(!battle)hub.game.freight.rollback(s);
             for(NetConnection c:new ArrayList<>(old.clients.values())){
@@ -54,9 +57,13 @@ final class Recovery{
                 if(battle)j.evacuated.add(c);
                 hub.reset(c.player);Call.worldDataBegin(c);netServer.sendWorldData(c.player);
             }
-            hub.announce("区块已隔离 "+old.name+" · 正在恢复");
-            if(now-last.getOrDefault(s,0L)<60000 && restarts.getOrDefault(s,0)>=3){
-                j.attempts=3;hub.announce("自动恢复失败 "+old.name+" · /campperf");
+            if(!planned){
+                hub.announce("区块已隔离 "+old.name+" · 正在恢复");
+                Deque<Long> window=recent.computeIfAbsent(s,k->new ArrayDeque<>());
+                while(!window.isEmpty()&&now-window.peekFirst()>=60000)window.removeFirst();
+                if(window.size()>=3){
+                    j.attempts=3;hub.announce("自动恢复失败 "+old.name+" · /campperf");
+                }
             }
         }
         if(j.init==null&&(j.attempts>=3||now<j.next))return;
@@ -98,7 +105,11 @@ final class Recovery{
             }
             fresh.runAsync(battle||hub.stopped.contains(s)?"1,1,admin":state.rules.tags.get("coop-clock-160"),battle?1f:CampaignClock.factor());
             (battle?w.rooms:hub.rooms).put(s,fresh);
-            jobs.remove(s);restarts.merge(s,1,Integer::sum);last.put(s,now);
+            jobs.remove(s);
+            if(!j.planned){
+                restarts.merge(s,1,Integer::sum);
+                recent.computeIfAbsent(s,k->new ArrayDeque<>()).addLast(now);
+            }
             hub.revision++;hub.ratesDirty=true;
             Log.info("Sector recovered @",old.name);
             hub.announce("区块已恢复 "+old.name);

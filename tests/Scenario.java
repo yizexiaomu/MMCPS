@@ -25,6 +25,42 @@ public class Scenario extends Plugin{
         host.handler.register("scenario","<operation> [args...]","test only",args->{
             String[] a=String.join(" ",args).split(" ");
             try{
+                if(a[0].equals("preview")){
+                    Room r=game.multi.rooms.get(game.resolve(Planets.serpulo,a[1]));
+                    r.observe();
+                    Log.info("PREVIEW @",r.displayStock().get(Items.copper));return;
+                }
+                if(a[0].equals("grace")){
+                    Parallel hub=game.multi;
+                    Room room=hub.rooms.get(game.resolve(Planets.serpulo,a[1]));
+                    boolean occupied=room.wasOccupied,fighting=room.fighting;
+                    long empty=room.emptySince;
+                    try{
+                        room.wasOccupied=true;room.fighting=true;room.emptySince=Time.millis();
+                        if(hub.life.eligible(room))throw new AssertionError("evicted before next scheduler poll");
+                        room.emptySince-=(hub.life.grace+1)*1000L;
+                        if(!hub.life.eligible(room))throw new AssertionError("grace did not expire");
+                    }finally{room.wasOccupied=occupied;room.fighting=fighting;room.emptySince=empty;}
+                    Log.info("GRACE PASS");return;
+                }
+                if(a[0].equals("cooldown")){
+                    Parallel hub=game.multi;
+                    Sector target=game.resolve(Planets.serpulo,a[1]);
+                    Room origin=hub.rooms.get(game.resolve(Planets.serpulo,a[2]));
+                    if(!hub.life.sleeping.contains(target)||origin==null)throw new AssertionError("missing test worlds");
+                    mindustry.net.NetConnection c=new mindustry.net.NetConnection("127.0.0.1"){
+                        public void send(Object o,boolean reliable){}
+                        public void close(){}
+                    };
+                    Player p=Player.create();p.con=c;c.player=p;c.hasConnected=true;
+                    hub.moved.put(c,new Parallel.Visit(origin,-1));hub.lastMove.put(c,Time.millis());
+                    try{
+                        String result=hub.join(p,target);
+                        if(!result.contains("正在切换")||!hub.life.sleeping.contains(target)||hub.live(target))
+                            throw new AssertionError("rejected transfer changed residency: "+result);
+                    }finally{hub.moved.remove(c);hub.lastMove.remove(c);}
+                    Log.info("COOLDOWN PASS");return;
+                }
                 if(a[0].equals("failcharge")){
                     Room r=game.multi.rooms.get(game.resolve(Planets.serpulo,a[1]));
                     java.lang.reflect.Field entry=Room.class.getDeclaredField("entry");entry.setAccessible(true);
@@ -33,7 +69,7 @@ public class Scenario extends Plugin{
                     java.util.concurrent.atomic.AtomicBoolean once=new java.util.concurrent.atomic.AtomicBoolean(true);
                     entry.set(r,(java.util.function.Function<Object[],Object>)(v->{
                         Object result=fn.apply(v);
-                        if(v[0].equals("charge")&&Boolean.TRUE.equals(result)&&once.getAndSet(false)){
+                        if(v[0].equals("charge")&&result instanceof Map&&once.getAndSet(false)){
                             try{java.nio.file.Files.createDirectory(path);java.nio.file.Files.createFile(path.resolve("injected"));}
                             catch(java.io.IOException ex){throw new RuntimeException(ex);}
                         }

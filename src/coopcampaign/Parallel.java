@@ -256,6 +256,10 @@ final class Parallel{
         Visit old=moved.remove(c);
         if(old==null)return;
         old.room.clients.remove(old.id);
+        if(old.room.clients.isEmpty()){
+            old.room.emptySince=Time.millis();
+            life.next=0;
+        }
         if(!old.room.failed)old.room.call("leave",old.id);
         if(c.player!=null)game.menus.forget(c.player);
         saveSoon=true;
@@ -269,16 +273,17 @@ final class Parallel{
     }
     String join(Player p,Sector dest){
         if(!present(p)||p.con==null||p.con.kicked||!p.con.hasConnected)return "连接尚未就绪。";
-        if(enabled&&life.sleeping.contains(dest)){
+        if(!enabled||!life.allowed(dest))return "只能进入管理员已开放的区块。";
+        if(dest==sector(p))return "你已在此区块。";
+        NetConnection c=p.con;
+        if(Time.millis()-lastMove.getOrDefault(c,0L)<1500L)return "正在切换，请稍后再试。";
+        // A rejected request must not evict another sector or start a new loader.
+        if(life.sleeping.contains(dest)){
             String result=life.wake(dest);if(!live(dest))return result;
         }
-        if(!enabled || !live(dest))return "只能进入管理员已开放的区块。";
-        if(dest==sector(p))return "你已在此区块。";
         Room room=rooms.get(dest);
         if(room!=null && (room.failed||room.lost) || room==null && state.gameOver)return "目标区块暂不可用。";
         long now=Time.millis();
-        NetConnection c=p.con;
-        if(now-lastMove.getOrDefault(c,0L)<1500L)return "正在切换，请稍后再试。";
         lastMove.put(c,now);
         game.menus.forget(p);
         if(moved.containsKey(c))detach(c);else removeRoot(p);

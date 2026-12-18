@@ -1,30 +1,24 @@
 # Mindustry Multithreaded Campaign & PvP Server (MMCPS)
 
-**Local build 0.1.3-dev** · [Roadmap](ROADMAP.md) · [Operations guide](docs/operations.md) · [Development tests](docs/testing-013.md)
-
-The local 0.1.3-dev build adds sleeping sectors, pinned factories, adaptive scheduling, backup history, performance charts, roles, cross-sector chat and direct launches. Open `/campops` for server management. Back up `config` and remove the older CoopCampaign and TechClick packages before installing MMCPS. The internal mod IDs and save paths are unchanged.
-
-## Published stable release
-
-The download links and operating defaults below refer to 0.1.2. See the [development guide in English](docs/operations.md#english) for changes.
-
-**v0.1.2** adds sector recovery, performance monitoring, content mod loading and a PvP planet map. See [expeditions](docs/expeditions.en.md) and [test coverage](docs/testing.md).
-
-[简体中文](README.md) · **English** · [Download v0.1.2](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.2) · [Test coverage](docs/testing.md)
+[简体中文](README.md) · **English** · **[Download v0.1.3](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.3)** · [Operations guide](docs/operations.md#english) · [Test coverage](docs/testing-013.md) · [Roadmap](ROADMAP.md)
 
 Play a shared campaign on a stock Mindustry dedicated server. Work on the same research tree, spread out across live sectors, or start a two-team Serpulo campaign. The client helper is optional. Players with an unmodified game can use chat commands and native menus.
 
+**New in 0.1.3** · New duels have five-tile-wide routes from both starting bases to the center. Open `/campops` for sector sleep, pinned factories, adaptive scheduling, backups, profiling, mod diagnostics, chat, transfers, roles and launches from live sectors.
+
 ## Install
 
-1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/CoopCampaign-Parallel-140-160.8.jar). Put it in `config/mods/` and remove older copies.
+Remove the previous CoopCampaign and TechClick packages before upgrading. The internal mod IDs and save paths are unchanged.
+
+1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Server-140-160.8.jar). Put it in `config/mods/` and remove older copies.
 2. Run `java -jar server-release.jar`. Enter `campaign` at the console to start or resume. Grant an online player admin status with `admin add PlayerName` before splitting into sectors.
 3. Join through **Play → Join Game**. For the map overlay and speed controls, install one matching helper below. Import a JAR on desktop or an unopened ZIP on Android, then restart the game.
 
 | Game build | Desktop | Android |
 | --- | --- | --- |
-| 154–160.8 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-154-160.8.zip) |
-| 147–153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-147-153.zip) |
-| 140–146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-140-146.zip) |
+| 154–160.8 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-154-160.8.zip) |
+| 147–153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-147-153.zip) |
+| 140–146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.3/MMCPS-Client-140-146.zip) |
 
 Chinese is the default documentation and console language. English clients get English menus automatically. Use `/lang en`, `/lang zh` or `/lang auto` to change your preference. The host can use `camplang en` or `camplang zh` for console feedback. The base game's descriptions and some built-in help still use the game's language.
 
@@ -48,13 +42,13 @@ On desktop, press **N → Sectors** for the planet map and **J** for research. O
 
 ![Settings, freight and PvP on the sector panel](docs/controls-en.png)
 
-Multi-sector play starts disabled. Home controls arrivals and reconnects. Changing home leaves current players where they are. Extra sectors have independent simulation threads in the same JVM and share one server port. Empty live sectors pause. Saving, spending shared resources and travelling may still briefly block other activity. Start with two sectors at 1×. The default limit is four, including home, with a configurable range of two to twelve.
+Multi-sector play starts disabled. Home controls arrivals and reconnects. Changing home leaves current players where they are. Extra sectors have independent simulation threads in the same JVM and share one server port. Ordinary empty sectors pause and sleep after 300 seconds by default. Combat grace lasts 120 seconds. Pinned sectors can keep running. Saving, spending shared resources and travelling may still briefly block other activity. Start with two sectors at 1×. The default limit is four, including home, with a configurable range of two to twelve.
 
-### Landing pads in 0.1.2
+### Landing pads
 
 On a modern planet, power and fuel an advanced launch pad at the origin. Run `/camproute groundZero frozenForest` to ship from Frozen Forest to Ground Zero. Select an item on a landing pad at the destination and connect water and an output belt. In 160.8, an empty, ready pad needs 1,500 water for a batch of 100. Arrival and cooldown each take about 2.5 seconds of game time. Same-item pads share one arrival timer and rotate priority.
 
-The server combines rolling export rates from live and saved bases on the same planet. Live sectors exchange snapshots about every 12 frames, so the display can lag briefly. The game handles water use, landings, unloading and saves. No automatic deposit goes to the core. Empty live worlds pause. To inspect the current sector, use `/camproute status` or open a landing pad with the new helper. Players without the helper can use `/camproute menu`.
+The server combines rolling export rates from live and saved bases on the same planet. Live sectors exchange snapshots about every 12 frames, so the display can lag briefly. The game handles water use, landings, unloading and saves. No automatic deposit goes to the core. Paused sectors do not advance their buildings. To inspect the current sector, use `/camproute status` or open a landing pad with the new helper. Players without the helper can use `/camproute menu`.
 
 Admins can choose **Redirect exports here** on a configured pad or use **Settings → Freight**. `/camproute select copper` opens confirmation. `/camproute gather copper` applies the change immediately. **Each matching base redirects all its exports**, including other items. Stop shipments with `/camproute off frozenForest`. Console commands omit the slash and target the server's original world.
 
@@ -66,7 +60,7 @@ Make backups before switching versions. Use `campsave` and `exit` before copying
 
 Open **Sectors → PvP** or type `/war`. Merge any active co-op sectors first. An idle server can start a match directly from the console. The co-op campaign and each match use separate saves. Players are assigned to the smaller team and retain their membership when reconnecting with the same identity.
 
-- **Duel** starts two teams far apart in one randomly selected sector. Each gets a flat 29 × 29 starting area, equal local resource patches, 200 copper and 100 lead. Enemy waves and AI bases are removed. Destroy every opposing core across the planet to win.
+- **Duel** starts two teams far apart in one randomly selected sector. Each gets a flat 29 × 29 starting area, equal local resource patches, 200 copper and 100 lead. The server favors open terrain and connects the two bases to the center with equal-length, five-tile-wide routes for ordinary conveyors. It clears rock and fills deep water where needed. Existing saves and siege maps are left intact. Enemy waves and AI bases are removed. Destroy every opposing core across the planet to win.
 - **Siege** starts at Ground Zero. Yellow launches expeditions. Red controls existing enemy buildings and receives a core on maps without one. Yellow wins by holding Planetary Launch Terminal alone. Red wins by eliminating every yellow core.
 
 | Match control | Command |
@@ -77,7 +71,7 @@ Open **Sectors → PvP** or type `/war`. Merge any active co-op sectors first. A
 | Additional copper and lead for the second team landing | `/war aid 0`, `250`, `500` or `1000` |
 | Simultaneously loaded sectors | `/war limit 4` (2–12, shared with co-op) |
 | Match pause | `/war pause on` and `/war pause off` |
-| Save, stop, resume | `/war save`, `/war stop`, `/war resume`. Stopping disconnects everyone. Resume uses the latest match and requires the same game build |
+| Save, stop, resume | `/war save`, `/war stop`, `/war resume`. Stopping disconnects everyone. Resume uses the latest match, preserves its saved pause state and requires the same game build |
 
 Players can use `/war status`, `/war settings`, `/war stock`, `/war tree`, `/war cost conveyor` and `/war research conveyor`. Research uses local team inventory and is shared across that team's sectors. Main campaign destinations up to Planetary Launch Terminal cost resources based on difficulty. Adjacent sectors are also accessible. Expansion presets are excluded.
 
@@ -87,7 +81,7 @@ Use `/war targets` and `/war price shard` to plan a trip. Example commands are `
 
 ### PvP planet map and sector recovery
 
-With the 0.1.2 helper, press **N** or tap the globe below **PvP**. Pick a friendly sector to travel, or an eligible target to plan a launch. Admins can open **Match settings** and **Sector performance** from the map. Without the helper, use `/war`, `/planetmap` and `/campperf`.
+With the 0.1.3 helper, press **N** or tap the globe below **PvP**. Pick a friendly sector to travel, or an eligible target to plan a launch. Admins can open **Match settings** and **Sector performance** from the map. Without the helper, use `/war`, `/planetmap` and `/campperf`.
 
 The admin panel shows updates per second, mean and peak update time in milliseconds, units, buildings, input and output queues, heartbeat age and recovery count. Select a live sector on the map for periodic updates. Use `/campperf save erekir 10` or `/campperf retry erekir 10` for a single worker. Substitute the planet and sector ID from your own game. Omit the slash in the server console.
 

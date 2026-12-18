@@ -274,11 +274,15 @@ public final class Lane implements Function<Object[],Object>{
             try{netServer.update();}finally{state.rules.pvp=true;}
         }else netServer.update();
         if(war==null && sampled++%12==0){
-            snapshot=Collections.unmodifiableMap(inventory());
+            refreshedInventory();
             if(!Compat.legacyPads(sector.planet))rates=PadNetwork.exports(sector);
         }
         long now=System.nanoTime();meter.frame(now,now-started);
         return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot,war==null?0:war.beach.signal,rates,meter.text(),state.rules.waves||state.rules.attackMode,meter.load,meter.tps,meter.average};
+    }
+    private Map<String,Integer> refreshedInventory(){
+        snapshot=Collections.unmodifiableMap(inventory());
+        return snapshot;
     }
     private Map<String,Integer> inventory(){
         Map<String,Integer> items=new LinkedHashMap<>();
@@ -339,20 +343,27 @@ public final class Lane implements Function<Object[],Object>{
                 case "save":return save();
                 case "items":return inventory();
                 case "schematic":selectedCore=(String)a[1];return null;
+                case "refund":
                 case "charge":{
-                    if(state.gameOver||state.rules.defaultTeam.core()==null||state.rules.waves||state.rules.attackMode)return false;
+                    boolean refund=a[0].equals("refund");
+                    if(state.gameOver||state.rules.defaultTeam.core()==null||!refund&&(state.rules.waves||state.rules.attackMode))return false;
                     Map<String,Integer> amounts=(Map<String,Integer>)a[1];
                     for(Map.Entry<String,Integer> e:amounts.entrySet()){
                         Item i=content.item(e.getKey());
-                        if(i==null||e.getValue()<=0||state.rules.defaultTeam.items().get(i)<e.getValue())return false;
+                        if(i==null||e.getValue()<=0)return false;
+                        int stock=state.rules.defaultTeam.items().get(i);
+                        if((refund?state.rules.defaultTeam.core().storageCapacity-stock:stock)<e.getValue())return false;
                     }
-                    amounts.forEach((name,n)->state.rules.defaultTeam.items().remove(content.item(name),n));
-                    snapshot=Collections.unmodifiableMap(inventory());return true;
+                    amounts.forEach((name,n)->{
+                        if(refund)state.rules.defaultTeam.items().add(content.item(name),n);
+                        else state.rules.defaultTeam.items().remove(content.item(name),n);
+                    });
+                    return refreshedInventory();
                 }
                 case "take":{
                     Item item=content.item((String)a[1]);int amount=(Integer)a[2];
                     if(item==null||state.gameOver||state.rules.defaultTeam.core()==null||state.rules.defaultTeam.items().get(item)<amount)return false;
-                    state.rules.defaultTeam.items().remove(item,amount);return true;
+                    state.rules.defaultTeam.items().remove(item,amount);return refreshedInventory();
                 }
                 case "shutdown":shutdown();return null;
                 default:if(war!=null&&((String)a[0]).startsWith("war-"))return war.command(a);throw new IllegalArgumentException("Unknown worker request");

@@ -1,10 +1,14 @@
 # MMCPS 构建与测试
 
-## 0.1.3-dev
+## 0.1.3
 
 在下文的构建环境运行 `python build.py`，输出为 `build/MMCPS-Server-140-160.8.jar` 和三档 `build/MMCPS-Client-*.jar`。安卓导入时把对应客户端 JAR 原样复制成 ZIP。项目内部 ID 继续使用 `coop-campaign-server` 和 `coop-tech-click`。
 
 ```shell
+python tests/terrain.py 140 300
+python tests/terrain.py 157.4 25
+python tests/terrain.py 160.8 300
+python tests/battle.py 140 146 147 153 154 157.4 160.5 160.8
 python tests/operations.py
 python tests/upgrade.py /path/to/CoopCampaign-Parallel-140-160.8.jar
 python tests/diagnostics.py 140
@@ -15,7 +19,9 @@ python tests/war_atlas.py 160.8 duel
 python tests/war_atlas.py 160.8 siege
 ```
 
-`operations.py` 在 160.8 专用服的临时插件副本中模拟负载、触发备份计时、注入扣料之后的提交故障并损坏一份测试备份。`diagnostics.py` 在两次独立启动之间变更模组组合。`panel.py … ops` 使用两个真实 SDL 桌面客户端，其中一个启用触控布局。详见[开发版测试记录](docs/testing-013.md)。
+`terrain.py` 的第二个参数是要检查的普通候选区块数，超过候选总数时会遍历全部。每次先生成 12 张极端地形图，再按固定种子生成双队首区。独立检查器从中心用四向搜索验证连续 5 × 5 的普通传送带可放置区域、双方起始矿量和距离，每十张测试一次已建传送带存档重载。`battle.py` 另测两种对战的暂停和读档。
+
+`operations.py` 在 160.8 专用服的临时插件副本中模拟负载、触发备份计时、注入扣料之后的提交故障并损坏一份测试备份。`diagnostics.py` 在两次独立启动之间变更模组组合。`panel.py … ops` 使用两个真实 SDL 桌面客户端，其中一个启用触控布局。详见[0.1.3 测试记录](docs/testing-013.md)。
 
 ## 本地环境
 

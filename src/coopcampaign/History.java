@@ -119,7 +119,7 @@ final class History{
             }finally{GroupSave.clear(stage);}
         }
         if(s==state.getSector())g.reloadPrimary();
-        else if(r!=null)g.multi.recovery.poll(r,false);
+        else if(r!=null)g.multi.recovery.reloadBackup(r);
         trim(s);
         return "已提交区块回档 "+Parallel.key(s)+" · "+id+" · 回档前备份 "+rescue;
     }

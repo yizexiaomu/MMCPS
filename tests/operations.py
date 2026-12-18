@@ -21,6 +21,7 @@ def run():
    cmd('camplife unpin serpulo 170','已取消常驻')
    cmd('camplife idle 0','idle 0');cmd('campbackup keep 3','keep 3')
    home='170';one=cmd('scenario open frozenForest','SCENARIO opened ').split()[0]
+   cmd('scenario grace '+one,'GRACE PASS')
    scenario('setstock',one,3000);cmd('campsave','Campaign saved');sleep(1.5)
    loc='serpulo '+one
    cmd('camplife pin '+loc+' 30','已常驻 30')
@@ -42,23 +43,47 @@ def run():
    s.expect('Sector recovered '+loc);sleep(.6)
    assert (root/'campaign'/('serpulo-'+one+'.msav')).read_bytes()==ref
    assert int(scenario('money',one))==2400
-   print('PASS single-sector rewind and confirmation',flush=True)
+   # Planned reloads must not consume the automatic crash restart budget.
+   for _ in range(3):
+    generation=save(one)
+    cmd('campbackup restore '+loc+' '+generation+' confirm','已提交区块回档')
+    s.expect('Sector recovered '+loc,25)
+    assert int(scenario('money',one))==2400
+   cmd('campperf','区块性能')
+   assert 'R 0' in s.expect(loc+' · ')
+   print('PASS four consecutive rewinds without consuming crash budget',flush=True)
+   # Only the worker can pay. Fail publication and compare both sides of the inventory handoff.
+   scenario('setstock',home,0)
+   missing=root/'campaign/.ready/invalid';missing.parent.mkdir();missing.write_bytes(b'injected')
+   cmd('research conveyor','已取消本次投入')
+   missing.unlink();missing.parent.rmdir()
+   assert int(cmd('scenario preview '+one,'PREVIEW '))==int(scenario('money',one))==2400
+   cmd('research conveyor','已解锁')
+   assert int(cmd('scenario preview '+one,'PREVIEW '))==int(scenario('money',one))==2395
+   cmd('research conveyor','没有重复扣料')
+   assert int(scenario('money',one))==2395
+   print('PASS worker research rollback and immediate preview after retry',flush=True)
+   scenario('setstock',one,2400);sleep(1.5)
    dest=cmd('scenario unlock crateredBattleground','UNLOCK ')
    cmd('scenario failcharge '+one,'INJECTED after charge')
    cmd('camplaunch serpulo '+one+' '+dest+' copper=300','保存失败，取消开放')
    injected=root/'campaign/.ready/injected';assert injected.exists()
    injected.unlink();injected.parent.rmdir()
    assert int(scenario('money',one))==2400
+   assert int(cmd('scenario preview '+one,'PREVIEW '))==2400
    assert not (root/'campaign'/('serpulo-'+dest+'.msav')).exists()
    print('PASS injected failure after debit, refund and destination not published',flush=True)
    cmd('camplaunch serpulo '+one+' '+dest+' copper=300','已开放 serpulo')
    # A shard costs 1,000 copper in this build, plus 300 carried to the target.
    assert int(scenario('money',one))==1100
+   assert int(cmd('scenario preview '+one,'PREVIEW '))==1100
    assert int(scenario('money',dest))>=300
    cmd('camplaunch serpulo '+one+' '+dest,'区块已经开放')
    assert int(scenario('money',one))==1100
    print('PASS worker-to-worker launch, exact debit and no repeat charge',flush=True)
    cmd('camplife idle 5','idle 5');s.expect('Sector asleep '+loc,20)
+   cmd('scenario cooldown '+one+' '+dest,'COOLDOWN PASS')
+   print('PASS combat grace edge and no wake during transfer cooldown',flush=True)
    cmd('camplife idle 0','idle 0');cmd('camplife wake '+loc,'已开放 serpulo')
    assert int(scenario('money',one))==1100
    cmd('camplife pin '+loc+' 15','已常驻 15')

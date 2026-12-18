@@ -52,9 +52,12 @@ final class Lifecycle{
         for(Sector s:sleeping)b.append("\n休眠 ").append(Parallel.key(s));
         return b.toString();
     }
+    boolean inCombatGrace(Room r,long now){
+        return r.clients.isEmpty()&&r.wasOccupied&&r.fighting&&now-r.emptySince<grace*1000L;
+    }
     boolean eligible(Room r){
         return !r.failed&&!r.lost&&r.clients.isEmpty()&&pin(r.sector)==0&&r.sector!=h.home()
-            &&!h.stopped.contains(r.sector)&&!r.background;
+            &&!h.stopped.contains(r.sector)&&!r.background&&!inCombatGrace(r,Time.millis());
     }
     String sleep(Room r){
         if(r==null||!eligible(r))return "仅可休眠无人、非常驻且未手动暂停的普通分区。";
@@ -126,7 +129,7 @@ final class Lifecycle{
             if(r.failed||r.lost)continue;
             boolean occupied=!r.clients.isEmpty();
             if(occupied){r.wasOccupied=true;r.emptySince=now;}
-            boolean combat=!occupied&&r.wasOccupied&&r.fighting&&now-r.emptySince<grace*1000L;
+            boolean combat=inCombatGrace(r,now);
             int rate=pin(r.sector);
             r.background=!occupied&&(rate>0||combat);
             r.target=occupied||combat?60:rate>0?Math.min(rate,budget):10;

@@ -234,10 +234,7 @@ final class Research{
             debits.forEach((s,items)->{
                 Room r=server.multi.rooms.get(s);
                 if(r==null)s.addItems(items);
-                else if(!r.failed)items.each((item,count)->{
-                    if(count>0)try{if((Integer)r.call("credit",item.name,count)!=count)r.failed=true;}
-                    catch(RuntimeException e){r.failed=true;Log.err(e);}
-                });
+                else r.refund(items);
             });
         }
         void take(Item item,int amount){

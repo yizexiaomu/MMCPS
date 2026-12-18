@@ -209,17 +209,28 @@ final class Room implements AutoCloseable{
         if(!failed && !lost)((Map<String,Integer>)call("items")).forEach((n,k)->{Item i=content.item(n);if(i!=null)items.set(i,k);});
         return items;
     }
-    void debit(Item i,int n){
-        if(!Boolean.TRUE.equals(call("take",i.name,n)))throw new IllegalStateException("Live inventory changed");
+    // Accept the worker's post-transaction inventory before releasing the fence.
+    // Otherwise the previous frame can hide a refund until the next periodic sample.
+    private boolean transact(Object... args){
+        if(!held)throw new IllegalStateException("Unfenced inventory change "+name);
+        Object value=call(args);
+        if(!(value instanceof Map))return false;
+        preview=(Map<String,Integer>)value;
+        sample=null;
+        return true;
     }
-    boolean charge(ItemSeq cost){
+    void debit(Item i,int n){
+        if(!transact("take",i.name,n))throw new IllegalStateException("Live inventory changed");
+    }
+    private Map<String,Integer> amounts(ItemSeq cost){
         Map<String,Integer> amounts=new LinkedHashMap<>();
         cost.each((item,n)->{if(n>0)amounts.put(item.name,n);});
-        return Boolean.TRUE.equals(call("charge",amounts));
+        return amounts;
     }
+    boolean charge(ItemSeq cost){return transact("charge",amounts(cost));}
     void refund(ItemSeq cost){
         if(failed)return;
-        try{cost.each((item,n)->{if(n>0&&(Integer)call("credit",item.name,n)!=n)failed=true;});}
+        try{if(!transact("refund",amounts(cost)))failed=true;}
         catch(RuntimeException e){failed=true;Log.err(e);}
     }
     void applyMeta(Object meta)throws IOException{

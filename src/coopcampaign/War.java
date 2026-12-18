@@ -165,7 +165,7 @@ final class War{
             if(!data.getProperty("version","").equals(mindustry.core.Version.buildString()))return "请用创建对战时的游戏版本恢复。";
             siege=Boolean.parseBoolean(data.getProperty("siege"));seed=Long.parseLong(data.getProperty("seed"));
             first=Planets.serpulo.sectors.get(Integer.parseInt(data.getProperty("first")));
-            winner=Integer.parseInt(data.getProperty("winner","-1"));paused=winner>=0;
+            winner=Integer.parseInt(data.getProperty("winner","-1"));paused=winner>=0||Boolean.parseBoolean(data.getProperty("paused","false"));
             for(String k:data.stringPropertyNames())if(k.startsWith("own."))owners.put(Planets.serpulo.sectors.get(Integer.parseInt(k.substring(4))),Integer.parseInt(data.getProperty(k)));
             for(int i=0;i<2;i++)tech.get(i).addAll(Arrays.asList(data.getProperty("tech."+i).split(",")));
             fronts=Math.max(fronts,fights());
@@ -402,6 +402,7 @@ final class War{
                 exp.checkpoint(batch.members);
                 data.setProperty("version",mindustry.core.Version.buildString());
                 data.setProperty("first",""+first.id);data.setProperty("siege",""+siege);
+                data.setProperty("paused",Boolean.toString(paused));
                 data.setProperty("winner",""+winner);data.setProperty("seed",""+seed);
                 for(int i=0;i<2;i++)data.setProperty("tech."+i,String.join(",",tech.get(i)));
                 owners.forEach((k,v)->data.setProperty("own."+k.id,""+v));
