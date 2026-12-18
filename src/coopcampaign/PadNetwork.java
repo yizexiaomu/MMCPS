@@ -101,8 +101,9 @@ final class PadNetwork{
         if(to==null||!to.hasBase()||Compat.legacyPads(to.planet)||content.item(item)==null)return "降落台或物品不可用。";
         List<Sector> sources=redirectable(to,item);
         if(sources.isEmpty())return "没有可改线的出口基地。";
-        server.multi.hold();
-        try{
+        List<Room> members=new ArrayList<>();
+        for(Sector s:sources){Room r=server.multi.rooms.get(s);if(r!=null)members.add(r);}
+        try(SectorBatch batch=new SectorBatch(members)){
             for(Sector s:sources){
                 Room r=server.multi.rooms.get(s);
                 if(r!=null)r.call("route",to.id);
@@ -110,8 +111,8 @@ final class PadNetwork{
                 if(old!=null)Compat.refresh(old);
             }
             Compat.refresh(to);synchronize(true);
-            return "改线基地 "+sources.size()+" → "+CampaignServer.label(to)+(server.checkpointSafe()?"":"（未保存）");
-        }finally{server.multi.release();}
+            return "改线基地 "+sources.size()+" → "+CampaignServer.label(to)+(server.checkpointSafe(batch.members)?"":"（未保存）");
+        }
     }
     String status(Sector to){
         if(Compat.legacyPads(to.planet))return "旧版发射台";

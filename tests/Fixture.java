@@ -19,6 +19,25 @@ public class Fixture extends Plugin{
         host.handler.register("fixture","<operation> [args...]","test only",args->{
             String[] a=String.join(" ",args).split(" ");
             try{
+                if(a[0].equals("rootfault")){
+                    java.util.concurrent.atomic.AtomicBoolean armed=new java.util.concurrent.atomic.AtomicBoolean(true);
+                    Events.run(mindustry.game.EventType.Trigger.update,()->{if(armed.getAndSet(false))throw new IllegalStateException("Injected primary failure");});
+                    Log.info("INJECTED root");return;
+                }
+                if(a[0].equals("fault")||a[0].equals("hang")||a[0].equals("delayworld")){
+                    Room room=game.war.active?game.war.rooms.get(game.war.first):game.multi.rooms.get(game.resolve(CampaignServer.planet(a[1]),a[2]));
+                    if(a[0].equals("rootfault")){
+                    java.util.concurrent.atomic.AtomicBoolean armed=new java.util.concurrent.atomic.AtomicBoolean(true);
+                    Events.run(mindustry.game.EventType.Trigger.update,()->{if(armed.getAndSet(false))throw new IllegalStateException("Injected primary failure");});
+                    Log.info("INJECTED root");return;
+                }
+                if(a[0].equals("fault"))room.executor.execute(()->{
+                        try{java.lang.reflect.Field f=Room.class.getDeclaredField("failure");f.setAccessible(true);f.set(room,new RuntimeException("Injected sector failure"));}
+                        catch(Exception ex){throw new RuntimeException(ex);}
+                    });
+                    else room.executor.execute(()->{try{Thread.sleep(a[0].equals("hang")?15000:3200);}catch(InterruptedException ex){Thread.currentThread().interrupt();}});
+                    Log.info("INJECTED @",room.name);return;
+                }
                 if(a[0].equals("forces")||a[0].equals("occupy")||a[0].equals("wipe")||a[0].equals("block")||a[0].equals("clear")||a[0].equals("count")){
                     Room r=game.war.rooms.get(a[1].equals("first")?game.war.first:game.resolve(Planets.serpulo,a[1]));
                     String value=r.executor.submit(()->(String)r.loader.loadClass("coopcampaign.Fixture").getMethod("army",String.class,int.class).invoke(null,a[0],Integer.parseInt(a[2]))).get();

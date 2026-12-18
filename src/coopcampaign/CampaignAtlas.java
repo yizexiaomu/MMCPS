@@ -17,6 +17,7 @@ final class CampaignAtlas{
     private final Map<Player,Long> recent = new IdentityHashMap<>();
     private final Map<Player,Long> commands = new IdentityHashMap<>();
     private final Map<Planet,String> summaries = new IdentityHashMap<>();
+    private final Set<Player> warClients=Collections.newSetFromMap(new IdentityHashMap<>());
     private long refresh;
     private String epoch;
 
@@ -25,12 +26,16 @@ final class CampaignAtlas{
         this.menus = menus;
         netServer.addPacketHandler(channel,this::request);
         netServer.clientCommands.<Player>register("planetmap","查看联机战役星球地图。",(a,p) -> {
-            if(server.war.active){server.war.menu.show(p,"");return;}
+            if(server.war.active){
+                if(warClients.contains(p)&&server.war.at(p)!=null)Call.clientPacketReliable(p.con,channel,"open "+server.war.epoch);
+                else server.war.menu.show(p,"");
+                return;
+            }
             if(!server.running()){Lang.send(p,"当前没有运行战役。");return;}
             if(server.hasSync(p)) Call.clientPacketReliable(p.con,channel,"open "+epoch);
             else menus.planets(p);
         });
-        Events.on(PlayerLeave.class,e -> {recent.remove(e.player);commands.remove(e.player);});
+        Events.on(PlayerLeave.class,e -> {recent.remove(e.player);commands.remove(e.player);warClients.remove(e.player);});
         Events.on(UnlockEvent.class,e -> summaries.clear());
         Events.on(SectorCaptureEvent.class,e -> summaries.clear());
         Events.on(TurnEvent.class,e -> summaries.clear());
@@ -60,9 +65,60 @@ final class CampaignAtlas{
         summaries.put(planet,result);
         return result;
     }
+    // PvP deliberately has no Rules.sector. Never inspect co-op saves, inventory,
+    // research or permissions while building a team's strategic view.
+    private void match(Player p,String message){
+        War w=server.war;
+        Sector here=w.at(p);
+        int side=w.side(p);
+        if(here==null||side<0)return;
+        if(message.equals("hello "+w.epoch)){warClients.add(p);return;}
+        String[] a=message.split(" ",-1);
+        if(a.length!=4||!w.epoch.equals(a[1])||!"serpulo".equals(a[2]))return;
+        int id=Strings.parseInt(a[3],-1);
+        Planet planet=mindustry.content.Planets.serpulo;
+        if(id<0||id>=planet.sectors.size)return;
+        long now=Time.millis();
+        if(!a[0].equals("view")){
+            if(now-commands.getOrDefault(p,0L)<150)return;
+            commands.put(p,now);
+        }else{
+            if(now-recent.getOrDefault(p,0L)<100)return;
+            recent.put(p,now);
+        }
+        Sector target=planet.sectors.get(id);
+        boolean allowed=w.mayJoin(target,side);
+        boolean launch=w.reachable(here,target,side)&&!w.paused&&w.winner<0;
+        switch(a[0]){
+            case "settings":if(p.admin)w.menu.settings(p,"");return;
+            case "monitor":if(p.admin)w.hub.monitor.panel(p,"");return;
+            case "manage":w.menu.show(p,"");return;
+            case "tree":w.menu.tree(p,0);return;
+            case "review":
+                if(allowed&&target!=here)w.menu.confirm(p,"join "+target.id,label(target));
+                else if(launch)w.menu.chooseCore(p,target);
+                return;
+            case "view":break;
+            default:return;
+        }
+        StringBuilder codes=new StringBuilder();
+        for(Sector s:planet.sectors){
+            boolean battle=w.mask(s)==3||w.exp.runs.containsKey(s);
+            codes.append(s==here?'C':battle?'F':w.owns(s,side)?'B':w.reachable(here,s,side)?'O':s.preset!=null&&w.allowed(s)?'L':'-');
+        }
+        String detail=w.team(side)+" · "+(w.siege?"攻防":"双队")+" · "+(w.paused?"暂停":"运行")+
+            "\n交火 "+w.fights()+"/"+w.fronts+" · 区块上限 "+w.hub.max+"\n\n"+
+            (w.exp.runs.containsKey(target)?"先遣作战":w.mask(target)==3?"交火":w.mask(target)==0?"无人占领":w.team(w.mask(target)==1?0:1))+
+            "\n"+(target==here?"队伍所在区块":allowed?"己方区块":launch?"可发射区块":"目标不可用。");
+        if(p.admin&&w.rooms.containsKey(target))detail+="\n\n[accent]区块性能[]\n"+w.hub.monitor.line(target);
+        Call.clientPacketReliable(p.con,channel,w.epoch+" serpulo "+id+" "+(p.admin?1:0)+" "+
+            (target!=here&&allowed?"1":launch?"2":"0")+" "+codes+"\n"+Lang.text(p,detail));
+    }
     private void request(Player p,String message){
-        if(!server.running() || p==null || p.con==null || !p.con.hasConnected || !server.multi.present(p) ||
+        if(p==null || p.con==null || !p.con.hasConnected || !server.multi.present(p) ||
            message==null || message.length()>96) return;
+        if(server.war.active){match(p,message);return;}
+        if(!server.running())return;
         String[] a=message.split(" ",-1);
         if(a.length<4 || !epoch.equals(a[1])) return;
         boolean action="do".equals(a[0]) && a.length==7;
@@ -100,7 +156,7 @@ final class CampaignAtlas{
         if(server.multi.enabled)summaries.clear();
         String header=epoch+" "+planet.name+" "+s.id+" "+(p.admin?"1":"0")+" "+(travel?"1":"0")+" "+summary(planet);
         if(panel)header+=" "+snapshot(launch);
-        Call.clientPacketReliable(p.con,channel,header+"\n"+Lang.text(p,describe(s,launch)));
+        Call.clientPacketReliable(p.con,channel,header+"\n"+Lang.text(p,describe(s,launch)+(p.admin&&server.multi.live(s)?"\n\n[accent]区块性能[]\n"+server.multi.monitor.line(s):"")));
     }
     // Only new clients request this extra field. No names, addresses or player identifiers are sent.
     private String snapshot(CampaignServer.Launch launch){

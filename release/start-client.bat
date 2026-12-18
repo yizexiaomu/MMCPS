@@ -9,7 +9,7 @@ if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_CMD=%JAVA_HOME%\bin\java.exe"
 set "MINDUSTRY_DATA_DIR=%CD%\data"
 if /i "%~1"=="--check" (
   "%JAVA_CMD%" -version
-  echo TechClick 0.1.1, Mindustry 160.8
+  echo TechClick 0.1.2, Mindustry 160.8
   exit /b
 )
 "%JAVA_CMD%" -Dfile.encoding=UTF-8 "-Dmindustry.data.dir=%MINDUSTRY_DATA_DIR%" -jar "Mindustry.jar"

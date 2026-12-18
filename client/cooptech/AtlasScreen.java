@@ -37,7 +37,7 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
     private Sector hover;
     private String epoch, codes="", query="";
     String body="";
-    boolean admin, travel, received;
+    boolean admin, travel, received,war,launch;
     private final ParallelPanel panel=new ParallelPanel(this);
     private boolean controls(){return "1".equals(state.rules.tags.get("coop-panel"));}
     private boolean parallel(){return "1".equals(state.rules.tags.get("coop-multi"));}
@@ -115,7 +115,8 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
     }
     void openMap(){
         panel.reset();browsing=false;
-        tab=0;current=state.getSector();
+        tab=0;war=AtlasLink.war();current=AtlasLink.location();
+        if(current==null)return;
         epoch=AtlasLink.epoch();
         worlds.clear();
         String names=state.rules.tags.get("coop-atlas-planets");
@@ -149,6 +150,14 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
             left.button(coopclock.Words.ui("并行区块"),Icon.settingsSmall,panel::show).name("atlas-parallel").growX().height(45).row();
             left.label(()->panel.indicator()).fontScale(.86f).growX().labelAlign(Align.center).padTop(4).padBottom(6).row();
         }
+        if(war&&!compact){
+            left.button("PvP",Icon.planetSmall,()->warAction("manage")).name("atlas-war").growX().height(42).row();
+            left.button(coopclock.Words.ui("队伍科技"),()->warAction("tree")).name("atlas-war-tree").growX().height(40).row();
+            left.button(coopclock.Words.ui("对战设置"),Icon.settingsSmall,()->warAction("settings")).name("atlas-war-settings")
+                .visible(()->admin).growX().height(42).row();
+            left.button(coopclock.Words.ui("区块性能"),()->warAction("monitor")).name("atlas-perf")
+                .visible(()->admin).growX().height(40).row();
+        }
         for(Planet p:worlds){
             left.button(coopclock.Words.ui(p.localizedName),Icon.planetSmall,Styles.flatTogglet,() -> {
                 if(view.planet!=p) choose(p==current.planet?current:p.getStartSector(),true);
@@ -176,19 +185,20 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         detail.setScrollingDisabled(true,false);
         right.row();
         right.image().color(Pal.gray).height(1).growX().padTop(8).padBottom(6).row();
-        right.label(() -> !received?coopclock.Words.ui("正在同步地图"):parallel()?(admin?coopclock.Words.ui("[accent]并行模式 · 可开放新区块[]"):coopclock.Words.ui("[accent]可自行前往已开放区块[]")):admin?coopclock.Words.ui("[accent]管理员 · 切换会带上全队[]"):coopclock.Words.ui("[lightgray]仅可查看 · 由服主或管理员切换[]"))
+        right.label(() -> !received?coopclock.Words.ui("正在同步地图"):war?coopclock.Words.ui(admin?"管理员 · 对战设置":"只能前往己方区块"):parallel()?(admin?coopclock.Words.ui("[accent]并行模式 · 可开放新区块[]"):coopclock.Words.ui("[accent]可自行前往已开放区块[]")):admin?coopclock.Words.ui("[accent]管理员 · 切换会带上全队[]"):coopclock.Words.ui("[lightgray]仅可查看 · 由服主或管理员切换[]"))
             .fontScale(.88f).wrap().labelAlign(Align.center).growX().padBottom(4).name("atlas-permission").row();
         right.table(actions -> {
             actions.button(coopclock.Words.ui("查看前往方案"),Icon.playSmall,() -> {
-                if(!(admin || parallel()) || !travel || !received || !AtlasLink.active() || !epoch.equals(AtlasLink.epoch())) return;
+                if(!(admin || parallel() || war) || !travel || !received || !AtlasLink.active() || !epoch.equals(AtlasLink.epoch())) return;
+                if(war){warAction("review");return;}
                 if(panel.canOpen()){panel.reviewOpen();return;}
                 Call.serverPacketReliable(AtlasLink.channel(),request("review"));
                 hide(null);
             }).name("atlas-review").update(b->{
-                String name=panel.canOpen()?coopclock.Words.ui("开放此区块"):parallel()?coopclock.Words.ui("查看前往方案"):coopclock.Words.ui("查看切换方案");
+                String name=war?coopclock.Words.ui(launch?"发射核心":"前往"):panel.canOpen()?coopclock.Words.ui("开放此区块"):parallel()?coopclock.Words.ui("查看前往方案"):coopclock.Words.ui("查看切换方案");
                 if(!name.contentEquals(b.getText()))b.setText(name);
             }).growX().height(46);
-        }).growX().visible(() -> (admin || parallel()) && travel && received).height(48f).row();
+        }).growX().visible(() -> (admin || parallel() || war) && travel && received).height(48f).row();
         right.button(coopclock.Words.ui("返回战场"),Icon.leftSmall,Styles.flatt,() -> hide(null)).growX().height(44).name("atlas-close");
         Table layer=new Table();
         if(compact){
@@ -198,6 +208,10 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
                 bar.button(coopclock.Words.ui("星球"),Styles.flatTogglet,()->tab=0).checked(b->tab==0).name("atlas-world");
                 bar.button(coopclock.Words.ui("区块"),Styles.flatTogglet,()->tab=1).checked(b->tab==1).name("atlas-list");
                 bar.button(coopclock.Words.ui("详情"),Styles.flatTogglet,()->tab=2).checked(b->tab==2).name("atlas-info");
+                if(war){
+                    bar.button("PvP",()->warAction("manage")).name("atlas-war");
+                    bar.button(Icon.settingsSmall,()->warAction("settings")).name("atlas-war-settings").visible(()->admin);
+                }
                 if(controls())bar.button(coopclock.Words.ui("并行"),Styles.flatTogglet,panel::show).checked(b->panel.open).name("atlas-parallel");
                 bar.button(coopclock.Words.ui("返回"),()->hide(null)).name("atlas-back");
             }).growX().row();
@@ -221,7 +235,7 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         layer.table(center -> {
             center.top();
             center.touchable=Touchable.disabled;
-            center.add(coopclock.Words.ui("[accent]联机战役[]   /   ")+coopclock.Words.ui(current.planet.localizedName)+"  ·  "+title(current)).style(Styles.outlineLabel)
+            center.add((war?"[accent]PvP[]   /   ":coopclock.Words.ui("[accent]联机战役[]   /   "))+coopclock.Words.ui(current.planet.localizedName)+"  ·  "+title(current)).style(Styles.outlineLabel)
                 .wrap().labelAlign(Align.center).growX().padTop(8).row();
             center.add().grow().row();
             center.label(() -> hover==null?coopclock.Words.ui("拖动旋转    滚轮缩放    点击区块查看"):title(hover)+"   "+status(hover))
@@ -251,6 +265,10 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         if(changed || codes.isEmpty()) buildList();
         buildInfo();detail.setScrollY(0);
         nextRequest=Time.millis()+45;
+    }
+    private void warAction(String op){
+        if(!war||!AtlasLink.war()||!epoch.equals(AtlasLink.epoch())||selected==null)return;
+        Call.serverPacketReliable(AtlasLink.channel(),request(op));
     }
     private String request(String op){return op+" "+epoch+" "+view.planet.name+" "+selected.id;}
     void browse(){
@@ -316,7 +334,7 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
         String[] head=msg.substring(0,split).split(" ",-1);
         if((head.length!=6 && head.length!=7) || !epoch.equals(head[0]) || !view.planet.name.equals(head[1]) ||
            !Integer.toString(selected.id).equals(head[2]) || head[5].length()!=view.planet.sectors.size) return;
-        admin="1".equals(head[3]);travel=(admin || parallel()) && "1".equals(head[4]);received=true;
+        admin="1".equals(head[3]);launch=war&&"2".equals(head[4]);travel=launch||(admin || parallel() || war) && "1".equals(head[4]);received=true;
         if(!codes.equals(head[5])){codes=head[5];buildList();}
         String next=msg.substring(split+1);
         if(!next.equals(body)){body=next;buildInfo();}
@@ -324,10 +342,10 @@ final class AtlasScreen extends BaseDialog implements PlanetRenderer.PlanetInter
             panel.receive(head[6]);
             if(!parallel() || panel.isLive(selected))browsing=false;
         }
-        nextRequest=Time.millis()+(panel.open?1100:3000);
+        nextRequest=Time.millis()+(panel.open||admin?1100:3000);
     }
     @Override public void act(float delta){
-        if(!AtlasLink.active() || epoch==null || !epoch.equals(AtlasLink.epoch()) || current!=state.getSector()){hide(null);return;}
+        if(!AtlasLink.active() || epoch==null || !epoch.equals(AtlasLink.epoch()) || current!=AtlasLink.location()){hide(null);return;}
         super.act(delta);
         if(Core.scene.getDialog()!=this) return;
         panel.update();

@@ -51,4 +51,11 @@ def audit(folder,minimum=3600):
         restored=restored,communityBrowserErrors=len(browser))
     (path/'audit.json').write_text(json.dumps(result,indent=2),encoding='utf8')
     print('PASS',result)
-if __name__=='__main__':audit(*sys.argv[1:])
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folder')
+    parser.add_argument('--minimum',type=int,default=3600,help='Minimum measured seconds (default 3600)')
+    args=parser.parse_args()
+    if args.minimum<1:parser.error('Minimum duration must be positive.')
+    audit(args.folder,args.minimum)

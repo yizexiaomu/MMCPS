@@ -7,7 +7,9 @@ def run(v,mode='split'):
  with tempfile.TemporaryDirectory(dir=base/'build',prefix='check-',ignore_cleanup_errors=True) as tmp,(check/'session.log').open('w',encoding='utf8') as log:
   print('TEST',v,mode,hashlib.sha256(servermod.read_bytes()).hexdigest(),hashlib.sha256(clientmod.read_bytes()).hexdigest(),file=log)
   mods=Path(tmp)/'config/mods';mods.mkdir(parents=True);shutil.copy2(servermod,mods)
-  if mode=='async':
+  external=os.environ.get('COOP_TEST_CONTENT') if mode=='modded' else None
+  if external:shutil.copy2(external,mods)
+  if mode in ('async','modded'):
    from fixture import inject
    inject(mods,v)
   procs=[]
@@ -16,6 +18,10 @@ def run(v,mode='split'):
   def peer(tag,touch=False,mod=True):
    profile=Path(tmp)/('client-'+tag);md=profile/'mods';md.mkdir(parents=True)
    if mod:shutil.copy2(clientmod,md)
+   if external:
+    shutil.copy2(external,md)
+    for archive in os.environ.get('COOP_TEST_CLIENT_MODS','').split(os.pathsep):
+     if archive:shutil.copy2(archive,md)
    return start(tag,'-Xmx1600m','-Duser.language=zh','-Duser.country=CN','-Dmindustry.data.dir='+str(profile),'-Dtest.touch='+str(touch).lower(),'-Dtest.width='+('730' if touch else '1280'),'-Dtest.height='+('490' if touch else '800'),'-cp',os.pathsep.join((str(check),str(jar))),'CheckClient',port,tag,profile=profile)
   def stats(p,*expect):
    line=p.cmd('stats','CHECK STATS ')
@@ -54,6 +60,18 @@ def run(v,mode='split'):
    action(b,'/multi open erekir');s.cmd('multi list','并行区块 1/')
    s.cmd('multi open erekir','已开放 erekir')
    s.cmd('multi off','请指定集合区块')
+   if mode=='modded':
+    s.cmd('campsave','Campaign saved')
+    action(b,'/multi join erekir',3)
+    stats(b,'erekir 10','players=1','alive=true')
+    action(b,'N',1.5);assert 'closed' not in b.cmd('atlas','CHECK ATLAS')
+    action(b,'close');s.cmd('fixture fault erekir 10','INJECTED')
+    s.expect('Sector recovered erekir 10',45);sleep(2)
+    for p in [a,b]:stats(p,'serpulo 170','players=2','alive=true')
+    action(b,'/multi join erekir',3);stats(b,'erekir 10','alive=true')
+    s.cmd('multi off home','集合 serpulo');sleep(2)
+    for p in [a,b]:stats(p,'serpulo 170','players=2','alive=true')
+    print('PASS modded clients and evacuation',v,flush=True);return
    if mode in ('triple','async'):
     s.cmd('multi open serpulo frozenForest','请先在科技树解锁')
     s.cmd('js Vars.state.rules.defaultTeam.items().set(Items.copper,3500)','undefined')

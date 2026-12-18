@@ -29,7 +29,8 @@ final class Battle{
         sector=s;siege=npc;random=new Random(seed+s.id*700001L);
         for(TechTree.TechNode n:TechTree.all){
             TechTree.TechNode root=n;
-            while(root.parent!=null)root=root.parent;
+            int remaining=TechTree.all.size;
+            while(root.parent!=null&&remaining-->0)root=root.parent;
             if(root==Planets.serpulo.techTree)tree.add(n.content.name);
         }
     }

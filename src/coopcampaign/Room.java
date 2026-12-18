@@ -35,6 +35,11 @@ final class Room implements AutoCloseable{
     private volatile boolean closed,held;
     private volatile Throwable failure;
     private volatile long heartbeat;
+    private long due;
+    private volatile String metric="…";
+    String performance(){
+        return metric+" · Q "+inputs.get()+"/"+outgoing.get()+" · "+Math.max(0,(System.nanoTime()-heartbeat)/1_000_000L)+" ms";
+    }
     private static final long period=1_000_000_000L/60;
     private void emit(Object[] m){
         if(closed)return;
@@ -42,14 +47,15 @@ final class Room implements AutoCloseable{
         if(outgoing.incrementAndGet()>16384){outgoing.decrementAndGet();failure=new IOException("Outbound queue limit");return;}
         out.add(m);
     }
+    boolean hasCargo(){return !cargo.isEmpty();}
     void collect(Freight f){for(Object[] m;(m=cargo.poll())!=null;)f.record(sector,(Integer)m[1],(String)m[2],(Integer)m[3]);}
     private int holds;
     void hold(){if(holds++==0)held=true;}
-    void fence(){if(!failed)call("fence");}
+    void fence(){if(failed)throw new IllegalStateException("Offline "+name);call("fence");}
     void release(){if(--holds==0)held=false;}
     void time(String clock,float rate){Object[] v=timing;if(v==null || !clock.equals(v[1]) || (Float)v[2]!=rate)timing=new Object[]{"tick",clock,rate};}
     void runAsync(String clock,float rate){
-        time(clock,rate);heartbeat=System.nanoTime();
+        time(clock,rate);heartbeat=due=System.nanoTime();
         executor.execute(this::step);
     }
     private void step(){
@@ -59,10 +65,14 @@ final class Room implements AutoCloseable{
             if(!held){
                 Object[] t=timing;
                 Object[] v=(Object[])entry.apply(new Object[]{"tick",1f,t[1],t[2]});
-                sample=v;
+                sample=v;metric=(String)v[10];
             }
             heartbeat=System.nanoTime();
-            if(!closed)executor.schedule(this::step,Math.max(0,period-(heartbeat-start)),TimeUnit.NANOSECONDS);
+            // Accumulate deadlines, not OS wake-up latency. Drop long stalls rather
+            // than replaying seconds of simulation in a burst after a save or GC.
+            due+=period;
+            if(held||heartbeat-due>period*2L)due=heartbeat+Math.max(0,period-(heartbeat-start));
+            if(!closed)executor.schedule(this::step,Math.max(0,due-heartbeat),TimeUnit.NANOSECONDS);
         }catch(Throwable x){if(!closed)failure=x;}
     }
     // The coordinator holds this worker at a fence. A pre-landing sample may never undo an accepted landing.
@@ -83,6 +93,7 @@ final class Room implements AutoCloseable{
     }
     final Queue<Object[]> out=new ConcurrentLinkedQueue<>();
     final Path work,stage;
+    final String fingerprint;
     final Function<Object[],Object> entry;
     final Map<Long,NetConnection> clients=new HashMap<>();
     final CampaignServer campaign;
@@ -90,6 +101,7 @@ final class Room implements AutoCloseable{
     double tick;
     int wave,players,mask,assault;
     boolean paused=true,lost,failed,keep;
+    long lastSnapshot=Time.millis();
     String thread="?";
     @SuppressWarnings("unchecked")
     Room(CampaignServer campaign,Sector s) throws Exception{
@@ -99,6 +111,7 @@ final class Room implements AutoCloseable{
         loader=new URLClassLoader(new URL[]{plugin,game},ClassLoader.getSystemClassLoader().getParent());
         work=Files.createTempDirectory(dataDirectory.child("campaign-workers").file().toPath(),s.planet.name+"-"+s.id+"-");
         stage=work.resolve("live.msav");
+        fingerprint=ModProfile.stage(work);
         executor=new ScheduledThreadPoolExecutor(1,r->{
             Thread t=new Thread(r,"campaign-"+name);t.setDaemon(true);t.setContextClassLoader(loader);return t;
         });
@@ -107,7 +120,8 @@ final class Room implements AutoCloseable{
             entry=executor.submit(()->(Function<Object[],Object>)loader.loadClass("coopcampaign.Lane").getConstructor().newInstance()).get(25,TimeUnit.SECONDS);
         }catch(Exception e){executor.shutdownNow();loader.close();throw e;}
     }
-    void start(Launch l) throws Exception{
+    void start(Launch l) throws Exception{await(startAsync(l),"init");}
+    Future<Object> startAsync(Launch l)throws Exception{
         Map<String,Object> seed=new HashMap<>();
         for(String k:Core.settings.keys()){
             if(k.equals(metaKey()) || k.endsWith("-unlocked") || k.endsWith("-campaign-rules") || k.equals("locale")){
@@ -123,20 +137,37 @@ final class Room implements AutoCloseable{
         }
         Map<String,Integer> cargo=new HashMap<>();
         l.cargo.each((it,n)->{if(n>0)cargo.put(it.name,n);});
-        call("init",(Consumer<Object[]>)this::emit,work.toString(),seed,sector.planet.name,sector.id,stage.toString(),
-            l.from==null?-1:l.from.id,cargo,state.rules.tags.get("coop-atlas-160"),state.rules.tags.get("coop-clock-160"));
-        call("pad-mode",Compat.legacyPads(sector.planet));
+        Object[] args={"init",(Consumer<Object[]>)this::emit,work.toString(),seed,sector.planet.name,sector.id,stage.toString(),
+            l.from==null?-1:l.from.id,cargo,state.rules.tags.get("coop-atlas-160"),state.rules.tags.get("coop-clock-160")};
+        boolean legacy=Compat.legacyPads(sector.planet);
+        String names=ModProfile.planets();
+        return executor.submit(()->{
+            entry.apply(new Object[]{"profile",fingerprint,names});
+            entry.apply(args);return entry.apply(new Object[]{"pad-mode",legacy});
+        });
     }
     void battle(Path existing,boolean npc,long seed,boolean first,int side,String core,String left,String right)throws IOException{
-        if(Files.isRegularFile(existing))Files.copy(existing,stage);
-        call("init",(Consumer<Object[]>)this::emit,work.toString(),Collections.emptyMap(),sector.planet.name,sector.id,stage.toString(),
-            -1,Collections.emptyMap(),"0","1,0,admin",npc,seed,first,side,core,left,right);
+        await(battleAsync(existing,npc,seed,first,side,core,left,right),"init");
         mask=(Integer)call("war-mask",0);
     }
+    Future<Object> battleAsync(Path existing,boolean npc,long seed,boolean first,int side,String core,String left,String right)throws IOException{
+        if(Files.isRegularFile(existing))Files.copy(existing,stage);
+        Object[] args={"init",(Consumer<Object[]>)this::emit,work.toString(),Collections.emptyMap(),sector.planet.name,sector.id,stage.toString(),
+            -1,Collections.emptyMap(),"0","1,0,admin",npc,seed,first,side,core,left,right};
+        String epoch=campaign.war.epoch;
+        return executor.submit(()->{
+            entry.apply(new Object[]{"profile",fingerprint,"serpulo",epoch});return entry.apply(args);
+        });
+    }
     String metaKey(){return sector.planet.name+"-s-"+sector.id+"-info";}
+    Future<Object> submit(Object... a){return executor.submit(()->entry.apply(a));}
     Object call(Object... a){
-        try{return executor.submit(()->entry.apply(a)).get(35,TimeUnit.SECONDS);}
-        catch(Exception e){if(e instanceof TimeoutException)failed=true;throw new IllegalStateException("Sector "+name+" / "+a[0],e);}
+        if(failed||closed&&!"shutdown".equals(a[0]))throw new IllegalStateException("Offline "+name);
+        return await(submit(a),(String)a[0]);
+    }
+    Object await(Future<Object> future,String op){
+        try{return future.get(op.equals("fence")?2:35,TimeUnit.SECONDS);}
+        catch(Exception e){if(e instanceof TimeoutException)failed=true;throw new IllegalStateException("Sector "+name+" / "+op,e);}
     }
     void queue(Object... a){
         if(failed)return;
@@ -149,6 +180,14 @@ final class Room implements AutoCloseable{
             return;
         }
         executor.execute(()->{try{if(!closed)entry.apply(a);}catch(Throwable t){emit(new Object[]{"error",t});}finally{if(input)inputs.decrementAndGet();}});
+    }
+    boolean contributes(mindustry.content.TechTree.TechNode node){
+        if(sample==null)return true;
+        for(int i=0;i<node.requirements.length;i++){
+            ItemStack need=node.requirements[i];
+            if(node.finishedRequirements[i].amount<need.amount&&preview.getOrDefault(need.item.name,0)>0)return true;
+        }
+        return false;
     }
     ItemSeq displayStock(){
         ItemSeq stock=new ItemSeq();
@@ -163,31 +202,14 @@ final class Room implements AutoCloseable{
     void debit(Item i,int n){
         if(!Boolean.TRUE.equals(call("take",i.name,n)))throw new IllegalStateException("Live inventory changed");
     }
-    void prepareSave() throws IOException{
-        if(failed)throw new IOException("Cannot overwrite save from failed sector "+name);
-        Object meta=call("save");
-        if(!(meta instanceof byte[] || meta instanceof String) || !SaveIO.isSaveValid(new arc.files.Fi(stage.toFile())))
+    void applyMeta(Object meta)throws IOException{
+        if(!(meta instanceof byte[] || meta instanceof String) || !GroupSave.valid(stage))
             throw new IOException("Invalid staged save "+name);
         Core.settings.put(metaKey(),meta);
         sector.loadInfo();
         campaign.bindSlot(sector);
         if(lost)sector.info.hasCore=false;
         sector.saveInfo();
-    }
-    void stageSave(Path generation)throws IOException{
-        prepareSave();
-        Files.copy(stage,generation.resolve(campaign.file(sector).name()));
-    }
-    void commit() throws IOException{
-        prepareSave();
-        Path target=campaign.file(sector).file().toPath();
-        Path temp=Files.createTempFile(target.getParent(),"coop-",".tmp");
-        try{
-            Files.copy(stage,temp,StandardCopyOption.REPLACE_EXISTING);
-            if(Files.isRegularFile(target))Files.copy(target,SaveIO.backupFileFor(campaign.file(sector)).file().toPath(),StandardCopyOption.REPLACE_EXISTING);
-            try{Files.move(temp,target,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-            catch(AtomicMoveNotSupportedException ex){Files.move(temp,target,StandardCopyOption.REPLACE_EXISTING);}
-        }finally{Files.deleteIfExists(temp);}
     }
     void drain(Parallel owner){
         for(Object[] msg;(msg=out.poll())!=null;){
@@ -212,10 +234,24 @@ final class Room implements AutoCloseable{
             if(op.equals("close"))con.close();
         }
     }
-    @Override public void close(){
+    // Do not wait on the application thread for a stalled executor. Never stop a
+    // Java thread forcibly. This loader has private files and cannot publish again.
+    void quarantine(){
         if(closed)return;
         closed=true;held=true;
-        try{if(!failed)call("shutdown");else executor.submit(()->entry.apply(new Object[]{"shutdown"})).get(750,TimeUnit.MILLISECONDS);}catch(Throwable t){Log.err(t);keep=true;}
+        out.clear();cargo.clear();
+        executor.execute(()->{
+            try{entry.apply(new Object[]{"shutdown"});}catch(Throwable ignored){}
+            try{loader.close();}catch(IOException ignored){}
+        });
+        executor.shutdown();
+        Log.warn("Quarantined sector @, retaining @",name,work);
+    }
+    @Override public void close(){
+        if(closed)return;
+        if(failed){quarantine();return;}
+        closed=true;held=true;
+        try{call("shutdown");}catch(Throwable t){Log.err(t);keep=true;}
         executor.shutdownNow();
         try{if(!executor.awaitTermination(2,TimeUnit.SECONDS)){keep=true;Log.err("Sector executor still stopping: @",name);return;}}catch(InterruptedException x){Thread.currentThread().interrupt();keep=true;return;}
         try{loader.close();}catch(IOException e){Log.err(e);}

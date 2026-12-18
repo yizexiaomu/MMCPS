@@ -213,6 +213,7 @@ final class CampaignMenus{
             }
             page.add("区块上限 · "+h.max,()->{if(fresh(page,true))limit(p);});
         }
+        if(p.admin)page.add("区块性能",()->h.monitor.panel(p,""));
         page.add("刷新状态",()->parallel(p));
         page.add("战役设置",()->settings(p,""));
         StringBuilder summary=new StringBuilder("已开放 "+h.list().size()+" / "+h.max+"   ·   在线 "+h.count()+" 人");
@@ -314,7 +315,11 @@ final class CampaignMenus{
                 tree(p,n,index,result);
             });
         }
-        if(n == tech.root()) page.add("[accent]查看满足前置的科技",() -> ready(p,0));
+        if(n == tech.root()){
+            page.add("[accent]查看满足前置的科技",() -> ready(p,0));
+            for(TechNode other:TechTree.roots)if(other!=n&&tech.belongs(other))
+                page.add(other.content.localizedName,()->tree(p,other,0,""));
+        }
         if(n != tech.root() && n.parent == null) page.add("科技树首页",() -> tree(p,tech.root(),0,""));
         List<TechNode> children = new ArrayList<>();
         for(TechNode child : n.children) if(tech.belongs(child)) children.add(child);

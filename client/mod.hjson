@@ -2,7 +2,7 @@ name: coop-tech-click
 displayName: 联机战役助手
 author: Campaign server contributors
 description: 安卓与桌面联机战役。手机点战役，电脑按 N 和 J。按 N 浏览三维星球，点击原生科技树节点申请科研，使用全服调速与暂停。支持 PvP 设置。Co-op campaign, research, map, speed and PvP controls.
-version: 0.1.2-dev
+version: 0.1.2
 minGameVersion: 140
 java: true
 hidden: true

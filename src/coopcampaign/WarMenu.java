@@ -34,6 +34,7 @@ final class WarMenu{
                 page.add("[orange]保存并停止",()->confirm(p,"stop","停止后玩家将断开连接。"));
             }
             page.add("对战设置",()->settings(p,""));
+            if(war.active)page.add("区块性能",()->war.hub.monitor.panel(p,""));
         }
         page.pair("中文",()->show(p,Lang.change(p,"zh")),"English",()->show(p,Lang.change(p,"en")));
         page.add("自动选择语言",()->show(p,Lang.change(p,"auto")));

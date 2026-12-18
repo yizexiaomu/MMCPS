@@ -25,10 +25,19 @@ public final class CampaignServer implements ApplicationListener{
     private final Fi dir = dataDirectory.child("campaign");
     private final Saves slots;
     private final Research research;
-    static final List<Planet> planets = Arrays.asList(Planets.serpulo, Planets.erekir);
+    static final List<Planet> planets = new ArrayList<>();
+    static void discoverPlanets(){
+        planets.clear();planets.add(Planets.serpulo);planets.add(Planets.erekir);
+        for(Planet p:content.planets())if(!planets.contains(p)&&p.minfo.mod!=null&&ModProfile.safe(p))planets.add(p);
+    }
     static Planet planet(String name){
         for(Planet p : planets) if(name.equalsIgnoreCase(p.name) || name.equals(p.localizedName)) return p;
-        return null;
+        Planet alias=null;
+        for(Planet p:planets)if(p.minfo.mod!=null&&p.name.endsWith("-"+name)){
+            if(alias!=null)return null;
+            alias=p;
+        }
+        return alias;
     }
     final CampaignClock clock;
     private final CampaignAtlas atlas;
@@ -42,12 +51,15 @@ public final class CampaignServer implements ApplicationListener{
     private final Set<Sector> broken = new HashSet<>();
     private Sector active;
     private boolean switching, emptyPause, pendingSave, faulted;
-    private long lastSave, lastTick, restartAt, retrySaveAt;
+    private long lastSave, lastTick, restartAt, retrySaveAt,lastRootFailure;
+    private boolean repairRoot;
+    private int rootFailures;
     private int session;
 
     CampaignServer(ServerControl server){
         // Saves only supplies native SaveSlot identities. Use SaveIO directly since previews require GL.
         if(Core.assets == null) Core.assets = new AssetManager();
+        discoverPlanets();
         slots = new Saves();
         dir.mkdirs();
         try{
@@ -63,6 +75,8 @@ public final class CampaignServer implements ApplicationListener{
         for(Planet planet : planets){
             for(Sector s : planet.sectors){
                 Fi f = file(s);
+                try{saves.repair(f.file().toPath());}
+                catch(java.io.IOException ex){broken.add(s);Log.err(ex);continue;}
                 if(!f.exists() && !SaveIO.backupFileFor(f).exists()){
                     if(Compat.visited(s) && s.info.hasCore) broken.add(s);
                     continue;
@@ -72,6 +86,7 @@ public final class CampaignServer implements ApplicationListener{
                     Log.err("Campaign save or sector metadata missing/corrupt. Protected: @", f);
                     continue;
                 }
+                if(ModProfile.missingContent(f.exists()?f:SaveIO.backupFileFor(f))){broken.add(s);continue;}
                 s.save = slots.new SaveSlot(f);
             }
             planet.updateBaseCoverage();
@@ -152,7 +167,7 @@ public final class CampaignServer implements ApplicationListener{
         if(war.active)return "war stop";
         String name = a.length == 0 ? Core.settings.getString(lastPlanet, "serpulo") : a[0];
         Planet planet = planet(name);
-        if(planet == null) return "campaign [serpulo|erekir] [sector]";
+        if(planet == null) return "campaign ["+ModProfile.planets()+"] [sector]";
         Sector dest = a.length > 1 ? resolve(planet,a[1]) : planet.getLastSector();
         if(a.length < 2 && !dest.hasBase() && !broken.contains(dest)) dest = home(planet);
         return go(dest,"");
@@ -207,7 +222,7 @@ public final class CampaignServer implements ApplicationListener{
         if(old != null) Compat.refresh(old);
         Compat.refresh(to);
         multi.ratesDirty=true;freight.pads.synchronize(true);
-        boolean saved = checkpointSafe();
+        boolean saved = checkpointSafe(r==null?Collections.emptyList():Collections.singleton(r));
         return label(from)+" → "+(to == from ? "停运" : label(to)) + (saved ? "" : "（未保存）");
     }
     String status(){
@@ -238,7 +253,15 @@ public final class CampaignServer implements ApplicationListener{
     private String blocked(Sector s){
         if(s == null) return "找不到区块，请用 sectors 查看编号。";
         if(broken.contains(s)) return "区块文件或元数据异常，已保护原存档，请恢复完整 config 备份。";
-        if(s.hasBase() || s == s.planet.getStartSector()) return null;
+        if(s.hasBase())return null;
+        if(s==s.planet.getStartSector()){
+            if(s.planet!=Planets.serpulo&&s.planet!=Planets.erekir){
+                if(s.planet.techNode!=null&&s.planet.locked() ||
+                   s.preset!=null&&s.preset.techNode!=null&&Compat.requiresUnlock(s.preset)&&s.preset.locked())
+                    return "请先在科技树解锁该区块";
+            }
+            return null;
+        }
         if(Compat.shielded(s)) return "尚有防护区块未占领";
         if(s.preset != null && Compat.requiresUnlock(s.preset)){
             if(s.preset.locked() && s.preset.techNode != null){
@@ -270,6 +293,7 @@ public final class CampaignServer implements ApplicationListener{
             return l;
         }
         l.schematic = dest.planet.generator.defaultLoadout;
+        if(l.schematic==null){l.error="该星球没有默认核心蓝图。";return l;}
         if(cargo.startsWith("core=")){
             String[] parts = cargo.split("\\s+",2);
             if(!dest.allowLaunchSchematics() || dest.planet != Planets.serpulo){
@@ -415,31 +439,62 @@ public final class CampaignServer implements ApplicationListener{
         s.info.waves = state.rules.waves;
         s.info.attack = state.rules.attackMode;
     }
-    private void checkpoint() throws java.io.IOException{
-        if(multi.inFrame){pendingSave=true;return;}
+    private void checkpoint() throws java.io.IOException{ checkpoint(null); }
+    private void checkpoint(Collection<Room> requested) throws java.io.IOException{
+        if(multi.inFrame){
+            pendingSave=true;
+            if(requested!=null)throw new java.io.IOException("Transaction during world step");
+            return;
+        }
         Compat.saveStats(active.planet);
-        if(multi.enabled || !freight.lots.isEmpty() || !Core.settings.getString(Freight.key,"").isEmpty()){
-            multi.hold();
-            try{
-                for(Room r:multi.rooms.values())r.collect(freight);
+        boolean all=requested==null;
+        // A local transaction only stages the requested maps. Pending legacy launches
+        // share a ledger, so their publishers and recipients join the same commit.
+        LinkedHashSet<Room> selected=new LinkedHashSet<>(all?multi.rooms.values():requested);
+        for(Room r:multi.rooms.values())if(r.hasCargo()||freight.involved(r.sector))selected.add(r);
+        for(Room r:multi.rooms.values())if(r.failed)freight.rollback(r.sector);
+        if(!all)for(Room r:requested)if(r.failed)throw new java.io.IOException("Sector offline "+r.name);
+        selected.removeIf(r->r.failed);
+        java.nio.file.Path stage=saves.start();
+        try{
+            try(SectorBatch batch=new SectorBatch(selected)){
+                for(Room r:selected)r.collect(freight);
                 freight.update(true);
-                java.nio.file.Path stage=saves.start();
-                try{
-                    for(Room r:multi.rooms.values())r.stageSave(stage);
-                    SaveIO.save(new Fi(stage.resolve(file(active).name()).toFile()));
-                    saves.metadata(stage);
-                    saves.publish(stage);
-                }finally{GroupSave.clear(stage);}
-            }finally{multi.release();}
-        }else SaveIO.save(file(active));
+                batch.stage(stage,false);
+            }
+            SaveIO.save(new Fi(stage.resolve(file(active).name()).toFile()));
+            saves.metadata(stage);
+            saves.publish(stage);
+            freight.committed(selected);
+        }finally{GroupSave.clear(stage);}
+        if(!all)return;
         Core.settings.forceSave();
         lastSave = Time.millis();
         retrySaveAt = 0;
         pendingSave = false;
     }
-    boolean checkpointSafe(){
+    // A stand-alone save does not rewrite the primary world or unrelated sectors.
+    // Legacy shipment participants must publish their inventory and ledger together.
+    boolean saveRoom(Room r){
+        if(!running()||multi.rooms.get(r.sector)!=r||r.failed||multi.inFrame)return false;
+        if(freight.involved(r.sector))
+            return checkpointSafe(Collections.singleton(r));
+        try{
+            java.nio.file.Path stage=saves.start();
+            try{
+                try(SectorBatch batch=new SectorBatch(Collections.singleton(r))){
+                    if(r.hasCargo())return checkpointSafe(Collections.singleton(r));
+                    batch.stage(stage,false);saves.metadata(stage,r.metaKey());
+                }
+                saves.publish(stage);
+                return true;
+            }finally{GroupSave.clear(stage);}
+        }catch(Exception e){Log.err(e);return false;}
+    }
+    boolean checkpointSafe(){return checkpointSafe(null);}
+    boolean checkpointSafe(Collection<Room> subset){
         if(!running()) return false;
-        try{ checkpoint(); return true; }
+        try{ checkpoint(subset); return true; }
         catch(Throwable t){
             retrySaveAt = Time.millis() + 10000;
             pendingSave = true;
@@ -470,7 +525,41 @@ public final class CampaignServer implements ApplicationListener{
         if(net.server())net.closeServer();
         logic.reset();
     }
+    // Restore after AsyncCore.end(), outside the interrupted world update.
+    void failedFrame(RuntimeException error){
+        if(!running())throw error;
+        Log.err("Primary campaign tick failed",error);
+        repairRoot=true;
+    }
+    private void repairPrimary(){
+        repairRoot=false;
+        long now=Time.millis();
+        if(now-lastRootFailure>60000)rootFailures=0;
+        lastRootFailure=now;
+        if(++rootFailures>3){suspend("Repeated primary sector failures");return;}
+        Sector sector=active;
+        try{
+            saves.recover();
+            saves.repair(file(sector).file().toPath());
+            if(!GroupSave.valid(file(sector).file().toPath()))throw new java.io.IOException("No primary checkpoint");
+            switching=true;
+            WorldReloader reload=new WorldReloader();
+            freight.rollback(sector);
+            reload.begin();sector.loadInfo();restore(sector);
+            switching=false;emptyPause=false;restartAt=0;
+            clock.attach();atlas.attach(session);
+            state.rules.tags.put("coop-multi",multi.enabled?"1":"0");
+            state.rules.researched.clear();
+            TechTree.all.each(n->{if(n.content.unlocked())Compat.markResearched(n.content);});
+            multi.ratesDirty=true;multi.revision++;
+            multi.recovery.restarts.merge(sector,1,Integer::sum);
+            reload.end();pauseEmpty();
+            multi.announce("区块已恢复 "+Parallel.key(sector));
+            Log.info("Primary sector recovered @",Parallel.key(sector));
+        }catch(Exception e){switching=false;Log.err(e);suspend("Primary recovery failed");}
+    }
     @Override public void update(){
+        if(repairRoot){repairPrimary();return;}
         if(war.active){war.update();return;}
         if(!running()) return;
         multi.update();

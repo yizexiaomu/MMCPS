@@ -5,7 +5,7 @@ def run(v):
   mods=Path(tmp)/'config/mods';mods.mkdir(parents=True);shutil.copy2(servermod,mods)
   s=Process(tmp,log,'-Xmx2000m','-jar',stock/(v+'.jar'),'config port '+available_port())
   try:
-   s.expect('Coop Campaign 0.1.2-dev')
+   s.expect('Coop Campaign 0.1.2')
    for mode in ['duel','siege']:
     s.cmd('war start '+mode,'PvP ready '+mode)
     original=s.cmd('war inspect','mask=3')

@@ -1,8 +1,8 @@
-# Serpulo expeditions · 0.1.2-dev
+# Serpulo expeditions · 0.1.2
 
 [简体中文](expeditions.md) · [Campaign guide](../README.en.md)
 
-This development build replaces only the server plugin. Back up the entire config directory and keep a single copy in config/mods. Use a matching stock client or the optional 0.1.1 helper. An older server cannot safely resume a checkpoint with a pending expedition.
+Back up the entire config directory before upgrading. Use the 0.1.2 helper for the PvP globe or use the built-in menus and commands. An older server cannot safely resume a checkpoint with a pending expedition.
 
 ## How the modes differ
 

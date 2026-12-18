@@ -220,5 +220,6 @@ final class ParallelPanel{
             row.button(coopclock.Words.ui("运输路线"),()->menu("/camproute menu")).name("parallel-route").growX().height(46).pad(2);
             row.button("PvP",()->menu("/war")).name("parallel-war").growX().height(46).pad(2);
         }).growX().row();
+        if(map.admin)button("perf",coopclock.Words.ui("区块性能"),()->menu("/campperf"));
     }
 }

@@ -15,17 +15,10 @@ import static mindustry.Vars.*;
 
 /** Optional desktop adapter. Never changes local unlocks, inventory or permissions. */
 public final class TechClick extends Mod{
-    private boolean tiberia(){
-        return Compat.protocol()!=null
-            && state.getPlanet() != null && "饱和火力-泰伯利亚".equals(state.getPlanet().name);
-    }
     private boolean active(){
-        if(tiberia() && ui.research.isShown()){
-            TechNode root = ui.research.lastNode;
-            return root == Planets.serpulo.techTree || root.content.name.equals("饱和火力-前哨基地") || root.content.name.equals("饱和火力-溢裂数据库");
-        }
-        return Compat.protocol()!=null
-            && ui.research.isShown() && ui.research.lastNode == state.getPlanet().techTree;
+        TechNode root=ui.research.lastNode;
+        return Compat.protocol()!=null && ui.research.isShown() && root!=null &&
+            coopclock.PlanetTrees.accepts(state.getPlanet(),root);
     }
     @Override public void init(){
         if(headless) return;
@@ -40,6 +33,9 @@ public final class TechClick extends Mod{
             overlay.touchable=arc.scene.event.Touchable.childrenOnly;
             overlay.visibility=()->net.client()&&state.isGame()&&state.rules.tags.containsKey("coop-war")&&ui.hudfrag.shown&&!ui.minimapfrag.shown();
             overlay.center().left().button("PvP",()->Call.sendChatMessage("/war")).size(72,48).name("coop-war-hud").padLeft(4);
+            overlay.row();
+            overlay.button(mindustry.gen.Icon.planetSmall,()->ui.planet.show()).size(72,48).padLeft(4).padTop(3)
+                .name("coop-war-map").visible(AtlasLink::war);
             ui.hudGroup.addChild(overlay);
         }));
         // Wait for other client mods to finish installing their research dialog.
@@ -48,11 +44,9 @@ public final class TechClick extends Mod{
     }
     void bind(ResearchDialog dialog){
         dialog.shown(() -> {
-            if(tiberia()){
-                TechNode tree = TechTree.roots.find(n -> "饱和火力-前哨基地".equals(n.content.name));
-                if(tree != null && dialog.lastNode!=tree) dialog.rebuildTree(tree);
-            }else if(Compat.protocol()!=null && state.getPlanet().techTree!=null && dialog.lastNode!=state.getPlanet().techTree){
-                dialog.rebuildTree(state.getPlanet().techTree);
+            if(Compat.protocol()!=null){
+                TechNode primary=coopclock.PlanetTrees.primary(state.getPlanet());
+                if(primary!=null&&dialog.lastNode!=primary)dialog.rebuildTree(primary);
             }
         });
         // View.rebuildAll() clears listeners on every root switch. The dialog survives.

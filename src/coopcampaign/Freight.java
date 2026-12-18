@@ -17,7 +17,7 @@ final class Freight{
     final Map<String,Lot> lots=new LinkedHashMap<>();
     long next;
     static final class Lot{
-        Sector from,to; Item item; long amount; int offered;
+        Sector from,to; Item item; long amount; int offered; long credited;
         Future<Object> receipt;
         Lot(Sector a,Sector b,Item i){from=a;to=b;item=i;}
     }
@@ -65,13 +65,34 @@ final class Freight{
         if(add>0)state.rules.defaultTeam.items().add(item,add);
         return add;
     }
+    boolean involved(Sector s){
+        for(Lot x:lots.values())if(x.from==s||x.to==s)return true;
+        return false;
+    }
+    // A destination credit becomes final only together with its map. If the
+    // instance dies first its replacement has not received that credit.
+    void rollback(Sector s){
+        for(Lot x:lots.values())if(x.to==s){
+            x.receipt=null;x.offered=0;x.amount+=x.credited;x.credited=0;
+        }
+    }
+    void committed(Collection<Room> saved){
+        for(Lot x:lots.values())if(x.to==state.getSector())x.credited=0;
+        for(Room r:saved)for(Lot x:lots.values())if(x.to==r.sector)x.credited=0;
+        lots.values().removeIf(x->x.amount==0&&x.receipt==null&&x.credited==0);
+    }
     private void settle(Lot x,boolean sync){
         if(x.receipt==null||!sync&&!x.receipt.isDone())return;
         try{
             int accepted=(Integer)x.receipt.get(10,TimeUnit.SECONDS);
             if(accepted<0||accepted>x.offered)throw new IllegalStateException("Invalid cargo acknowledgement");
-            x.amount-=accepted;x.receipt=null;x.offered=0;
-        }catch(Exception e){throw new IllegalStateException("Unconfirmed cargo to "+x.to.id,e);}
+            x.amount-=accepted;x.credited+=accepted;x.receipt=null;x.offered=0;
+        }catch(Exception e){
+            Room r=server.multi.rooms.get(x.to);
+            if(r==null)throw new IllegalStateException("Unconfirmed cargo to "+x.to.id,e);
+            r.failed=true;rollback(x.to);
+            Log.err("Unconfirmed sector credit, recovering @",r.name);
+        }
     }
     void update(boolean snapshot){
         long now=Time.millis();
@@ -81,7 +102,7 @@ final class Freight{
         while(iter.hasNext()){
             Lot x=iter.next();
             settle(x,snapshot);
-            if(x.amount==0){iter.remove();continue;}
+            if(x.amount==0){if(x.credited==0)iter.remove();continue;}
             if(x.receipt!=null || snapshot)continue;
             // Old previews recorded direct deliveries even on modern planets. Retain that
             // ledger intact but never credit it on top of native landing pad throughput.
@@ -93,22 +114,24 @@ final class Freight{
                 x.offered=batch;
                 String item=x.item.name;
                 x.receipt=r.executor.submit(()->r.entry.apply(new Object[]{"credit",item,batch}));
-            }else if(x.to==state.getSector())x.amount-=credit(x.item,batch);
+            }else if(x.to==state.getSector()){
+                int accepted=credit(x.item,batch);x.amount-=accepted;x.credited+=accepted;
+            }
             else if(x.to.hasBase()&&!Compat.frozen(x.to)){
                 int n=Math.min(batch,Math.max(0,x.to.info.storageCapacity-x.to.info.items.get(x.item)));
                 if(n>0){x.to.info.items.add(x.item,n);x.to.saveInfo();x.amount-=n;}
             }
-            if(x.amount==0)iter.remove();
+            if(x.amount==0&&x.credited==0)iter.remove();
         }
         if(snapshot){
             StringBuilder b=new StringBuilder();
-            for(Map.Entry<String,Lot> e:lots.entrySet())b.append(e.getKey()).append(',').append(e.getValue().amount).append(';');
+            for(Map.Entry<String,Lot> e:lots.entrySet())if(e.getValue().amount>0)b.append(e.getKey()).append(',').append(e.getValue().amount).append(';');
             Core.settings.put(key,b.toString());
         }
     }
     String status(){
-        StringBuilder b=new StringBuilder("在途物资 "+lots.size());
-        for(Lot x:lots.values())b.append(Compat.legacyPads(x.from.planet)?"\n":"\n旧版待处理 · ").append(x.from.id).append(" → ").append(x.to.id).append("  ").append(x.item.localizedName).append(" × ").append(x.amount);
+        StringBuilder b=new StringBuilder("在途物资 "+lots.values().stream().filter(x->x.amount>0).count());
+        for(Lot x:lots.values())if(x.amount>0)b.append(Compat.legacyPads(x.from.planet)?"\n":"\n旧版待处理 · ").append(x.from.id).append(" → ").append(x.to.id).append("  ").append(x.item.localizedName).append(" × ").append(x.amount);
         return b.toString();
     }
 }

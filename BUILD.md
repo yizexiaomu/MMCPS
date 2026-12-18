@@ -14,7 +14,7 @@ python tests/smoke.py 160.8
 
 R8 可从 [Google Maven](https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.5.35/r8-8.5.35.jar) 下载并另存为 r8.jar。SHA-256 为 `4733945987ee0a840fafc34080b135259e01678412e07212b23f706334290294`。原版 JAR 的下载地址和校验值见 servers.json 与 desktops.json。离线时可将相同文件放到 jars/160.8.jar 和 desktops/160.8.jar。
 
-## 0.1.2-dev 远征测试
+## 0.1.2 远征测试
 
 先准备同版本的原版桌面和服务端 JAR、构建后的服务端插件、对应版本段助手。以下脚本使用两个独立客户端目录。隔离副本中的 Fixture 补给库存、生成指定生命值的测试单位、模拟封锁和撤退，必要时移动一架先遣飞机至开阔地验证占领。正式构建不会编入 Fixture。
 
@@ -72,7 +72,7 @@ battle 测试原版无头服上的新建、保存、重载和返回合作。war 
 
 入口包括 CampaignPlugin、Parallel、Room、Lane、SectorNet 和客户端 TechClick。地图按钮在 AtlasScreen 和 ParallelPanel，服务器在 CampaignAtlas 检查地图会话、设置版本、管理权限与目标，CampaignMenus 提供原版菜单。三条操作路径共用 Parallel 的区块管理逻辑。服务端统一负责连接、权限、科研和落盘。区块之间使用内存队列传递命令、库存请求和序列化网络包。完整源码以包内 LICENSE 为准。原版程序可从 [Mindustry v160.8](https://github.com/Anuken/Mindustry/releases/tag/v160.8) 获取，源码见 [Mindustry v160.8 源码](https://github.com/Anuken/Mindustry/tree/v160.8)。
 
-## 0.1.2-dev 降落台、战役和满载复测
+## 0.1.2 降落台、战役和满载复测
 
 准备匹配版本的原版桌面、无头服务端 JAR，运行 `python build.py`。请用本地隔离环境。下列程序会自动开设临时服、创建独立玩家目录并使用真实 SDL/OpenGL。压测需要较多内存和图形资源，建议单独运行。
 
@@ -91,3 +91,16 @@ python tests/soak.py 3600 12
 - `journey.py` 为带补给和战斗辅助的通关回归。输出 `build/journey-星球/时间戳/`，请勿将其中的测试插件或存档用于正常游戏。用 `python tests/reload_journey.py 该次目录` 在隔离副本替换成交付插件，逐一验证已通关的地图文件。
 - `androidhost.py --fdroid --pads` 为 Android 160.8 准备临时地图。手机进入后在命令文件追加 `admin add 玩家名`、`PC /multi join serpulo 64`。等冰冻森林的发射台统计出口，再用安卓点零号地区接收台改线，追加 `scenario peek 170` 核对两台库存。脚本的 `--fdroid` 仅为临时服放行 F-Droid 构建。
 - `soak.py` 参数为实时时长秒数和区块数。在临时服提高同 IP 测试身份上限，关闭自动胜负和波次，预置地图、补料并开放所有测试区。每区 24 条各 50 格的钛传送带、80 架星辉、2 个高级发射台、1 个接收台及卸货带。各区首尾相接运输。所有客户端完成分区并通过状态检查后开始计时，约每 30 秒采样，每 5 分钟另做一次显式保存，最后集合并重启重开各区。使用 `python tests/soak_audit.py build/soak-时间戳` 对完整一小时、12 区的采样、连接、集合和恢复作独立复核。样本中的每区一行依次为区块编号、tick、人数、钛传送带总数、有货带数、非玩家单位数、运行标志、累计发货件数和累计开始降落批数。
+
+## 0.1.2 分区与模组回归
+
+```shell
+python tests/recovery.py 140
+python tests/recovery.py 160.8
+python tests/mods.py 160.8
+python tests/war_atlas.py 160.8 duel
+python tests/war_atlas.py 160.8 siege
+python tests/soak.py 180 12
+```
+
+`recovery.py` 在临时服注入主区更新异常、分区故障和长时间阻塞，损坏测试存档，模拟待提交事务和扣款失败。`mods.py` 默认生成 Java、脚本与数据模组样例，也可在版本参数后传入本地模组路径。两个真实客户端的内容模组复测用 `python tests/split.py 160.8 modded`，先设置 `COOP_TEST_CONTENT` 为内容模组路径。可用 `COOP_TEST_CLIENT_MODS` 指定其他客户端工具，路径按操作系统的 PATH 分隔符连接。第三方模组不随仓库分发。`war_atlas.py` 在独立的桌面客户端和触控布局中检验对战地图和恢复。`soak.py 180 12` 用于短时调度回归，用 `python tests/soak_audit.py build/soak-时间戳 --minimum 180` 复核。长测仍应使用 3600 秒或更长时间。

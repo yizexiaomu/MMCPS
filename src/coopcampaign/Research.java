@@ -87,7 +87,7 @@ final class Research{
         }while(changed);
         needAuto = false;
     }
-    TechNode root(){ return server.running() ? server.view().planet.techTree : null; }
+    TechNode root(){return server.running()?coopclock.PlanetTrees.primary(server.view().planet):null;}
     boolean belongs(TechNode n){
         if(n == null || !server.running()) return false;
         // Some mods give a node itself as a parent. Detect any cyclic chain
@@ -100,7 +100,7 @@ final class Research{
                 if(fast == n) return false;
             }
         }
-        return n == root();
+        return coopclock.PlanetTrees.accepts(server.view().planet,n);
     }
     TechNode find(String key){
         if(!server.running() || key.trim().isEmpty()) return null;
@@ -157,11 +157,20 @@ final class Research{
         if(!belongs(n)) return "没有找到当前星球的科技，请用 /tech 查看。";
         if(n.content.unlocked()) return "已解锁，没有重复扣料。";
         if(!ready(n)) return "前置条件尚未满足。\n" + detail(n);
-        server.multi.hold();
-        try{return invest(p,n);}finally{server.multi.release();}
+        List<Room> participants=new ArrayList<>();
+        for(Room r:server.multi.rooms.values())if(r.sector.planet==server.view().planet&&!r.failed&&!r.lost&&r.contributes(n))participants.add(r);
+        try(SectorBatch batch=new SectorBatch(participants)){
+            return invest(p,n,batch.members);
+        }catch(RuntimeException ex){Log.err(ex);return "科研事务失败，已取消本次投入。";}
     }
-    private String invest(Player p,TechNode n){
-        Stock stock = new Stock(server.view().planet);
+    private String invest(Player p,TechNode n,List<Room> participants){
+        Stock stock = new Stock(server.view().planet,participants);
+        int[] old=new int[n.finishedRequirements.length];
+        for(int i=0;i<old.length;i++)old[i]=n.finishedRequirements[i].amount;
+        String unlocked=n.content.name+"-unlocked";
+        boolean prior=Core.settings.getBool(unlocked,false),committed=false;
+        long generation=server.saves.commits;
+        try{
         int used = 0;
         boolean done = true;
         for(int i=0;i<n.requirements.length;i++){
@@ -176,6 +185,15 @@ final class Research{
         }
         if(!done && used == 0) return "共享库存中没有可投入的材料。";
         n.save();
+        if(done)Core.settings.put(unlocked,true);
+        if(!server.checkpointSafe(participants)){
+            if(server.saves.commits!=generation){
+                committed=true;server.suspend("Pending research transaction");
+                return "请重启以恢复已提交的科研事务。";
+            }
+            return "科研事务失败，已取消本次投入。";
+        }
+        committed=true;
         String who = p == null ? "控制台" : Strings.stripColors(p.name);
         if(done){
             n.content.unlock();
@@ -184,24 +202,43 @@ final class Research{
             server.multi.broadcast("[green]共享科研完成[]  " + n.content.localizedName + "  ·  " + who);
         }
         Log.info("Research @ | @ | used @ | completed @",who,n.content.name,used,done);
-        boolean saved = server.checkpointSafe();
         return (done ? "[green]已解锁 " : "[accent]已部分投入 ") + n.content.localizedName + "[]，本次消耗 " + used +
-            " 件。" + (saved ? "" : " [scarlet]保存失败，请通知服主。[]");
+            " 件。";
+        }finally{
+            if(!committed){
+                Core.settings.put(unlocked,prior);
+                for(int i=0;i<old.length;i++)n.finishedRequirements[i].amount=old[i];
+                n.save();stock.undo();
+            }
+        }
     }
     /** Proportional removal across available bases on the active planet. */
     final class Stock{
         final LinkedHashMap<Sector,ItemSeq> sectors = new LinkedHashMap<>();
         final ItemSeq sum = new ItemSeq();
-        Stock(Planet current){
+        final Map<Sector,ItemSeq> debits=new LinkedHashMap<>();
+        Stock(Planet current){this(current,null);}
+        Stock(Planet current,List<Room> selected){
             // Only bases on this planet contribute.
             for(Sector s : current.sectors){
                 Room live=server.multi.rooms.get(s);
+                if(live!=null&&(live.failed||live.lost||selected!=null&&!selected.contains(live)))continue;
                 if(live==null && (!s.hasBase() || Compat.frozen(s))) continue;
-                ItemSeq items = live==null?s.items():server.multi.holds>0?live.stock():live.displayStock();
+                ItemSeq items = live==null?s.items():selected!=null?live.stock():live.displayStock();
                 items.checkNegative();
                 sectors.put(s,items);
                 sum.add(items);
             }
+        }
+        void undo(){
+            debits.forEach((s,items)->{
+                Room r=server.multi.rooms.get(s);
+                if(r==null)s.addItems(items);
+                else if(!r.failed)items.each((item,count)->{
+                    if(count>0)try{if((Integer)r.call("credit",item.name,count)!=count)r.failed=true;}
+                    catch(RuntimeException e){r.failed=true;Log.err(e);}
+                });
+            });
         }
         void take(Item item,int amount){
             double part = (double)amount / sum.get(item);
@@ -213,6 +250,7 @@ final class Research{
                 if(count <= 0) continue;
                 Room live=server.multi.rooms.get(entry.getKey());
                 if(live==null)entry.getKey().removeItem(item,count);else live.debit(item,count);
+                debits.computeIfAbsent(entry.getKey(),k->new ItemSeq()).add(item,count);
                 items.remove(item,count);
                 left -= count;
             }

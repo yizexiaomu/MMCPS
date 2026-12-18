@@ -1066,3 +1066,24 @@ RTG 发电机	RTG Generator
 来源	Sources
 请选择物品	Select an item
 汇入该物品	Redirect exports here
+区块性能	Sector performance
+仅管理员可查看区块性能。	Only admins can view sector performance.
+分区存档与恢复	Save or restore a sector
+重试恢复	Retry recovery
+目标分区未开放。	Sector is offline.
+已保存分区	Saved sector
+区块状态已变化。	Sector state changed.
+区块已隔离	Isolated sector
+正在恢复	Recovering
+区块已恢复	Recovered sector
+没有等待重试的区块。	No sector awaiting retry.
+自动恢复失败	Automatic recovery failed
+科研事务失败，已取消本次投入。	Research failed. Payment cancelled.
+请重启以恢复已提交的科研事务。	Restart to finish the committed research.
+该星球没有默认核心蓝图。	Planet has no default core schematic.
+只能前往己方区块	Travel to your own sectors only
+管理员 · 对战设置	Admin · Match settings
+平均/峰值	Average/peak
+U 单位 · B 建筑 · Q 收发队列 · R 恢复次数	U units · B buildings · Q in/out · R recoveries
+对战事务无法确认，请检查存档并重启。	Match transaction unresolved. Check storage and restart.
+请重启以恢复已提交的区块发射。	Restart to complete the committed sector launch.

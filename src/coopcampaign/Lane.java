@@ -38,12 +38,13 @@ public final class Lane implements Function<Object[],Object>{
     private boolean publishing;
     private float frameDelta=1f, movementRate=1f;
     private int sampled;
+    private final SectorMeter meter=new SectorMeter();
     private final PadNetwork.View pads=new PadNetwork.View();
     private Map<String,Float> rates=Collections.emptyMap();
     private Map<String,Integer> snapshot=Collections.emptyMap();
     private final Set<String> granted=new HashSet<>();
     private final Map<String,UnlockableContent> byName=new HashMap<>();
-    private String key;
+    private String key,profile="",planets,epoch;
 
     static final class Boot extends HeadlessApplication{
         Boot(){super(new ApplicationListener(){});}
@@ -129,14 +130,20 @@ public final class Lane implements Function<Object[],Object>{
         try{UI.class.getMethod("loadColors").invoke(null);}catch(NoSuchMethodException older){}
         try{Fonts.class.getMethod("loadContentIconsHeadless").invoke(null);}catch(NoSuchMethodException older){}
         new CampaignPlugin();
-        content.createBaseContent();content.init();bases.load();
+        content.createBaseContent();
+        if(!profile.isEmpty()){mods.loadScripts();content.createModContent();}
+        content.init();
+        if(mods.hasContentErrors())throw new IOException("Content errors in private sector");
+        bases.load();
         Core.assets=new AssetManager();
         logic=new Logic();
         netServer=new NetServer();
         netServer.init();
         CampaignClock.movement(()->movementRate);
         Time.setDeltaProvider(()->frameDelta);
+        if(!profile.isEmpty())mods.eachClass(m->m.init());
         Events.fire(new ServerLoadEvent());
+        if(!profile.isEmpty()&&!profile.equals(ModProfile.signature()))throw new IOException("Mod content or packet ID mismatch");
         sector=content.planet((String)a[4]).sectors.get((Integer)a[5]);
         key=sector.planet.name+"-s-"+sector.id+"-info";
         slot=new Fi((String)a[6]);
@@ -144,6 +151,8 @@ public final class Lane implements Function<Object[],Object>{
         if(a.length>11){
             war=new Battle(sector,(Boolean)a[11],(Long)a[12]);
             war.init(slot,(Boolean)a[13],(Integer)a[14],(String)a[15],(String)a[16],(String)a[17]);
+            state.rules.tags.put(CampaignAtlas.channel,epoch);
+            state.rules.tags.put("coop-atlas-planets","serpulo");
             register();
             net.host(0);Compat.pause(true);app.before();return;
         }
@@ -192,7 +201,7 @@ public final class Lane implements Function<Object[],Object>{
         Compat.setPlanet(sector.planet);
         state.rules.tags.put(CampaignServer.tag,"1");
         state.rules.tags.put("coop-atlas-160",(String)a[9]);
-        state.rules.tags.put("coop-atlas-planets","serpulo,erekir");
+        state.rules.tags.put("coop-atlas-planets",planets);
         state.rules.tags.put("coop-multi","1");
         state.rules.tags.put("coop-panel","1");
         state.rules.tags.put("coop-clock-160",(String)a[10]);
@@ -207,7 +216,7 @@ public final class Lane implements Function<Object[],Object>{
         Events.on(PlayerConnectionConfirmed.class,e->{
             if(e.player.con instanceof Peer)Call.clientPacketReliable(e.player.con,"coop-language",((Peer)e.player.con).language);
         });
-        for(String cmd:new String[]{"war","lang","campsettings","campsave","campdifficulty","multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
+        for(String cmd:new String[]{"war","lang","campperf","campsettings","campsave","campdifficulty","multi","joinsector","tech","research","techperm","speed","speedperm","planetmap","sectors","campaign","sector","camproute"}){
             netServer.clientCommands.<Player>register(cmd,"[args...]","战役控制",(args,p)->{
                 if(p.con instanceof Peer)output.accept(new Object[]{"command",((Peer)p.con).token,"/"+cmd+(args.length==0?"":" "+args[0])});
             });
@@ -220,6 +229,7 @@ public final class Lane implements Function<Object[],Object>{
         try{item.unlock();Compat.markResearched(item);}finally{publishing=false;}
     }
     private Object[] tick(Object[] a){
+        long started=System.nanoTime();
         frameDelta=(Float)a[1];
         String clock=(String)a[2];
         boolean pause=clock.contains(",1,") || (peers.isEmpty()&&(war==null||!war.beach.active())) || state.gameOver;
@@ -229,6 +239,7 @@ public final class Lane implements Function<Object[],Object>{
         }
         app.before();
         if(!state.gameOver && pause!=state.isPaused())Compat.pause(pause);
+        if(!profile.isEmpty())for(ApplicationListener listener:Core.app.getListeners())listener.update();
         float scale=movementRate=(Float)a[3];
         int steps=pause?1:Math.max(1,(int)Math.ceil(scale));
         for(int i=0;i<steps;i++){
@@ -257,7 +268,8 @@ public final class Lane implements Function<Object[],Object>{
             snapshot=Collections.unmodifiableMap(inventory());
             if(!Compat.legacyPads(sector.planet))rates=PadNetwork.exports(sector);
         }
-        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot,war==null?0:war.beach.signal,rates};
+        long now=System.nanoTime();meter.frame(now,now-started);
+        return new Object[]{state.tick,state.wave,Groups.player.size(),state.isPaused(),state.gameOver,Thread.currentThread().getName(),war==null?0:war.mask(),snapshot,war==null?0:war.beach.signal,rates,meter.text()};
     }
     private Map<String,Integer> inventory(){
         Map<String,Integer> items=new LinkedHashMap<>();
@@ -292,10 +304,15 @@ public final class Lane implements Function<Object[],Object>{
         }
         try{if(Core.assets!=null)Core.assets.dispose();}catch(Throwable ignored){}
         for(ApplicationListener l:Core.app.getListeners())try{l.dispose();}catch(Throwable ignored){}
+        if(mods!=null)for(mindustry.mod.Mods.LoadedMod m:mods.list())try{
+            if(m.loader instanceof Closeable)((Closeable)m.loader).close();
+            m.dispose();
+        }catch(Throwable ignored){}
     }
     @Override public Object apply(Object[] a){
         try{
             switch((String)a[0]){
+                case "profile":profile=(String)a[1];planets=(String)a[2];epoch=a.length>3?(String)a[3]:null;return null;
                 case "fence":return null;
                 case "pad-mode":Compat.padMode(sector.planet,(Boolean)a[1]);
                     state.rules.tags.put(PadNetwork.channel,(Boolean)a[1]?"legacy":"1");return null;

@@ -65,11 +65,12 @@ final class Expeditions{
         long end=Long.parseLong(w.data.getProperty(cooldown(s,i,supply),"0"));
         return (int)Math.max(0,(end-ticks+59)/60);
     }
-    void checkpoint(){
+    void checkpoint(Collection<Room> selected){
         w.data.setProperty("exp-clock",""+ticks);
         w.data.keySet().removeIf(k->k.toString().startsWith("raid."));
         runs.forEach((s,v)->{
-            Map<String,String> copy=(Map<String,String>)w.rooms.get(s).call("war-snapshot",side(v));
+            Map<String,String> copy=selected.contains(w.rooms.get(s))?
+                (Map<String,String>)w.rooms.get(s).call("war-snapshot",side(v)):new LinkedHashMap<>(v);
             // The executor owns the escrow after launch (e.g. it may have returned the prefab).
             // Publish exactly the same remainder to live settlement and to the checkpoint.
             v.clear();v.putAll(copy);
@@ -115,8 +116,9 @@ final class Expeditions{
             }else{
                 stamp(to,i,true);w.hub.announce(w.team(i)+" · 已着陆 #"+to.id);
             }
-            w.owners.put(to,r.refreshMask());w.reconcile=true;w.save();
-        }finally{from.release();r.release();}
+            w.owners.put(to,r.refreshMask());w.reconcile=true;w.save(r,from);
+        }catch(Exception ex){w.abort(r,from);throw ex;}
+        finally{from.release();r.release();}
     }
     void notifyTeam(int i,String message){
         for(Player p:w.hub.players())if(w.side(p)==i)Lang.send(p,message);
@@ -135,10 +137,10 @@ final class Expeditions{
             if(!(Boolean)r.call("war-shrink",i,refund))return "目标不可用。";
             r.assault=0;order.put("kit","basic");
             src.call("war-give",i,refund);
-            w.save();
+            w.save(r,src);
             return "已缩为仅核心，阵地材料已退回。";
         }catch(Exception err){
-            r.failed=src.failed=true;w.paused=true;throw err;
+            w.abort(r,src);throw err;
         }finally{r.release();src.release();}
     }
     String status(int i){
@@ -265,7 +267,7 @@ final class Expeditions{
             if(result.equals("attack"))runs.put(to,order);
             else if(supply||live!=0)stamp(to,i,true);
             w.owners.put(to,dst.refreshMask());w.reconcile=true;
-            w.save();writing=false;
+            w.save(src,dst);writing=false;
             if(result.equals("attack")){
                 w.hub.announce("先遣队来袭 #"+to.id);
                 return "先遣队已抵达 · /war join "+to.id;
@@ -273,7 +275,7 @@ final class Expeditions{
             if(!supply&&live!=0)w.hub.announce(w.team(i)+" · 已着陆 #"+to.id);
             return (supply?"增援已抵达 ":"已着陆 ")+CampaignServer.label(to)+" · /war join "+to.id;
         }finally{
-            if(writing){w.paused=true;src.failed=dst.failed=true;Log.err("Expedition transaction interrupted. Stop and resume the last checkpoint.");}
+            if(writing)w.abort(src,dst);
             src.release();dst.release();
             if(fresh&&!accepted&&!writing){w.owners.remove(to);w.rooms.remove(to);dst.close();}
         }

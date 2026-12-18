@@ -8,7 +8,18 @@ import static mindustry.Vars.*;
 
 /** Only redirect the game's own planet-map entry while a compatible remote world is active. */
 final class AtlasLink{
-    static String channel(){return Compat.channel("coop-atlas-");}
+    private static final String atlas="coop-atlas-160";
+    private String greeted;
+    static boolean war(){
+        return net.client()&&state.isGame()&&state.rules.tags.containsKey("coop-war-sector")&&state.rules.tags.containsKey(atlas);
+    }
+    static mindustry.type.Sector location(){
+        if(!war())return state.getSector();
+        int id=arc.util.Strings.parseInt(state.rules.tags.get("coop-war-sector"),-1);
+        mindustry.type.Planet p=mindustry.content.Planets.serpulo;
+        return id<0||id>=p.sectors.size?null:p.sectors.get(id);
+    }
+    static String channel(){return war()?atlas:Compat.channel("coop-atlas-");}
     private PlanetDialog previous, entry;
     private AtlasScreen map;
 
@@ -25,6 +36,13 @@ final class AtlasLink{
         }
         Events.run(Trigger.update,() -> {
             if(active()){
+                if(war()){
+                    if(!epoch().equals(greeted)){
+                        greeted=epoch();mindustry.gen.Call.serverPacketReliable(atlas,"hello "+greeted);
+                    }
+                    if(!mobile&&!Core.scene.hasDialog()&&!Core.scene.hasField()&&ui.hudfrag.shown&&
+                        !ui.chatfrag.shown()&&Core.input.keyTap(Compat.mapKey()))open();
+                }
                 if(previous==null){
                     if(entry==null){
                         entry=new PlanetDialog(){
@@ -51,6 +69,6 @@ final class AtlasLink{
     private void restore(){
         if(map!=null && map.isShown()) map.hide(null);
         if(previous!=null && ui.planet==entry) ui.planet=previous;
-        previous=null;
+        previous=null;greeted=null;
     }
 }

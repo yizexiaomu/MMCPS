@@ -35,9 +35,10 @@ final class War{
     final WarMenu menu;
     final Expeditions exp=new Expeditions(this);
     GroupSave saves;
-    boolean active,siege,paused,closing,reconcile;
+    boolean active,siege,paused,closing,reconcile,unresolved;
     int fronts=2,winner=-1;
     long seed,lastSave;
+    String epoch;
     Sector first;
     War(CampaignServer game,CommandHandler console){
         this.game=game;hub=game.multi;
@@ -95,6 +96,7 @@ final class War{
             if(op.equals("price")&&a.length==3&&Arrays.asList("basic","guard","outpost").contains(a[2]))return price(a[1])+" · "+a[2]+" + "+Expeditions.kitCost(a[2]);
             if(op.equals("price")&&a.length<=2)return price(a.length==1?"shard":a[1]);
             if(op.equals("settings"))return "区块上限 "+hub.max+" · 初始科技 "+get("tech","starter")+" · 红方科技 "+get("deftech","starter")+" · 交火上限 "+limit()+" · 进攻补给 "+get("aid","0");
+            if(active&&unresolved)return "对战事务无法确认，请检查存档并重启。";
             if(admin){
                 if(op.equals("start")&&a.length==2&&(a[1].equals("duel")||a[1].equals("siege")))return start(a[1].equals("siege"),false);
                 if(op.equals("resume")&&a.length==1)return start(false,true);
@@ -148,12 +150,10 @@ final class War{
     }
     String start(boolean npc,boolean resume)throws Exception{
         if(active||hub.enabled||state.isGame()&&!game.running())return "请先关闭当前并行模式或对战。";
-        for(mindustry.mod.Mods.LoadedMod mod:mods.list())if(mod.enabled()&&mod.main!=null&&!(mod.main instanceof mindustry.mod.Plugin)&&!mod.meta.hidden)
-            return "星球对战仅支持原版内容。";
-        if(mods.getModStrings().size>0)return "星球对战仅支持原版内容。";
         if(game.running()&&!game.checkpointSafe())return "战役存档失败。";
+        epoch="w"+Long.toUnsignedString(System.nanoTime(),36);
         data.clear();owners.clear();exp.reset();for(Set<String> set:tech)set.clear();
-        winner=-1;paused=false;reconcile=false;fronts=limit();
+        winner=-1;paused=false;reconcile=false;unresolved=false;fronts=limit();
         String id=resume?get("last",""):UUID.randomUUID().toString();
         if(!id.matches("[0-9a-f-]{36}"))return "没有可恢复的对战。";
         dataDirectory.child("campaign-workers").mkdirs();
@@ -210,11 +210,16 @@ final class War{
     Path worldFile(Sector s){return saves.dir.resolve("serpulo-"+s.id+".msav");}
     Room open(Sector s,boolean start,int side,String core)throws Exception{
         if(rooms.containsKey(s))return rooms.get(s);
+        if(owners.containsKey(s)){
+            saves.repair(worldFile(s));
+            if(!GroupSave.valid(worldFile(s))||ModProfile.missingContent(new arc.files.Fi(worldFile(s).toFile())))
+                throw new IOException("Missing battle content or invalid save "+s.id);
+        }
         if(rooms.size()>=hub.max){
             Room old=null;
-            for(Room r:rooms.values())if(r.clients.isEmpty()&&r.sector!=s&&!exp.pinned(r.sector)){old=r;break;}
+            for(Room r:rooms.values())if(!r.failed&&r.clients.isEmpty()&&r.sector!=s&&!exp.pinned(r.sector)){old=r;break;}
             if(old==null)throw new IOException("All active world slots are occupied");
-            save();rooms.remove(old.sector);old.close();
+            save(old);rooms.remove(old.sector);old.close();
         }
         Room r=new Room(game,s);
         try{
@@ -327,13 +332,46 @@ final class War{
             if(!Boolean.TRUE.equals(r.call("war-pay",i,pay)))return "发射库存已变化。";
             pay.forEach((k,v)->{String field="paid."+i+"."+name+"."+k;data.setProperty(field,""+(Integer.parseInt(data.getProperty(field,"0"))+v));});
             boolean done=remaining(i,n).values().stream().allMatch(x->x==0);
-            if(done){
-                tech.get(i).add(name);
-                for(Room world:rooms.values())world.queue("war-tech",i,String.join(",",tech.get(i)));
-            }
-            save();
+            if(done)tech.get(i).add(name);
+            save(r);
+            if(done)for(Room world:rooms.values())world.queue("war-tech",i,String.join(",",tech.get(i)));
             return costInfo(i,name);
-        }finally{r.release();}
+        }catch(Exception e){abort(r);throw e;}
+        finally{r.release();}
+    }
+    // A failed write is resolved from the last published transaction. Preserve
+    // online membership and leave unrelated worlds in memory, including their ticks.
+    void abort(Room... affected){
+        for(Room r:affected)r.failed=true;
+        try{
+            saves.recover();
+            Properties stable=new Properties();
+            try(InputStream in=Files.newInputStream(saves.dir.resolve("match.properties"))){stable.load(in);}
+            for(String k:data.stringPropertyNames())if(k.startsWith("member."))stable.setProperty(k,data.getProperty(k));
+            data.clear();data.putAll(stable);
+            for(int i=0;i<2;i++){
+                tech.get(i).clear();tech.get(i).addAll(Arrays.asList(data.getProperty("tech."+i).split(",")));
+                for(Room r:rooms.values())r.queue("war-tech",i,String.join(",",tech.get(i)));
+            }
+            for(Room r:affected){
+                Sector s=r.sector;
+                exp.runs.remove(s);
+                String own=data.getProperty("own."+s.id);
+                if(own==null&&r.clients.isEmpty()){
+                    rooms.remove(s);owners.remove(s);r.quarantine();continue;
+                }
+                if(own==null)throw new IOException("Missing owner transaction for "+s.id);
+                owners.put(s,Integer.parseInt(own));
+                String prefix="raid."+s.id+".";
+                for(String k:data.stringPropertyNames())if(k.startsWith(prefix))
+                    exp.runs.computeIfAbsent(s,x->new LinkedHashMap<>()).put(k.substring(prefix.length()),data.getProperty(k));
+            }
+            reconcile=true;
+        }catch(Exception ex){
+            // No authority to guess paid amounts while the ledger is unreadable.
+            Log.err(ex);unresolved=true;paused=true;
+            hub.announce("对战事务无法确认，请检查存档并重启。");
+        }
     }
     static Schematic loadout(String core){
         return core.equals("shard")?Loadouts.basicShard:core.equals("foundation")?Loadouts.basicFoundation:core.equals("nucleus")?Loadouts.basicNucleus:null;
@@ -345,42 +383,50 @@ final class War{
         load.requirements().each((item,n)->{if(n>0)materials.put(item.name,n);});
         return "发射消耗 "+materials+" · cap "+(int)(load.findCore().itemCapacity*Planets.serpulo.launchCapacityMultiplier);
     }
-    void save()throws IOException{
-        for(Room r:rooms.values())r.hold();
+    void save(Room... scope)throws IOException{
+        if(unresolved)throw new IOException("Unresolved match transaction");
+        List<Room> selected=new ArrayList<>();
+        if(scope.length==0){
+            for(Room r:rooms.values())if(!r.failed)selected.add(r);
+        }else selected.addAll(Arrays.asList(scope));
+        Path d=saves.start();
         try{
-            Path d=saves.start();
-            try{
-                for(Room r:rooms.values()){
-                    if(r.failed)throw new IOException("Battle room unavailable");
-                    r.fence();r.call("save");
-                    if(!SaveIO.isSaveValid(new arc.files.Fi(r.stage.toFile())))throw new IOException("Invalid battle save");
+            try(SectorBatch batch=new SectorBatch(selected)){
+                batch.stage(d,true);
+                for(Room r:batch.members){
                     if(mask(r.sector)!=r.refreshMask())reconcile=true;
                     owners.put(r.sector,r.mask);
-                    Files.copy(r.stage,d.resolve(worldFile(r.sector).getFileName()));
                 }
-                exp.checkpoint();
+                exp.checkpoint(batch.members);
                 data.setProperty("version",mindustry.core.Version.buildString());
                 data.setProperty("first",""+first.id);data.setProperty("siege",""+siege);
                 data.setProperty("winner",""+winner);data.setProperty("seed",""+seed);
                 for(int i=0;i<2;i++)data.setProperty("tech."+i,String.join(",",tech.get(i)));
                 owners.forEach((k,v)->data.setProperty("own."+k.id,""+v));
                 try(OutputStream out=Files.newOutputStream(d.resolve("match.properties"))){data.store(out,"Serpulo PvP");}
-                saves.publish(d);lastSave=Time.millis();
-            }finally{GroupSave.clear(d);}
-        }finally{for(Room r:rooms.values())r.release();}
+            }
+            saves.publish(d);
+            if(scope.length==0)lastSave=Time.millis();
+        }finally{GroupSave.clear(d);}
     }
     void update(){
         if(!active)return;
+        if(unresolved){
+            for(Room r:rooms.values())r.time("1,1,admin",1f);
+            return;
+        }
         if(!paused&&winner<0)exp.ticks++;
         boolean changed=reconcile;reconcile=false;
         for(Room r:new ArrayList<>(rooms.values())){
             if(rooms.get(r.sector)!=r)continue;
-            r.observe();r.drain(hub);
+            r.observe();
+            if(r.failed){hub.recovery.poll(r,true);continue;}
+            r.drain(hub);
             if(!active)return;
             if(rooms.get(r.sector)!=r)continue;
-            if(r.failed){paused=true;continue;}
-            if(r.assault!=0&&exp.runs.containsKey(r.sector)){
-                try{exp.resolve(r);}catch(Exception e){Log.err(e);paused=true;r.failed=true;continue;}
+            if(r.failed){hub.recovery.poll(r,true);continue;}
+            if(r.assault!=0&&exp.runs.containsKey(r.sector)&&!rooms.get(exp.source(exp.runs.get(r.sector))).failed){
+                try{exp.resolve(r);}catch(Exception e){Log.err(e);continue;}
             }
             r.time(paused?"1,1,admin":"1,0,admin",1f);
             if(mask(r.sector)!=r.mask){owners.put(r.sector,r.mask);changed=true;}
@@ -392,14 +438,18 @@ final class War{
             if(winner>=0){paused=true;hub.announce("胜方 "+team(winner));}
             else for(Player p:new ArrayList<>(hub.players()))if(at(p)!=null&&!mayJoin(at(p),side(p))){moves.remove(p.con);admit(p);}
         }
-        if(changed||Time.millis()-lastSave>60000)try{save();}catch(Exception e){lastSave=Time.millis();paused=true;Log.err(e);}
+        if(changed||Time.millis()-lastSave>60000)try{save();}catch(Exception e){
+            lastSave=Time.millis();
+            if(rooms.values().stream().noneMatch(r->r.failed))paused=true;
+            Log.err(e);
+        }
     }
     String stop()throws IOException{
         boolean failed=rooms.values().stream().anyMatch(r->r.failed);
-        if(!failed)save();
+        save();
         closeWorlds();
         if(net.server())net.closeServer();
-        logic.reset();return failed?"PvP stopped. Use war resume to restore the previous checkpoint.":"PvP saved. war resume";
+        logic.reset();return failed?"PvP saved with isolated sectors. war resume":"PvP saved. war resume";
     }
     void closeWorlds(){
         active=false;closing=true;

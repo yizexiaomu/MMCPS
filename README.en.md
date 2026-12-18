@@ -1,22 +1,22 @@
 # Mindustry Co-op Campaign
 
-**This branch builds 0.1.2-dev.** See [expedition rules, controls and commands](docs/expeditions.en.md). The public v0.1.1 download below predates expeditions and native landing-pad logistics.
+**v0.1.2** adds sector recovery, performance monitoring, content mod loading and a PvP planet map. See [expeditions](docs/expeditions.en.md) and [test coverage](docs/testing.md).
 
-[简体中文](README.md) · **English** · [Download v0.1.1 preview](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.1) · [Test coverage](docs/testing.md)
+[简体中文](README.md) · **English** · [Download v0.1.2](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/tag/v0.1.2) · [Test coverage](docs/testing.md)
 
 Play a shared campaign on a stock Mindustry dedicated server. Work on the same research tree, spread out across live sectors, or start a two-team Serpulo campaign. The client helper is optional. Players with an unmodified game can use chat commands and native menus.
 
 ## Install
 
-1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/CoopCampaign-Parallel-140-160.8.jar). Put it in `config/mods/` and remove older copies.
+1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/CoopCampaign-Parallel-140-160.8.jar). Put it in `config/mods/` and remove older copies.
 2. Run `java -jar server-release.jar`. Enter `campaign` at the console to start or resume. Grant an online player admin status with `admin add PlayerName` before splitting into sectors.
 3. Join through **Play → Join Game**. For the map overlay and speed controls, install one matching helper below. Import a JAR on desktop or an unopened ZIP on Android, then restart the game.
 
 | Game build | Desktop | Android |
 | --- | --- | --- |
-| 154–160.8 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-154-160.8.zip) |
-| 147–153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-147-153.zip) |
-| 140–146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.1/TechClick-MobilePC-140-146.zip) |
+| 154–160.8 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-154-160.8.zip) |
+| 147–153 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-147-153.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-147-153.zip) |
+| 140–146 | [JAR](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-140-146.jar) | [ZIP](https://github.com/yizexiaomu/Mindustry-Coop-Campaign/releases/download/v0.1.2/TechClick-MobilePC-140-146.zip) |
 
 Chinese is the default documentation and console language. English clients get English menus automatically. Use `/lang en`, `/lang zh` or `/lang auto` to change your preference. The host can use `camplang en` or `camplang zh` for console feedback. The base game's descriptions and some built-in help still use the game's language.
 
@@ -42,7 +42,7 @@ On desktop, press **N → Sectors** for the planet map and **J** for research. O
 
 Multi-sector play starts disabled. Home controls arrivals and reconnects. Changing home leaves current players where they are. Extra sectors have independent simulation threads in the same JVM and share one server port. Empty live sectors pause. Saving, spending shared resources and travelling may still briefly block other activity. Start with two sectors at 1×. The default limit is four, including home, with a configurable range of two to twelve.
 
-### Landing pads in 0.1.2-dev
+### Landing pads in 0.1.2
 
 On a modern planet, power and fuel an advanced launch pad at the origin. Run `/camproute groundZero frozenForest` to ship from Frozen Forest to Ground Zero. Select an item on a landing pad at the destination and connect water and an output belt. In 160.8, an empty, ready pad needs 1,500 water for a batch of 100. Arrival and cooldown each take about 2.5 seconds of game time. Same-item pads share one arrival timer and rotate priority.
 
@@ -77,7 +77,19 @@ Use `/war targets` and `/war price shard` to plan a trip. Example commands are `
 
 ## Scope and building
 
-PvP and multi-sector play are experimental and intended for **vanilla content on dedicated servers**. Third-party management plugins and player lists may only see local players. This release does not add multi-sector hosting to the client. The Android packages include DEX. The controls were tested on desktop and on Mindustry 160.8 in a separate Android 12 emulator, including rerouting a shipment from the landing pad. Physical phones and long-running public servers remain untested.
+### PvP planet map and sector recovery
+
+With the 0.1.2 helper, press **N** or tap the globe below **PvP**. Pick a friendly sector to travel, or an eligible target to plan a launch. Admins can open **Match settings** and **Sector performance** from the map. Without the helper, use `/war`, `/planetmap` and `/campperf`.
+
+The admin panel shows updates per second, mean and peak update time in milliseconds, units, buildings, input and output queues, heartbeat age and recovery count. Select a live sector on the map for periodic updates. Use `/campperf save erekir 10` or `/campperf retry erekir 10` for a single worker. Substitute the planet and sector ID from your own game. Omit the slash in the server console.
+
+On a failed worker or 12 seconds without a heartbeat, co-op players return to the original server sector. They can rejoin after it recovers. PvP players return via the lobby. The server attempts recovery up to three times from committed data. Unsaved changes can be lost. A stuck primary thread, JVM failure, disk failure or unresolved shared transaction can still affect the entire game. Back up the whole `config` directory, including settings, hidden mirror files and PvP matches. Never mix individual maps from different saves. A regular full save can still wait for all healthy sectors.
+
+### Content mods
+
+Install compatible content mods and dependencies on both server and clients. Each worker loads a private copy of the host's enabled content through the game's Java, script and data loaders. Content indices and packet registrations must agree. Eligible mod planets appear in co-op. Their technology gates still apply. PvP targets remain on Serpulo. Technology trees that omit planet associations use a best-effort fallback.
+
+Server management plugins stay with the coordinator. Global file access, native libraries, custom protocols, dedicated-server dependencies and unconventional technology trees may need additional work. The helper cannot make a mod load on an unsupported game build. A Java sample, a script mod, a JSON mod and two versions of Saturation Firepower were exercised. Other packs need their own validation. Multi-sector hosting runs in one dedicated JVM. Android packages include DEX. The earlier 0.1.2 development helper was tested on an Android 12 emulator. The PvP touch layout was exercised on desktop with touch input enabled.
 
 Use JDK 17 and Python 3.10 or later. Run `python tests/download.py server 160.8`, `python tests/toolchain.py`, `python build.py` and `python tests/smoke.py 160.8`. Server-only builds can skip the toolchain step and use `python build.py server`. See [BUILD.md](BUILD.md) for further checks.
 

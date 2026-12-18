@@ -165,7 +165,14 @@ public final class CampaignClock{
         @Override public void dispose(){originalLogic.dispose();}
         @Override public void update(){
             campaign.multi.begin();
-            try{simulate();}finally{campaign.multi.finish();}
+            long started=System.nanoTime();
+            try{simulate();}catch(RuntimeException ex){campaign.failedFrame(ex);}finally{
+                campaign.multi.finish();
+                if(campaign.running()){
+                    long now=System.nanoTime();
+                    campaign.multi.monitor.primary.frame(now,now-started);
+                }
+            }
         }
         private void simulate(){
             float speed=campaign.running()?factor():1f;

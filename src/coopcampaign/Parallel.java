@@ -16,6 +16,8 @@ import static coopcampaign.CampaignServer.*;
 /** Primary sector owns admission, shared research, permissions, the public socket and saved metadata. */
 final class Parallel{
     final CampaignServer game;
+    final Recovery recovery=new Recovery(this);
+    final Monitor monitor;
     final Set<Sector> stopped=new HashSet<>();
     final Map<Sector,Room> rooms=new LinkedHashMap<>();
     final Map<NetConnection,Visit> moved=new IdentityHashMap<>();
@@ -30,13 +32,13 @@ final class Parallel{
     SectorNet router;
     Sector view;
     boolean enabled,saveSoon,inFrame,closing,ratesDirty=true;
-    long seq;
+    long seq,nextRolling;
     static class Visit{
         final Room room;final long id;
         Visit(Room r,long n){room=r;id=n;}
     }
     Parallel(CampaignServer server,CommandHandler console){
-        game=server;
+        game=server;monitor=new Monitor(this,console);
         console.register("multi","[action] [target...]","Multi-sector: on, open, home, limit, list, off <planet> <sector>.",a->Log.info("@",Lang.console(command(null,a))));
         netServer.clientCommands.<Player>register("multi","[action] [target...]","并行区块列表；管理员可开启、开放和指定集合区块。",(a,p)->{
             if(game.war.active){game.war.menu.show(p,"");return;}
@@ -46,7 +48,7 @@ final class Parallel{
         netServer.clientCommands.<Player>register("joinsector","<planet> [sector]","前往管理员已开放的区块。",(a,p)->Lang.send(p,command(p,new String[]{"join",String.join(" ",a)})));
         Events.on(PlayerLeave.class,e->{lastMove.remove(e.player.con);});
         Events.on(PlayerJoin.class,e->{
-            if(!enabled || home()==state.getSector())return;
+            if(!enabled || home()==state.getSector() || !usable(home()))return;
             Player p=e.player;
             NetConnection connection=p.con;
             // Wait for the vanilla login handler to finish. World reload confirmations don't fire PlayerJoin.
@@ -144,9 +146,6 @@ final class Parallel{
             if(op.equals("on")){
                 if(enabled)return status();
                 if(state.gameOver || !game.checkpointSafe())return "当前战役不能保存，未开启并行模式。";
-                for(mindustry.mod.Mods.LoadedMod m:mods.list())if(m.enabled() && m.main!=null && !(m.main instanceof mindustry.mod.Plugin) && !m.meta.hidden)
-                    return "并行模式仅支持原版内容，检测到 "+m.name;
-                if(mods.getModStrings().size>0)return "并行模式需要原版内容，已保留单区块模式。";
                 dataDirectory.child("campaign-workers").mkdirs();
                 router=new SectorNet(net,this);net=router;enabled=true;ratesDirty=true;arrival=state.getSector();revision++;
                 state.rules.tags.put("coop-multi","1");Call.setRules(state.rules);
@@ -185,8 +184,11 @@ final class Parallel{
         Launch plan=game.plan(dest,"");
         if(plan.error!=null)return plan.error;
         if(plan.from!=null && rooms.containsKey(plan.from))return "发射基地正在并行运行，请先集合到该基地后再发射。";
-        if(!game.checkpointSafe())return "保存失败，取消开放。";
+        if(!game.checkpointSafe(Collections.emptyList()))return "保存失败，取消开放。";
         Room room=new Room(game,dest);
+        Object previousInfo=Core.settings.get(room.metaKey(),null);
+        Saves.SaveSlot previousSlot=dest.save;
+        long before=game.saves.commits;
         boolean charged=false,committed=false;
         try{
             room.start(plan);
@@ -195,18 +197,31 @@ final class Parallel{
                 plan.from.removeItems(plan.cost);charged=true;
                 if(plan.from==state.getSector())Compat.prepare(plan.from);
             }
-            room.prepareSave();
+            // Persist the launch fee and new map before publishing unlocks,
+            // accepting visitors or starting the simulation.
+            if(!game.checkpointSafe(Collections.singleton(room))){
+                if(game.saves.commits!=before){
+                    committed=true;room.keep=true;room.close();
+                    game.suspend("Pending sector launch transaction");
+                    return "请重启以恢复已提交的区块发射。";
+                }
+                return "保存失败，取消开放。";
+            }
             committed=true;
             rooms.put(dest,room);revision++;ratesDirty=true;
             room.drain(this);
             room.runAsync(state.rules.tags.get("coop-clock-160"),CampaignClock.factor());
-            if(!game.checkpointSafe())return "区块已运行，保存异常，请使用 campsave 重试。";
             Log.info("Parallel sector started: @ | @",room.name,room.work.getFileName());
             announce("区块已开放 · "+key(dest)+" · "+label(dest)+"，输入 /multi 选择区块。");
             return "已开放 "+key(dest)+" · "+label(dest);
         }finally{
             if(!committed){
-                if(charged)plan.from.addItems(plan.cost);
+                if(charged){
+                    plan.from.addItems(plan.cost);
+                    if(plan.from==state.getSector())Compat.prepare(plan.from);
+                }
+                if(previousInfo==null)Core.settings.remove(room.metaKey());else Core.settings.put(room.metaKey(),previousInfo);
+                dest.loadInfo();dest.save=previousSlot;
                 room.close();
             }
         }
@@ -294,22 +309,6 @@ final class Parallel{
         announce("并行模式已关闭，全员集合 · "+label(dest));
         return "并行模式已关闭 · 集合 "+key(dest);
     }
-    int holds;
-    void hold(){
-        if(holds++>0)return;
-        try{
-            for(Room r:rooms.values())r.hold();
-            for(Room r:rooms.values())r.fence();
-        }catch(RuntimeException x){release();throw x;}
-    }
-    void release(){
-        if(--holds==0)for(Room r:rooms.values())r.release();
-    }
-    void checkpoint() throws IOException{
-        if(!enabled||inFrame||closing)return;
-        for(Room r:rooms.values())r.commit();
-        saveSoon=false;
-    }
     void unlock(String name){
         for(TechTree.TechNode n:TechTree.all)if(n.content.name.equals(name)){
             if(!n.content.unlocked())n.content.unlock();
@@ -322,10 +321,10 @@ final class Parallel{
         inFrame=true;
         for(NetConnection c:moved.keySet())refresh(c);
         for(Room r:rooms.values()){
+            r.hidden=r.sector.save;r.sector.save=null;
             if(r.failed)continue;
             for(String n:unlocks)r.queue("unlock",n);
             r.time(stopped.contains(r.sector)?"1,1,admin":state.rules.tags.get("coop-clock-160"),CampaignClock.factor());
-            r.hidden=r.sector.save;r.sector.save=null; // exclude from the primary universe's off-screen settlement
             r.observe();
         }
         game.freight.pads.synchronize(ratesDirty);
@@ -344,11 +343,13 @@ final class Parallel{
         if(!enabled)return;
         for(Room r:new ArrayList<>(rooms.values())){
             if(!enabled || !rooms.containsKey(r.sector))break;
-            r.collect(game.freight);
+            if(r.failed){recovery.poll(r,false);continue;}
+            // Keep a legacy launch private until the source map and ledger can be published together.
+            if(r.hasCargo())saveSoon=true;
             r.drain(this);
             if(!enabled)break;
             if(rooms.get(r.sector)!=r)continue;
-            if(r.failed){game.suspend("Sector stopped: "+r.name);return;}
+            if(r.failed){recovery.poll(r,false);continue;}
             if(r.lost){
                 for(NetConnection c:new ArrayList<>(r.clients.values())){
                     lastMove.remove(c);
@@ -361,8 +362,19 @@ final class Parallel{
             }
         }
         if(saveSoon && enabled && game.running()){saveSoon=false;game.checkpointSafe();}
+        // Spread automatic recovery points over the interval between full saves.
+        long now=Time.millis();
+        if(enabled&&now>=nextRolling){
+            nextRolling=now+1500;
+            for(Room r:rooms.values())if(!r.failed&&!r.paused&&!r.lost&&now-r.lastSnapshot>=30000&&!Compat.legacyPads(r.sector.planet)){
+                r.lastSnapshot=now;
+                if(!game.saveRoom(r))Log.warn("Sector snapshot deferred @",r.name);
+                break;
+            }
+        }
     }
     void closeRooms(){
+        recovery.clear();
         enabled=false;arrival=null;revision++;stopped.clear();
         if(router!=null && net==router)net=router.base;
         if(game.running())Compat.refresh(state.getSector());
@@ -378,7 +390,7 @@ final class Parallel{
             if(game.running()){
                 if(!game.checkpointSafe())for(Room r:rooms.values())r.keep=true;
             }
-            else for(Room r:rooms.values())try{r.commit();}catch(Throwable t){Log.err(t);r.failed=true;}
+            else for(Room r:rooms.values())r.keep=true; // no coordinator world to seal a consistent group
         }finally{closing=true;try{closeRooms();}finally{closing=false;}}
     }
 }

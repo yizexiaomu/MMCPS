@@ -1,0 +1,21 @@
+from war import check
+import sys,time
+def atlas(v,mode,s,a,b,teams,act,war,inspect):
+ act(a,'N',1.5);inspect(a,'atlas','管理员','区块性能')
+ act(a,'shot warAtlas');a.expect('CHECK SCREEN warAtlas')
+ act(a,'act atlas-war-settings');inspect(a,'menu','交火上限','远征设置')
+ act(a,'button 交火上限');act(a,'button 3');s.cmd('war settings','交火上限 3')
+ act(a,'close');inspect(a,'atlas','管理员')
+ act(a,'act atlas-perf');inspect(a,'menu','刷新状态','分区存档与恢复')
+ act(a,'close');act(a,'act atlas-close')
+ act(b,'/planetmap',1.4);act(b,'act atlas-info');inspect(b,'atlas','只能前往己方区块')
+ act(b,'act atlas-war');assert '对战设置' not in inspect(b,'menu','队伍科技')
+ act(b,'close');act(b,'act atlas-back')
+ act(b,'/war fronts 7');s.cmd('war settings','交火上限 3')
+ act(a,'/war save',1.2)
+ s.cmd('fixture fault first','INJECTED')
+ s.expect('Sector recovered serpulo');time.sleep(4)
+ for p in (a,b):war(p,mode,'alive=true','players=2')
+ act(a,'/planetmap');inspect(a,'atlas','管理员')
+ print('PASS PvP atlas + live recovery',mode,v,flush=True)
+if __name__=='__main__':check(*sys.argv[1:],scenario=atlas)

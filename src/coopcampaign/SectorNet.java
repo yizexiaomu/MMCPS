@@ -52,11 +52,26 @@ final class SectorNet extends Net{
         }
         if(c.kicked||c.hasDisconnected||!c.hasConnected||c.player==null)return;
         String kind=packet.getClass().getSimpleName();
-        if(kind.equals("MenuChooseCallPacket") || kind.equals("ServerPacketReliableCallPacket")){
+        boolean hostMessage=false;
+        if(packet instanceof ServerPacketReliableCallPacket){
+            packet.handled();
+            String type=((ServerPacketReliableCallPacket)packet).type;
+            hostMessage=type!=null&&(type.startsWith("coop-")||visit.room.fingerprint.isEmpty());
+        }
+        if(kind.equals("MenuChooseCallPacket") || hostMessage){
             multi.refresh(c);
             multi.scope(visit.room.sector,()->base.handleServerReceived(c,packet));return;
         }
-        if(!packet.getClass().getName().startsWith("mindustry.gen.") || kind.equals("AdminRequestCallPacket"))return;
+        if(kind.equals("AdminRequestCallPacket"))return;
+        if(!packet.getClass().getName().startsWith("mindustry.gen.")){
+            if(visit.room.fingerprint.isEmpty() || packet.getClass().getClassLoader()==Packet.class.getClassLoader())return;
+            try{
+                java.io.ByteArrayOutputStream buf=new java.io.ByteArrayOutputStream();
+                packet.write(new arc.util.io.Writes(new java.io.DataOutputStream(buf)));
+                if(buf.size()<=65535)visit.room.queue("input",visit.id,Net.getPacketId(packet),buf.toByteArray());
+            }catch(RuntimeException ex){arc.util.Log.err(ex);}
+            return;
+        }
         try{
             Field f=payloads.get(packet.getClass());
             if(f==null){f=packet.getClass().getDeclaredField("DATA");f.setAccessible(true);payloads.put(packet.getClass(),f);}
