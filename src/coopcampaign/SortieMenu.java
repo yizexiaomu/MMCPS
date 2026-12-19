@@ -94,6 +94,16 @@ final class SortieMenu{
             text.append("\n双队强攻每批上限 · ").append(sum).append(" / ").append(limit==0?"不限数量":""+limit);
         }
         if(!supply&&method.equals("invade"))page.add("先遣机",()->amount("pilots",true,0));
+        int points=w.exp.budget(dest,w.side(p));
+        if(points>0)text.append("\n每批兵力点数 · ").append(AssaultManifest.preview(amounts)).append(" / ").append(points);
+        boolean hostile=relief||!supply&&(w.owns(dest,1-w.side(p))||w.siege&&!w.owners.containsKey(dest));
+        int warning=hostile?w.exp.optional("warning"):0;
+        int travel=Math.max(w.exp.optional("travel"),warning);
+        if(travel>0)text.append("\n预计抵达 ").append(travel).append("s");
+        if(warning>0)text.append(" · 进攻预警 ").append(warning).append("s");
+        if(!supply&&hostile&&w.exp.on("firstcd"))text.append("\n首波增援冷却 · ").append(w.exp.seconds("interval")).append("s");
+        int remaining=w.exp.remaining(dest,w.side(p),supply);
+        if(remaining>0)text.append("\n冷却剩余 ").append(remaining).append("s");
         text.append("\n").append(amounts);
         StringBuilder cmd=new StringBuilder(supply?"reinforce "+dest.id+(relief?" dir="+dir:""):method+" "+dest.id+" "+core+" dir="+dir+" kit="+kit);
         amounts.forEach((k,n)->cmd.append(" ").append(k).append("=").append(n));
@@ -119,10 +129,13 @@ final class SortieMenu{
             for(String id:amounts.keySet())if(id.startsWith(prefix)&&!ids.contains(id))ids.add(id);
         }else for(Item it:mindustry.Vars.content.items())if(Compat.allowed(it,serpulo))ids.add(it.name);
         Page page=menus.new Page(p);
-        menus.list(page,ids,pos,id->(units?id.substring(prefix.length())+" ×"+army.getOrDefault(id.substring(prefix.length()),0):id)+" → "+amounts.getOrDefault(id,0),
+        int points=w.exp.budget(dest,w.side(p));
+        menus.list(page,ids,pos,id->(units?id.substring(prefix.length())+" ×"+army.getOrDefault(id.substring(prefix.length()),0):id)+" → "+amounts.getOrDefault(id,0)+
+            (units&&points>0?" · "+AssaultManifest.cost(id.substring(prefix.length()))+" 点/个":""),
             id->amount(id,units,pos),n->pick(units,n));
         if(units&&assault()&&w.exp.on("joint"))page.add("选择其他区块",()->sources(0));
-        page.add("返回",()->show(""));page.show(units?"携带部队 #"+selected.id:"携带物资",ids.isEmpty()?"可调部队不足。":amounts.toString());
+        page.add("返回",()->show(""));page.show(units?"携带部队 #"+selected.id:"携带物资",ids.isEmpty()?"可调部队不足。":
+            (units&&points>0?"每批兵力点数 · "+AssaultManifest.preview(amounts)+" / "+points+"\n":"")+amounts);
     }
     void amount(String key,boolean units,int pos){
         Page page=menus.new Page(p);

@@ -18,6 +18,10 @@ python tests/smoke.py 160.8
 
 Find `MMCPS-Server-140-160.8.jar` and three `MMCPS-Client-*.jar` bands in `build/`. Copy a matching helper unchanged with a ZIP extension for Android. Internal IDs remain `coop-campaign-server` and `coop-tech-click`.
 
+## 0.1.4-dev3 settings and in-flight recovery
+
+Build both artifacts and prepare the game files first. See the [new controls](docs/expeditions.en.md) and [test commands](docs/testing-014-dev3.en.md). Pass the local dev2 balance revision server plugin path to `tests/upgrade_raid.py`.
+
 ## 0.1.4-dev2 joint assault tests
 
 [Test results](docs/testing-014-dev2.en.md) · [Joint assault guide](docs/expeditions.en.md)

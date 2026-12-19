@@ -1226,6 +1226,27 @@ U 单位 · B 建筑 · Q 收发队列 · R 恢复次数	U units · B buildings 
 前线增援	Frontline reinforcements
 出兵区块	Source sectors
 调兵	Troops sent
+运输与预警	Shipments and warnings
+开启	On
+每批兵力点数	Points per shipment
+兵力点数表	Unit point costs
+兵力点数超限	Shipment point limit exceeded
+兵力点数	Unit points
+点/个	pts each
+首波增援冷却	Initial reinforcement cooldown
+跨区运输秒数	Transit time (s)
+进攻预警秒数	Attack warning (s)
+进攻预警	Incoming attack
+预计抵达	ETA
+运输在途	In transit
+暂无在途运输。	No shipments in transit.
+该目标已有运输在途。	A shipment is already heading to that sector.
+运输退回	Shipment returned
+已退回各出发基地。	Units and supplies returned to their original bases.
+失守基地无法接收退回物资或部队。	Lost bases could not receive their returning units or cargo.
+先遣队抵达时开始计算增援间隔。	Start the reinforcement cooldown when the first assault arrives.
+发射与增援均按对战时间运输。	Launches and reinforcements travel on the match clock.
+仅向守方提示目标和剩余时间，运输不足时延后抵达。	Show defenders only the target and time left. Delay arrival if the trip is shorter than the warning.
 清空部队选择	Clear troop selection
 选择其他区块	Choose another sector
 全部出动	Send all available

@@ -119,7 +119,7 @@ final class Beachhead{
         for(Unit u:Groups.unit){
             int n=rest.getOrDefault(u.type.name,0);
             if(n==0||!eligible(u,t))continue;
-            result.add(u.type.name+":"+u.health+":"+ammo(u)+":"+u.id+":"+u.flag);
+            result.add(u.type.name+":"+u.health+":"+ammo(u)+":"+u.id+":"+u.flag+":"+u.tileX()+":"+u.tileY());
             if(n==1)rest.remove(u.type.name);else rest.put(u.type.name,n-1);
         }
         return rest.isEmpty()?result:null;
@@ -415,6 +415,9 @@ final class Beachhead{
         }
     }
     String receive(int i,Map<String,String> rec,List<String> soldiers,Map<String,Integer> cargo){
+        return receive(i,rec,soldiers,cargo,false);
+    }
+    String receive(int i,Map<String,String> rec,List<String> soldiers,Map<String,Integer> cargo,boolean checkOnly){
         Team t=b.teams[i];boolean supply=rec.get("mode").equals("supply"),relief=rec.get("mode").equals("relief");
         String core=rec.get("core"),kit=rec.get("kit"),dir=rec.get("dir");
         int r=radius(kit,core),limit=Integer.parseInt(rec.get("limit"));
@@ -453,6 +456,7 @@ final class Beachhead{
         }
         List<Tile> slots=slots(wave,t,center,dir,r,cap,attack);
         if(slots==null)return "无可用投送位置或超出单位上限。";
+        if(checkOnly)return "ok";
         if(attack){
             if(!relief)resume(rec); // Relief keeps the deadline, claim, refund and roster.
         }else if(supply)b.give(t,cargo);
@@ -465,6 +469,36 @@ final class Beachhead{
         }finally{state.rules.unitCap=old;}
         return attack&&!relief?"attack":"ok";
     }
+    // Return rejected shipments to the original sector without charging its factory cap.
+    // Reuse the departure tile if possible, otherwise find walkable ground near the core.
+    boolean repatriate(Team t,List<String> rows){
+        if(t.core()==null)return false;
+        List<Tile> sites=new ArrayList<>();
+        Tile core=t.core().tile;
+        List<Tile> backup=null;
+        for(String row:rows){
+            String[] f=row.split(":");
+            Tile tile=world.tile(Integer.parseInt(f[5]),Integer.parseInt(f[6]));
+            if(tile==null)tile=core;
+            if(!content.unit(f[0]).flying&&(tile.solid()||!tile.floor().hasSurface())){
+                if(backup==null){
+                    backup=new ArrayList<>();
+                    for(int x=core.x-18;x<=core.x+18;x++)for(int y=core.y-18;y<=core.y+18;y++){
+                        Tile k=world.tile(x,y);
+                        if(k!=null&&!k.solid()&&k.floor().hasSurface()&&world.getDarkness(x,y)<3f)backup.add(k);
+                    }
+                }
+                if(!backup.isEmpty())tile=backup.get(sites.size()%backup.size());
+            }
+            sites.add(tile);
+        }
+        int old=state.rules.unitCap;
+        try{
+            state.rules.unitCap=Math.max(old,Math.addExact(Groups.unit.size(),rows.size()));
+            unload(t,rows,sites);
+        }finally{state.rules.unitCap=old;}
+        return true;
+    }
     @SuppressWarnings("unchecked")
     Object command(String op,int i,Object[] a){
         Team t=b.teams[i];
@@ -473,7 +507,8 @@ final class Beachhead{
             case "war-pack":return AssaultManifest.pages(pack(t,(Map<String,Integer>)a[2]));
             case "war-commit":commit(t,AssaultManifest.flatten((List<List<String>>)a[2]));return true;
             case "war-scout":return new Survey(i,(Integer)a[2],true).scout();
-            case "war-receive":return receive(i,(Map<String,String>)a[2],AssaultManifest.flatten((List<List<String>>)a[3]),(Map<String,Integer>)a[4]);
+            case "war-return":return repatriate(t,AssaultManifest.flatten((List<List<String>>)a[2]));
+            case "war-check":case "war-receive":return receive(i,(Map<String,String>)a[2],AssaultManifest.flatten((List<List<String>>)a[3]),(Map<String,Integer>)a[4],op.equals("war-check"));
             case "war-resume":resume((Map<String,String>)a[2]);return true;
             case "war-snapshot":return snapshot();
             case "war-finish":return finish((Boolean)a[2],(Map<String,Integer>)a[3]);

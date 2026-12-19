@@ -25,6 +25,7 @@ final class WarMenu{
             if(war.exp.allowed(war.at(p),war.side(p)))
                 page.pair("远征进度",()->show(p,war.exp.status(war.side(p))),"缩为仅核心",()->confirm(p,"shrink","缩为仅核心"));
             else page.add("远征进度",()->show(p,war.exp.status(war.side(p))));
+            page.pair("运输与预警",()->act(p,"flights"),"兵力点数表",()->act(p,"points"));
         }
         if(Permissions.can(p,"war")){
             if(!war.active){
@@ -86,23 +87,26 @@ final class WarMenu{
         menus.list(page,new ArrayList<>(Expeditions.options.keySet()),pos,k->Expeditions.names.get(k)+" · "+modeName(war.exp.setting(k)),k->{
             Page q=menus.new Page(p);
             for(String v:Expeditions.options.get(k))q.add(modeName(v),()->expSettings(p,war.command(p,"exp "+k+" "+v),pos));
-            if(k.equals("attacksize"))q.add("自定义数量",()->customLimit(p,"",pos));
-            q.add("返回",()->expSettings(p,"",pos));q.show(Expeditions.names.get(k),modeName(war.exp.setting(k)));
+            if(Expeditions.customMax(k)>0)q.add("自定义数量",()->customLimit(p,k,"",pos));
+            String hint=k.equals("points")?Expeditions.pointTable:k.equals("firstcd")?"先遣队抵达时开始计算增援间隔。":
+                k.equals("travel")?"发射与增援均按对战时间运输。":k.equals("warning")?"仅向守方提示目标和剩余时间，运输不足时延后抵达。":"";
+            q.add("返回",()->expSettings(p,"",pos));q.show(Expeditions.names.get(k),modeName(war.exp.setting(k))+"\n"+hint);
         },n->expSettings(p,"",n));
         page.add("返回",()->settings(p,""));page.show("远征设置",notice);
     }
-    void customLimit(Player p,String digits,int pos){
+    void customLimit(Player p,String key,String digits,int pos){
         if(!Permissions.can(p,"war"))return;
         Page page=menus.new Page(p);
+        int max=Expeditions.customMax(key);
         for(int i=0;i<10;i+=2){
             String a=digits+i,b=digits+(i+1);
-            page.pair(""+i,()->customLimit(p,Expeditions.positive(a)>0?a:digits,pos),
-                ""+(i+1),()->customLimit(p,Expeditions.positive(b)>0?b:digits,pos));
+            page.pair(""+i,()->customLimit(p,key,Expeditions.positive(a)>0&&Expeditions.positive(a)<=max?a:digits,pos),
+                ""+(i+1),()->customLimit(p,key,Expeditions.positive(b)>0&&Expeditions.positive(b)<=max?b:digits,pos));
         }
-        page.pair("退格",()->customLimit(p,digits.isEmpty()?"":digits.substring(0,digits.length()-1),pos),
+        page.pair("退格",()->customLimit(p,key,digits.isEmpty()?"":digits.substring(0,digits.length()-1),pos),
             "返回",()->expSettings(p,"",pos));
-        if(!digits.isEmpty())page.add("确认",()->expSettings(p,war.command(p,"exp attacksize "+digits),pos));
-        page.show("双队强攻每批上限","× "+digits);
+        if(!digits.isEmpty())page.add("确认",()->expSettings(p,war.command(p,"exp "+key+" "+digits),pos));
+        page.show(Expeditions.names.get(key),"1–"+max+"\n× "+digits);
     }
     void supply(Player p,int pos){
         Page page=menus.new Page(p);

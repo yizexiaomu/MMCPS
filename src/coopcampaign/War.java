@@ -94,7 +94,7 @@ final class War{
     String key(Player p){return "member."+Lang.id(p);}
     int side(Player p){return Integer.parseInt(data.getProperty(key(p),"-1"));}
     int mask(Sector s){return owners.getOrDefault(s,0);}
-    int fights(){int n=exp.runs.size();for(int m:owners.values())if(m==3)n++;return n;}
+    int fights(){int n=exp.runs.size()+exp.transit.fronts();for(int m:owners.values())if(m==3)n++;return n;}
     boolean mayJoin(Sector s,int i){return owns(s,i)||exp.allowed(s,i);}
     boolean owns(Sector s,int i){return i>=0 && (mask(s)&(1<<i))!=0;}
     Sector at(Player p){Parallel.Visit v=hub.moved.get(p.con);return v==null?null:v.room.sector;}
@@ -116,6 +116,9 @@ final class War{
             boolean admin=Permissions.can(p,"war");
             if(op.isEmpty()||op.equals("status"))return status();
             if(op.equals("exp"))return exp.settings(a,admin);
+            if(op.equals("points"))return a.length==1?Expeditions.pointTable:
+                a.length==2&&content.unit(a[1])!=null?a[1]+" · 兵力点数 "+AssaultManifest.cost(a[1]):"/war points [unit]";
+            if(op.equals("flights")&&p==null)return active?exp.transit.report(-1):"星球对战未开启。";
             if(op.equals("price")&&a.length==3&&Arrays.asList("basic","guard","outpost").contains(a[2]))return price(a[1])+" · "+a[2]+" + "+Expeditions.kitCost(a[2]);
             if(op.equals("price")&&a.length<=2)return price(a.length==1?"shard":a[1]);
             if(op.equals("settings"))return "区块上限 "+hub.max+" · 初始科技 "+get("tech","starter")+" · 红方科技 "+get("deftech","starter")+" · 交火上限 "+limit()+" · 进攻补给 "+get("aid","0");
@@ -166,6 +169,7 @@ final class War{
                 return "可调部队 #"+s.id+" "+exp.army(p,s);
             }
             if(op.equals("raids"))return exp.status(i);
+            if(op.equals("flights"))return exp.transit.report(i);
             if(op.equals("scout")&&a.length>=2&&a.length<=4)return exp.scout(p,game.resolve(Planets.serpulo,a[1]),a.length>2?a[2]:"shard",a.length>3?a[3]:"basic");
             if(op.equals("tree")||op.equals("available"))return techStatus(p);
             if(op.equals("cost")&&a.length==2)return costInfo(i,a[1]);
@@ -272,6 +276,8 @@ final class War{
         Sector s=game.resolve(Planets.serpulo,data.getProperty(key(p)+".sector",""+first.id));
         if(!mayJoin(s,side))for(Sector x:owners.keySet())if(owns(x,side)){s=x;break;}
         Lang.send(p,travel(p,s));
+        String shipments=exp.transit.status(side,null);
+        if(!shipments.isEmpty())Lang.send(p,shipments.trim());
     }
     String travel(Player p,Sector s){
         int side=side(p);
@@ -302,7 +308,7 @@ final class War{
     boolean unlocked(int i,String name){return tech.get(i).contains("*")||tech.get(i).contains(name);}
     boolean allowed(Sector s){return s!=null && s.planet==Planets.serpulo && (s.preset==null||presets.contains(s.preset.name));}
     boolean reachable(Sector from,Sector s,int i){
-        if(from==null||!owns(from,i)||!allowed(s)||s==from||owns(s,i)||exp.runs.containsKey(s)||siege&&i!=0)return false;
+        if(from==null||!owns(from,i)||!allowed(s)||s==from||owns(s,i)||exp.runs.containsKey(s)||exp.transit.busy(s,i,false)||siege&&i!=0)return false;
         return from.near().contains(s)||s.preset!=null&&unlocked(i,s.preset.name);
     }
     String targets(Player p){
@@ -381,6 +387,7 @@ final class War{
             try(InputStream in=Files.newInputStream(saves.dir.resolve("match.properties"))){stable.load(in);}
             for(String k:data.stringPropertyNames())if(k.startsWith("member."))stable.setProperty(k,data.getProperty(k));
             data.clear();data.putAll(stable);
+            exp.transit.load();
             for(int i=0;i<2;i++){
                 tech.get(i).clear();tech.get(i).addAll(Arrays.asList(data.getProperty("tech."+i).split(",")));
                 for(Room r:rooms.values())r.queue("war-tech",i,String.join(",",tech.get(i)));
@@ -469,6 +476,7 @@ final class War{
             adjudicate();
             if(winner<0)for(Player p:new ArrayList<>(hub.players()))if(at(p)!=null&&!mayJoin(at(p),side(p))){moves.remove(p.con);admit(p);}
         }
+        if(!paused&&winner<0&&!unresolved)exp.transit.update();
         if(changed||Time.millis()-lastSave>60000)try{save();}catch(Exception e){
             lastSave=Time.millis();
             if(rooms.values().stream().noneMatch(r->r.failed))paused=true;

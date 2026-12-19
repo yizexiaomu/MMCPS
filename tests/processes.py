@@ -7,7 +7,7 @@ def run(v):
   root=Path(tmp)/'config';mods=root/'mods';mods.mkdir(parents=True);shutil.copy2(servermod,mods)
   def start():
    s=Process(tmp,log,'-Xmx1800m','-jar',stock/(v+'.jar'),'config port '+available_port())
-   s.expect('MMCPS 0.1.4-dev2',45);return s
+   s.expect('MMCPS 0.1.4-dev3',45);return s
   s=start()
   def pid(loc):
    s.cmd('campprocess status','新分区默认模式')

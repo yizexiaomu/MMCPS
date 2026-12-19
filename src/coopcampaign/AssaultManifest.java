@@ -14,7 +14,26 @@ final class AssaultManifest{
     final Map<Sector,Map<String,Integer>> requests=new LinkedHashMap<>();
     final Map<Room,List<List<String>>> packs=new LinkedHashMap<>();
     final List<List<String>> wave=new ArrayList<>();
-    long requested,total;
+    long requested,total,points;
+    // Standard Serpulo production chains. Unknown units pay the top tier to avoid
+    // a cheap bypass if a content mod extends the planet's production tree.
+    static int cost(String type){
+        switch(type){
+            case "alpha":case "dagger":case "nova":case "crawler":case "flare":case "mono":return 1;
+            case "mace":case "pulsar":case "atrax":case "horizon":case "poly":return 2;
+            case "fortress":case "quasar":case "spiroct":case "zenith":case "mega":return 4;
+            case "scepter":case "vela":case "arkyid":case "antumbra":case "quad":return 12;
+            default:return 32;
+        }
+    }
+    static long preview(Map<String,Integer> amounts){
+        long result=amounts.getOrDefault("pilots",0);
+        for(Map.Entry<String,Integer> e:amounts.entrySet()){
+            String k=e.getKey();
+            if(k.startsWith("unit.")||k.startsWith("from."))result+=(long)cost(k.substring(k.lastIndexOf('.')+1))*e.getValue();
+        }
+        return result;
+    }
     // Page the manifest instead of making the IPC collection bound a gameplay limit.
     static List<List<String>> pages(List<String> rows){
         if(rows==null)return null;
@@ -57,7 +76,9 @@ final class AssaultManifest{
     }
     // The caller holds every participant from this point through the joint checkpoint.
     @SuppressWarnings("unchecked")
-    String prepare(int max,int pilots){
+    String prepare(int max,int pilots,int budget){
+        points=pilots;
+        if(budget>0&&points>budget)return "兵力点数超限 "+points+" / "+budget;
         for(Map.Entry<Sector,Map<String,Integer>> entry:requests.entrySet()){
             Room r=w.rooms.get(entry.getKey());
             if(r==null||r.failed||((Integer)r.call("war-mask",team)&(1<<team))==0)return "出发基地已失守。";
@@ -70,6 +91,8 @@ final class AssaultManifest{
                     unit.setValue(n);
                 }
             }
+            for(Map.Entry<String,Integer> unit:needs.entrySet())points+=(long)cost(unit.getKey())*unit.getValue();
+            if(budget>0&&points>budget)return "兵力点数超限 "+points+" / "+budget;
             List<List<String>> pack=(List<List<String>>)r.call("war-pack",team,needs);
             if(pack==null)return "可调部队不足。 #"+r.sector.id;
             for(List<String> page:pack)total+=page.size();

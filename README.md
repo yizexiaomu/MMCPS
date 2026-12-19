@@ -4,7 +4,9 @@ Mindustry Multithreaded Campaign & PvP Server
 
 **[下载已发布版 v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · **简体中文** · [English](README.en.md) · [安装与指令](docs/guide.md) · [服务器管理](docs/operations.md) · [测试记录](docs/testing-013.md) · [发展规划](ROADMAP.md)
 
-> **当前分支为 0.1.4-dev2，本地开发版。** 下方 GitHub 下载链接仍是 0.1.3。试用新功能请使用本地开发包或[从源码构建](BUILD.md)，并备份完整的 `config`。
+> **当前分支为 0.1.4-dev3，本地开发版。** 下方 GitHub 下载链接仍是 0.1.3。试用新功能请使用本地开发包或[从源码构建](BUILD.md)，并备份完整的 `config`。
+
+> **dev3 远征设置** 继承 dev2 攻防修复。新增每批兵力点数、首波增援冷却、跨区运输时间和进攻预警。四项默认关闭。管理员在 **PvP → 对战设置 → 远征设置 → 下一页** 修改，队员用 `/war flights` 查看运输和预警。[操作示例及退运规则](docs/expeditions.md) · [测试记录](docs/testing-014-dev3.md)
 >
 > **双队联合强攻** 可从多个已加载基地一次调兵。打开 **PvP → 对战设置 → 远征设置 → 下一页 → 双队强攻每批上限**，选择 **不限数量**，或输入 `/war exp attacksize unlimited`。默认沿用原上限。参见[部署与增援](docs/expeditions.md)、[防线对照测试](docs/testing-014-dev2.md)和[攻防平衡复测与修复记录](docs/balance-dev2.md)。
 >

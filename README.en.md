@@ -4,7 +4,9 @@
 
 [Getting started](docs/guide.en.md) · [Landing pads](docs/landing-pads.en.md) · [Campaign PvP](docs/pvp.en.md) · [Expeditions](docs/expeditions.en.md) · [Recovery and mods](docs/recovery.en.md) · [Build and test](BUILD.en.md) · [Earlier tests](docs/testing.en.md)
 
-> **This branch contains the local 0.1.4-dev2 build.** GitHub download links below still point to 0.1.3. Use the local artifacts or [build from source](BUILD.en.md). Back up the entire `config` directory first.
+> **This branch contains the local 0.1.4-dev3 build.** GitHub download links below still point to 0.1.3. Use the local artifacts or [build from source](BUILD.en.md). Back up the entire `config` directory first.
+
+> **dev3 expedition settings** retain the dev2 balance fixes. Points per shipment, initial reinforcement cooldown, transit time and attack warnings all default to off. Admins can open **PvP → Match settings → Expedition settings → Next**. Use `/war flights` to check shipments and warnings. [Examples and returns](docs/expeditions.en.md) · [Test results](docs/testing-014-dev3.en.md)
 >
 > **Joint assaults in duel** combine troops from several loaded sectors. Under **PvP → Match settings → Expedition settings → Next → Duel assault batch limit**, select **Unlimited** or enter `/war exp attacksize unlimited`. The standard limit remains the default. See [deployment and reinforcements](docs/expeditions.en.md), [combat trials](docs/testing-014-dev2.en.md) and the [balance review and fixes](docs/balance-dev2.en.md).
 >

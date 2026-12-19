@@ -31,7 +31,7 @@ def check(v='160.8',mode='duel',scenario=None):
    act(p,'map');act(p,'act atlas-parallel')
   def stats(p,*expect):return check(p,'stats',*expect)
   try:
-   s=host()
+   s=host();s.testdir=Path(tmp)
    if os.environ.get('MMCPS_TEST_PROCESS')=='1':s.cmd('campprocess mode process','独立进程')
    if scenario:
     s.cmd('war tech all','下局生效');s.cmd('war deftech all','下局生效')
@@ -54,6 +54,7 @@ def check(v='160.8',mode='duel',scenario=None):
     scenario(v,mode,s,a,b,teams,act,war,check)
     if (Path(tmp)/"warAtlas.png").exists():shutil.copy2(Path(tmp)/"warAtlas.png",d)
     assert not any("[E]" in l and "Injected sector failure" not in l and
+        not (scenario.__name__=='interrupt' and 'IllegalStateException: Sector serpulo ' in l and l.endswith(' / war-receive')) and
         not (scenario.__name__=='joint' and os.environ.get('MMCPS_TEST_ROLLBACK')=='1' and
              'IllegalStateException: Sector serpulo ' in l and l.endswith(' / war-commit')) for l in s.lines)
     print("PASS",scenario.__name__,mode,v,flush=True)

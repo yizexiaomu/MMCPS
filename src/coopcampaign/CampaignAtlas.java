@@ -110,6 +110,8 @@ final class CampaignAtlas{
             "\n交火 "+w.fights()+"/"+w.fronts+" · 区块上限 "+w.hub.max+"\n\n"+
             (w.exp.runs.containsKey(target)?"先遣作战":w.mask(target)==3?"交火":w.mask(target)==0?"无人占领":w.team(w.mask(target)==1?0:1))+
             "\n"+(target==here?"队伍所在区块":allowed?"己方区块":launch?"可发射区块":"目标不可用。");
+        String flights=w.exp.transit.status(side,target);
+        if(!flights.isEmpty())detail+="\n"+flights.trim();
         if(Permissions.can(p,"perf")&&w.rooms.containsKey(target))detail+="\n\n[accent]区块性能[]\n"+w.hub.monitor.line(target);
         Call.clientPacketReliable(p.con,channel,w.epoch+" serpulo "+id+" "+(Permissions.can(p,"war")?1:0)+" "+
             (target!=here&&allowed?"1":launch?"2":"0")+" "+codes+"\n"+Lang.text(p,detail));

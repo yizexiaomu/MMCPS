@@ -2,6 +2,10 @@
 
 [English](BUILD.en.md)
 
+## 0.1.4-dev3 远征设置与在途恢复
+
+先构建双端并准备下文的游戏文件。[新设置](docs/expeditions.md)和[测试记录](docs/testing-014-dev3.md)列出了复测命令。`tests/upgrade_raid.py` 的参数是本地 dev2 修订版服务端插件路径。
+
 ## 0.1.4-dev2 双队联合强攻测试
 
 [测试结果](docs/testing-014-dev2.md) · [联合强攻操作](docs/expeditions.md)

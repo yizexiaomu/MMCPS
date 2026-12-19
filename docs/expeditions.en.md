@@ -1,8 +1,27 @@
-# Serpulo expeditions · 0.1.4-dev2
+# Serpulo expeditions · 0.1.4-dev3
 
 [简体中文](expeditions.md) · [Campaign guide](guide.en.md) · [Serpulo PvP](pvp.en.md)
 
-Back up the entire config directory before upgrading. Use the 0.1.4-dev2 helper for the PvP globe or use the built-in menus and commands. An older server cannot safely resume a checkpoint with a pending expedition.
+Back up the entire config directory before upgrading. Use the 0.1.4-dev3 helper for the PvP globe or use the built-in menus and commands. An older server cannot safely resume a checkpoint with a pending expedition.
+
+## Optional dev3 rules
+
+Duel and siege share these options. Co-op remains unchanged. All four default to off. As an admin, open **Match settings → Expedition settings → Next** from the PvP globe or use `/war` on a stock client. Omit the slash in the server console. Use `/war exp` to inspect the persistent server settings. Changes apply to new orders.
+
+| Menu | Example | Disable | Behavior |
+| --- | --- | --- | --- |
+| Points per shipment | `/war exp points 128` | `/war exp points off` | Any positive 32-bit integer. Count all sources and temporary aircraft together on launches, relief and defensive supply |
+| Initial reinforcement cooldown | `/war exp firstcd on` | `/war exp firstcd off` | Start the team and target cooldown when the advance party arrives. The interval defaults to 90 seconds. Use `/war exp interval 60` for 60 seconds |
+| Transit time | `/war exp travel 30` | `/war exp travel off` | 1 to 3,600 seconds for core launches, assaults, reinforcements and cargo. Travel time is fixed regardless of distance |
+| Attack warning | `/war exp warning 10` | `/war exp warning off` | 1 to 3,600 seconds. Defenders see the target and time left for hostile landings and advance-party reinforcements. Sources, unit types and quantities stay private |
+
+**Points and unit counts apply separately.** A T1 to T5 unit costs 1, 2, 4, 12 or 32 points, respectively. Temporary aircraft cost one. Eligible unknown types count as 32. Use `/war points` for the table or `/war points eclipse` to check a unit. The picker and confirmation page show the total. The server resolves `all` against actual stock. To cap duel assaults by points alone, use `/war exp attacksize unlimited` and `/war exp points 128`. Sixteen Zeniths and two Eclipses spend exactly 128 points. Ordinary landings, friendly resupply and siege retain their standard count and capacity rules. Pre-landing relief keeps the initial assault's batch and point budget.
+
+**Timing.** With a 30-second trip and a 10-second warning, defenders receive the alert 20 seconds after dispatch. If warnings are enabled alone or exceed the trip duration, a hostile shipment waits at least the warning period. Friendly supplies and neutral launches do not trigger enemy alerts. The initial cooldown, assault deadline and control clock start after arrival. Match pause and server downtime freeze transit. Resume continues the saved countdown.
+
+**Tracking.** Use **Shipments and warnings** under `/war`, select a sector on the globe or enter `/war flights`. Friendly reports show origin, target, ETA, regular troop count and points. Defenders get only the warning during its window. The console shows both sides. A team can have one shipment in transit per destination. Its opponent may send supplies independently. A new hostile landing reserves one front at dispatch. Follow-up relief needs no extra slot. Involved worlds stay loaded during transit.
+
+**Accounting.** The server checks landing space, stock and limits before removing troops and collecting the core, prefab, cargo and pilot costs. Delivery checks ownership, space, storage and the identity of any ongoing raid again. If a shipment can no longer arrive, fees return to the launching base and troops to their respective sources. A fallen base cannot receive returns. Combat casualties after arrival follow the ordinary rules. Transit models time without manual interception. Back up the whole `config` directory and avoid downgrading with pending shipments.
 
 ## Joint assaults in duel
 
@@ -30,9 +49,9 @@ This example sends 24 Zeniths from the current sector, 16 from Frozen Forest and
 - The initiating base must qualify for the launch and pay for one core, cargo and prefab. Supporting bases need a live sector and a friendly core. Visit a sleeping sector to wake it. The player needs `fight`. Inspect a friendly force with `/war army sector`. When sending from the battlefield, `unit.type` draws from the original launch base and `from.sector.type` selects a different source.
 - The server checks actual units, health, ammunition, research and control state. A shortage, a duplicate selection of one type at one source or insufficient legal arrival space rejects the whole shipment. On success all sources and the target commit together. Lost units stay lost.
 - Unlimited deployment still requires available troops and legal arrival tiles. Survivors can stay above the normal production cap. Factories keep their usual restrictions. Larger forces increase simulation, network and save costs. Try a finite limit first.
-- The setting applies to explicit assaults against enemy-held sectors in duel, including a server policy requiring assault. Automatic landings, normal friendly resupply and siege retain their standard limits. Troops arrive in one batch. There is no simulated inter-sector flight or interception.
+- The count setting applies to explicit assaults against enemy-held sectors in duel, including a server policy requiring assault. Automatic landings, normal friendly resupply and siege retain their standard limits. Troops arrive in one batch after any configured delay.
 
-If the original launch base falls, use **Joint assault** or `from.sector.type` to select another loaded friendly base from the front. `unit.type` never silently draws from another base. No reinforcement or downsizing is allowed after a wipeout, timeout or pending settlement. The first assault leaves the reinforcement timer unused. A successful relief shipment starts that timer, so the batch limit does not cap total troops on the battlefield.
+If the original launch base falls, use **Joint assault** or `from.sector.type` to select another loaded friendly base from the front. `unit.type` never silently draws from another base. No reinforcement or downsizing is allowed after a wipeout, timeout or pending settlement. By default the first assault leaves the timer unused. Enable **Initial reinforcement cooldown** to prevent an immediate second batch. The batch limit does not cap total troops on the battlefield.
 
 [See the 90 controlled trials and multiplayer checks](testing-014-dev2.en.md) · [Balance review](balance-dev2.en.md)
 

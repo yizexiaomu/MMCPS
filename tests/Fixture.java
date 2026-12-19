@@ -38,16 +38,17 @@ public class Fixture extends Plugin{
                     else room.executor.execute(()->{try{Thread.sleep(a[0].equals("hang")?15000:3200);}catch(InterruptedException ex){Thread.currentThread().interrupt();}});
                     Log.info("INJECTED @",room.name);return;
                 }
-                if(a[0].equals("failcommit")){
+                if(a[0].equals("failcommit")||a[0].equals("failarrival")){
                     Room r=game.war.rooms.get(game.resolve(Planets.serpulo,a[1]));
                     java.lang.reflect.Field field=Room.class.getDeclaredField("entry");field.setAccessible(true);
                     java.util.function.Function<Object[],Object> fn=r.entry;
                     field.set(r,(java.util.function.Function<Object[],Object>)(v->{
                         Object result=fn.apply(v);
-                        if(v[0].equals("war-commit"))throw new IllegalStateException("Injected unit commit failure");
+                        if(a[0].equals("failcommit")&&v[0].equals("war-commit"))throw new IllegalStateException("Injected unit commit failure");
+                        if(a[0].equals("failarrival")&&v[0].equals("war-receive"))throw new IllegalStateException("Injected arrival failure");
                         return result;
                     }));
-                    Log.info("FIXTURE failcommit");return;
+                    Log.info("FIXTURE @",a[0]);return;
                 }
                 if(a[0].startsWith("army:")||a[0].equals("lose")||a[0].equals("forces")||a[0].equals("occupy")||a[0].equals("wipe")||a[0].equals("block")||a[0].equals("clear")||a[0].equals("count")){
                     Room r=game.war.rooms.get(a[1].equals("first")?game.war.first:game.resolve(Planets.serpulo,a[1]));

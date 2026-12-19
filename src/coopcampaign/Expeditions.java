@@ -12,6 +12,8 @@ import static mindustry.Vars.*;
 /** Coordinator-side ledger. A pending order, both maps and each cooldown share one checkpoint. */
 final class Expeditions{
     final War w;
+    final Transit transit;
+    static final String pointTable="兵力点数表 · T1 ×1 · T2 ×2 · T3 ×4 · T4 ×12 · T5 ×32 · 先遣机 ×1";
     final Map<Sector,Map<String,String>> runs=new LinkedHashMap<>();
     final Map<String,Long> scouting=new HashMap<>();
     long ticks;
@@ -32,17 +34,30 @@ final class Expeditions{
         setting("size","每批兵力上限","core 4 8 12 16 24 32");
         setting("attacksize","双队强攻每批上限","inherit 32 64 128 256 512 unlimited");
         setting("joint","多区联合强攻","on off");
+        setting("points","每批兵力点数","off 32 64 128 256 512 1024");
+        setting("firstcd","首波增援冷却","off on");
+        setting("travel","跨区运输秒数","off 5 10 15 30 60 120");
+        setting("warning","进攻预警秒数","off 5 10 15 30 60 120");
     }
-    Expeditions(War w){this.w=w;}
+    Expeditions(War w){this.w=w;transit=new Transit(this);}
     String setting(String k){return w.get("exp-"+k,options.get(k).get(0));}
     boolean on(String k){return "on".equals(setting(k));}
     int seconds(String k){return Integer.parseInt(setting(k));}
+    int optional(String k){return setting(k).equals("off")?0:seconds(k);}
+    int budget(Sector target,int team){
+        return allowed(target,team)?Integer.parseInt(runs.get(target).getOrDefault("budget","0")):optional("points");
+    }
+    static int customMax(String key){
+        if(key.equals("travel")||key.equals("warning"))return 3600;
+        return key.equals("attacksize")||key.equals("points")?Integer.MAX_VALUE:0;
+    }
     String settings(String[] a,boolean admin){
         if(a.length>1){
             if(!admin)return "仅管理员可以修改对战设置。";
             if(a.length!=3||!options.containsKey(a[1]))return "/war exp "+options;
-            if(!options.get(a[1]).contains(a[2])&&!(a[1].equals("attacksize")&&positive(a[2])>0))
-                return a[1].equals("attacksize")?"/war exp attacksize inherit | unlimited | N":"/war exp "+options;
+            int n=positive(a[2]);
+            if(!options.get(a[1]).contains(a[2])&&!(n>0&&n<=customMax(a[1])))
+                return "/war exp "+a[1]+" "+options.get(a[1])+(customMax(a[1])>0?" | 1–"+customMax(a[1]):"");
             if(a[1].equals("hold")&&Integer.parseInt(a[2])>=seconds("timeout")||a[1].equals("timeout")&&Integer.parseInt(a[2])<=seconds("hold"))return "控制时间必须小于强攻时限。";
             if(a[1].equals("mode")&&a[2].equals("assault")&&!on("troops")||
                 a[1].equals("troops")&&a[2].equals("off")&&setting("mode").equals("assault"))return "强攻需要开启携带部队。";
@@ -62,12 +77,12 @@ final class Expeditions{
         return w.siege||s.equals("inherit")?fallback:s.equals("unlimited")?0:Integer.parseInt(s);
     }
     boolean front(Sector s,int side){return !w.siege&&allowed(s,side)&&on("joint")&&on("supply")&&on("troops");}
-    void reset(){runs.clear();ticks=0;scouting.clear();}
+    void reset(){runs.clear();ticks=0;scouting.clear();transit.clear();}
     Sector source(Map<String,String> v){return Planets.serpulo.sectors.get(Integer.parseInt(v.get("from")));}
     int side(Map<String,String> v){return Integer.parseInt(v.get("side"));}
     boolean allowed(Sector s,int i){return runs.containsKey(s)&&side(runs.get(s))==i;}
     boolean pinned(Sector s){
-        if(runs.containsKey(s))return true;
+        if(runs.containsKey(s)||transit.pinned(s))return true;
         for(Map<String,String> v:runs.values())if(source(v)==s)return true;
         return false;
     }
@@ -80,6 +95,7 @@ final class Expeditions{
         return (int)Math.max(0,(end-ticks+59)/60);
     }
     void checkpoint(Collection<Room> selected){
+        transit.checkpoint();
         w.data.setProperty("exp-clock",""+ticks);
         w.data.keySet().removeIf(k->k.toString().startsWith("raid."));
         runs.forEach((s,v)->{
@@ -93,6 +109,7 @@ final class Expeditions{
     }
     void restore()throws Exception{
         ticks=Long.parseLong(w.data.getProperty("exp-clock","0"));
+        transit.load();
         for(String k:w.data.stringPropertyNames())if(k.startsWith("raid.")){
             String[] f=k.split("\\.",3);
             Sector s=Planets.serpulo.sectors.get(Integer.parseInt(f[1]));
@@ -104,6 +121,7 @@ final class Expeditions{
             Room r=w.open(e.getKey(),false,side(v),"stage");
             r.call("war-resume",side(v),v);
         }
+        transit.reopen();
     }
     void saveAmounts(Map<String,String> v,String kind,Map<String,Integer> m){m.forEach((k,n)->v.put(kind+"."+k,""+n));}
     Map<String,Integer> amounts(Map<String,String> v,String kind){
@@ -158,7 +176,7 @@ final class Expeditions{
         }finally{r.release();src.release();}
     }
     String status(int i){
-        StringBuilder s=new StringBuilder();
+        StringBuilder s=new StringBuilder(transit.status(i,null));
         runs.forEach((to,v)->{if(i==side(v))s.append("#").append(source(v).id).append(" → #").append(to.id).append(" · ").append(w.rooms.get(to).call("war-progress",i)).append("\n");});
         return s.length()==0?"暂无先遣队。":s.toString();
     }
@@ -201,6 +219,7 @@ final class Expeditions{
         boolean supply=a[0].equalsIgnoreCase("reinforce"),forced=a[0].equalsIgnoreCase("invade");
         Sector from=w.at(p);int i=w.side(p);
         boolean relief=supply&&front(to,i);
+        if(transit.busy(to,i,supply))return "该目标已有运输在途。";
         // A commander on the beachhead can draw solely from an explicitly named
         // surviving base. Unqualified unit.* always means the original launch base.
         boolean onFront=relief&&from==to;
@@ -267,6 +286,9 @@ final class Expeditions{
         order.put("id",UUID.randomUUID().toString());order.put("from",""+from.id);order.put("side",""+i);
         order.put("core",core);order.put("kit",kit);order.put("dir",dir);order.put("pilots",""+pilots);
         order.put("limit",""+max);order.put("hold",setting("hold"));order.put("timeout",setting("timeout"));
+        int points=budget(to,i);
+        order.put("budget",""+points);
+        order.put("firstcd",""+(on("firstcd")?seconds("interval"):0));
         order.put("mode",relief?"relief":supply?"supply":forced?"assault":setting("mode"));
         if(relief)order.put("raid",runs.get(to).get("id"));
         saveAmounts(order,"refund",price);
@@ -294,20 +316,33 @@ final class Expeditions{
                 if(bonus>0)for(String item:new String[]{"copper","lead"})cargo.put(item,Math.min(load.findCore().itemCapacity,cargo.getOrDefault(item,0)+bonus));
             }
             saveAmounts(order,"cargo",cargo);
-            String error=manifest.prepare(max,pilots);
+            String error=manifest.prepare(max,pilots,points);
             if(error!=null)return error;
+            boolean hostile=relief||!supply&&(live&(1<<(1-i)))!=0;
+            int warning=hostile?optional("warning"):0,delay=Math.max(optional("travel"),warning);
+            if(delay>0){
+                String preflight=(String)dst.call("war-check",i,order,manifest.wave,cargo);
+                if(!preflight.equals("ok"))return preflight;
+            }
             // A failed handoff must restore freshly manufactured units too, even before autosave.
-            if(assault||relief)w.save(affected);
+            if(assault||relief||delay>0)w.save(affected);
             writing=true;
             if(!(Boolean)src.call("war-pay",i,price)){writing=false;return "发射物资不足 "+price;}
+            if(delay>0){
+                manifest.commit();
+                Transit.Flight flight=transit.add(to,order,manifest,price,delay,warning,hostile);
+                accepted=true;
+                w.save(affected);writing=false;
+                transit.warn(flight);
+                return flight.receipt();
+            }
             String result=(String)dst.call("war-receive",i,order,manifest.wave,cargo);
             if(!result.equals("attack")&&!result.equals("ok")){
                 src.call("war-give",i,price);writing=false;return result;
             }
             manifest.commit();
             accepted=true;
-            if(result.equals("attack"))runs.put(to,order);
-            else if(supply||live!=0)stamp(to,i,true);
+            arrived(to,order,result,live);
             w.owners.put(to,dst.refreshMask());w.reconcile=true;
             w.save(affected);writing=false;
             String summary=" · 调兵 "+manifest.total+" · 出兵区块 "+manifest.packs.size();
@@ -321,7 +356,15 @@ final class Expeditions{
         }finally{
             if(writing)w.abort(affected);
             if(locked!=null)locked.close();
-            if(fresh&&!accepted&&!writing){w.owners.remove(to);w.rooms.remove(to);dst.close();}
+            if(fresh&&!accepted&&!writing){w.owners.remove(to);w.data.remove("own."+to.id);w.rooms.remove(to);dst.close();}
         }
+    }
+    void arrived(Sector to,Map<String,String> order,String result,int live){
+        int team=side(order);
+        if(result.equals("attack")){
+            runs.put(to,order);
+            int interval=Integer.parseInt(order.getOrDefault("firstcd","0"));
+            if(interval>0)w.data.setProperty(cooldown(to,team,true),""+(ticks+60L*interval));
+        }else if(live!=0||order.get("mode").equals("relief"))stamp(to,team,true);
     }
 }
