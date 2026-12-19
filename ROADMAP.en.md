@@ -6,11 +6,36 @@
 | --- | --- | --- | --- | --- |
 | 0.1.2 | Sector reliability | Fault isolation, automatic reconstruction, transactional saves, content mod loading, performance panel and PvP planet map | Highest | Released |
 | 0.1.3 | Long-running servers | Sleep and wake, pinning, adaptive scheduling, map history and rollback, profiling, mod diagnostics, chat, player management, roles, launches from live sectors and routes out of duel spawns | Highest | Released |
-| 0.1.4 | Optional processes | Keep single-sector and threaded play. Add separate JVMs, supervision and recovery, transfers across processes, a common ledger and permissions, heap limits, hot restart and a remote worker interface | Highest | Local 0.1.4-dev3 |
+| 0.1.4 | Optional processes | Keep single-sector and threaded play. Add separate JVMs, supervision and recovery, transfers across processes, a common ledger and permissions, heap limits, hot restart and a remote worker interface | Highest | [0.1.4-dev3 prerelease](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.4-dev3) |
+| TBD | [Cross-sector synchronization](#cross-sector-synchronization) | Asynchronous disk writes, separate transaction queues, incremental saves, message priorities and latency monitoring | High | Planned |
 | 0.1.5 | Teamwork | Show players, attacks, stock, production, freight and power on the strategic map. Add search and markers. Optional logistics rules cover requests, reserves, multiple destinations, priorities, alerts and history. Assign capture, production, transport and defense tasks | High | Planned |
 | 0.2.0 | Planetary warfare | Multiple factions, separate economies and technology, capital relocation, diplomacy and trade, intelligence, fog of war, expedition fleets, supply and blockades, multiple fronts, postwar control, offline protection and mobilization periods | Highest | Planned |
 | 0.2.1 | Web administration | Resource monitoring, maps and sectors, players, mods, allowlists, bans, logs, scheduled backups and a console. Local access by default, authentication for remote access | High | Planned |
 | 0.3.0 | Multi-host deployment | Automate placement, load-based migration and failover across physical servers | Medium | Planned |
+
+## Cross-sector synchronization
+
+**Keep messages moving during joint deployments and saves.** In short local dev3 tests with 12 sectors, median probe latency at idle was about 8–9 ms. When 11 bases sent a total of 1,100 Flares to one battlefield, probe latency peaked at about 3,201 ms in the threaded run and 751 ms in the separate-JVM run. The sample is too small to rank the modes reliably.
+
+| Planned work | Implementation and checks |
+| --- | --- |
+| Latency monitoring | Show mean, P95, P99 and peak latency by sector and execution mode in `/campperf` and the admin panel. Track queue time, sector processing and save commits separately |
+| Asynchronous disk writes | Capture consistent snapshots on each sector’s simulation thread. Write, verify and back them up in the background. Keep the coordinator available for unrelated messages and confirm transactions only after a durable commit |
+| Separate transaction queues | Run transactions in parallel when their sectors and ledger entries are disjoint. Serialize operations on the same inventory or order to prevent duplicate charges and deliveries |
+| Incremental saves | Keep periodic full snapshots and record changes to sectors and ledger entries between snapshots. Verify that replay after restart produces the same state as a full save |
+| Message priorities | Prioritize combat events, player actions and attack warnings. Coalesce outdated statistics while preserving event order for each shipment. Keep freight and regular messages moving during sustained combat |
+
+### Latency targets and verification
+
+These are planned targets. Time each probe from the source sector through the coordinator until the destination finishes handling it. Report full transaction duration separately. Exclude client network round trips and configured transit time.
+
+| Scenario | Cross-sector message latency target |
+| --- | --- |
+| Routine operation | P95 at or below 20 ms |
+| Joint deployments of 1,000 or more units | P95 at or below 200 ms |
+| Stress tests without faults, including deployments overlapping saves | Aim for peaks below 500 ms and investigate each breach |
+
+Repeat on the same host with threads, separate JVMs and a mix of both. Cover sustained production in 12 sectors, 11 bases attacking one target, simultaneous reinforcements on both sides and consecutive saves. Separately inject disk write failures, crash workers and restart the server. Check inventories, units and in-flight orders for losses or duplicate settlement. Report recovery times separately.
 
 ## 0.1.4 development checks
 

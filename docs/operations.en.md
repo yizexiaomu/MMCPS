@@ -8,7 +8,7 @@
 
 Gather the team, run `campsave` and `exit`, or `war save` and `war stop` for PvP, then shut down. Back up the entire `config` directory, including hidden directories and `settings.bin`. Keep the game version and content dependencies unchanged for the first test.
 
-Use Java 17, an original dedicated server and one `MMCPS-Server-140-160.8.jar` in `config/mods`. Remove the older CoopCampaign plugin. The local 160.8 bundle includes `start-server.bat` and `start-server.sh`. Enter `campaign` in the console. Remove older TechClick helpers and use one [matching client archive](guide.en.md#optional-helper) per device. The original mod IDs, command names, protocol prefixes and save paths survive the rename.
+Choose the [0.1.4-dev3 prerelease](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.4-dev3) or [stable 0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3). Use Java 17, an original dedicated server and one `MMCPS-Server-140-160.8.jar` in `config/mods`. Remove the older CoopCampaign plugin. The local 160.8 bundle includes `start-server.bat` and `start-server.sh`. Enter `campaign` in the console. Remove older TechClick helpers and use one [matching client archive](guide.en.md#optional-helper) per device. The original mod IDs, command names, protocol prefixes and save paths survive the rename.
 
 Open **Sectors → Server management** on the planet map, **PvP → Server management** in a match or `/campops` on any client. Omit the slash in the console. Examples use build 160.8. Check your IDs with `/multi list`.
 

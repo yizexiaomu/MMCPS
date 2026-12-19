@@ -2,9 +2,9 @@
 
 Mindustry Multithreaded Campaign & PvP Server
 
-**[下载已发布版 v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · **简体中文** · [English](README.en.md) · [安装与指令](docs/guide.md) · [服务器管理](docs/operations.md) · [测试记录](docs/testing-013.md) · [发展规划](ROADMAP.md)
+**[下载预发布版 v0.1.4-dev3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.4-dev3)** · **[稳定版 v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · **简体中文** · [English](README.en.md) · [安装与指令](docs/guide.md) · [服务器管理](docs/operations.md) · [测试记录](docs/testing-014-dev3.md) · [发展规划](ROADMAP.md)
 
-> **当前分支为 0.1.4-dev3，本地开发版。** 下方 GitHub 下载链接仍是 0.1.3。试用新功能请使用本地开发包或[从源码构建](BUILD.md)，并备份完整的 `config`。
+> **下方下载均为 0.1.4-dev3 预发布版**，包含首个开发版以来的多进程、联合强攻和攻防修复。升级前请停服并备份完整的 `config`。有在途订单时请勿直接降级，回退时请恢复升级前的备份。
 
 > **dev3 远征设置** 继承 dev2 攻防修复。新增每批兵力点数、首波增援冷却、跨区运输时间和进攻预警。四项默认关闭。管理员在 **PvP → 对战设置 → 远征设置 → 下一页** 修改，队员用 `/war flights` 查看运输和预警。[操作示例及退运规则](docs/expeditions.md) · [测试记录](docs/testing-014-dev3.md)
 >
@@ -27,7 +27,7 @@ Mindustry Multithreaded Campaign & PvP Server
 升级时先保存、停服并备份完整的 `config`。移出旧的 CoopCampaign 和 TechClick 文件，同一端只保留一份。MMCPS 保留原模组 ID 和存档位置。
 
 1. 服主准备与玩家版本一致的 [Mindustry 原版专用服务端](https://github.com/Anuken/Mindustry/releases) 和 Java 17。
-2. 下载 [服务端插件（140 至 160.8）](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Server-140-160.8.jar)，放进服务端的 `config/mods/`。同一插件只保留一份。
+2. 下载 [服务端插件（140 至 160.8）](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Server-140-160.8.jar)，放进服务端的 `config/mods/`。同一插件只保留一份。
 3. 运行 `java -jar server-release.jar`，在服务端控制台输入 `campaign`，新建或继续战役。
 4. 玩家通过“加入游戏”连接服务器。未安装助手也能使用聊天指令和原版菜单。
 
@@ -37,9 +37,9 @@ Mindustry Multithreaded Campaign & PvP Server
 
 | Mindustry 版本 | 电脑 | 安卓 |
 | --- | --- | --- |
-| 154 至 160.8，含 157.4 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-154-160.8.zip) |
-| 147 至 153 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-147-153.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-147-153.zip) |
-| 140 至 146 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-140-146.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-140-146.zip) |
+| 154 至 160.8，含 157.4 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-154-160.8.zip) |
+| 147 至 153 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-147-153.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-147-153.zip) |
+| 140 至 146 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-140-146.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-140-146.zip) |
 
 电脑按 **N** 查看星球地图，按 **J** 打开科技树。安卓点左侧 **战役**。没有助手时，输入 `/planetmap`、`/tech` 或 `/multi`。
 

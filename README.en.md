@@ -1,10 +1,10 @@
 # Mindustry Multithreaded Campaign & PvP Server (MMCPS)
 
-[简体中文](README.md) · **English** · **[Download stable v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · [Operations guide](docs/operations.en.md) · [Test coverage](docs/testing-013.en.md) · [Roadmap](ROADMAP.en.md)
+[简体中文](README.md) · **English** · **[Download v0.1.4-dev3 prerelease](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.4-dev3)** · **[Stable v0.1.3](https://github.com/yizexiaomu/MMCPS/releases/tag/v0.1.3)** · [Operations guide](docs/operations.en.md) · [Test coverage](docs/testing-014-dev3.en.md) · [Roadmap](ROADMAP.en.md)
 
 [Getting started](docs/guide.en.md) · [Landing pads](docs/landing-pads.en.md) · [Campaign PvP](docs/pvp.en.md) · [Expeditions](docs/expeditions.en.md) · [Recovery and mods](docs/recovery.en.md) · [Build and test](BUILD.en.md) · [Earlier tests](docs/testing.en.md)
 
-> **This branch contains the local 0.1.4-dev3 build.** GitHub download links below still point to 0.1.3. Use the local artifacts or [build from source](BUILD.en.md). Back up the entire `config` directory first.
+> **The downloads below are for the 0.1.4-dev3 prerelease.** It includes separate JVMs, joint assaults and the balance fixes from earlier builds. Stop the server and back up all of `config` before upgrading. If you downgrade, restore that backup. Older versions cannot safely load in-flight orders.
 
 > **dev3 expedition settings** retain the dev2 balance fixes. Points per shipment, initial reinforcement cooldown, transit time and attack warnings all default to off. Admins can open **PvP → Match settings → Expedition settings → Next**. Use `/war flights` to check shipments and warnings. [Examples and returns](docs/expeditions.en.md) · [Test results](docs/testing-014-dev3.en.md)
 >
@@ -20,15 +20,15 @@ Play a shared campaign on a stock Mindustry dedicated server. Work on the same r
 
 Remove the previous CoopCampaign and TechClick packages before upgrading. The internal mod IDs and save paths are unchanged.
 
-1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Server-140-160.8.jar). Put it in `config/mods/` and remove older copies.
+1. Back up the entire `config` folder. Use Java 17 and a [stock dedicated server](https://github.com/Anuken/Mindustry/releases) matching your clients. Builds 140 through 160.8 share one [server plugin](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Server-140-160.8.jar). Put it in `config/mods/` and remove older copies.
 2. Run `java -jar server-release.jar`. Enter `campaign` at the console to start or resume. Grant an online player admin status with `admin add PlayerName` before splitting into sectors.
 3. Join through **Play → Join Game**. For the map overlay and speed controls, install one matching helper below. Import a JAR on desktop or an unopened ZIP on Android, then restart the game.
 
 | Game build | Desktop | Android |
 | --- | --- | --- |
-| 154–160.8 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-154-160.8.zip) |
-| 147–153 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-147-153.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-147-153.zip) |
-| 140–146 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-140-146.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.3/MMCPS-Client-140-146.zip) |
+| 154–160.8 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-154-160.8.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-154-160.8.zip) |
+| 147–153 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-147-153.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-147-153.zip) |
+| 140–146 | [JAR](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-140-146.jar) | [ZIP](https://github.com/yizexiaomu/MMCPS/releases/download/v0.1.4-dev3/MMCPS-Client-140-146.zip) |
 
 Chinese is the default documentation and console language. English clients get English menus automatically. Use `/lang en`, `/lang zh` or `/lang auto` to change your preference. The host can use `camplang en` or `camplang zh` for console feedback. The base game's descriptions and some built-in help still use the game's language.
 
