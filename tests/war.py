@@ -53,7 +53,9 @@ def check(v='160.8',mode='duel',scenario=None):
    if scenario:
     scenario(v,mode,s,a,b,teams,act,war,check)
     if (Path(tmp)/"warAtlas.png").exists():shutil.copy2(Path(tmp)/"warAtlas.png",d)
-    assert not any("[E]" in l and "Injected sector failure" not in l for l in s.lines)
+    assert not any("[E]" in l and "Injected sector failure" not in l and
+        not (scenario.__name__=='joint' and os.environ.get('MMCPS_TEST_ROLLBACK')=='1' and
+             'IllegalStateException: Sector serpulo ' in l and l.endswith(' / war-commit')) for l in s.lines)
     print("PASS",scenario.__name__,mode,v,flush=True)
     return
    act(a,'warhud');check(a,'menu','对战设置','队伍科技');act(a,'button 队伍科技');check(a,'menu','传送带')

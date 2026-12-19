@@ -13,14 +13,38 @@ final class SortieMenu{
     final War w;
     final Player p;
     final CampaignMenus menus;
-    final Sector origin,dest;
+    final Sector origin,dest,base;
+    Sector selected;
     final String core;
-    final boolean supply;
+    final boolean supply,relief;
+    final String raid;
     final Map<String,Integer> amounts=new LinkedHashMap<>();
     String dir="auto",kit="basic",method="launch";
     SortieMenu(WarMenu parent,Player p,Sector target,String core){
         this.parent=parent;this.p=p;w=parent.war;menus=parent.menus;dest=target;origin=w.at(p);this.core=core;
         supply=core==null;
+        relief=supply&&w.exp.front(dest,w.side(p));
+        raid=relief?w.exp.runs.get(dest).get("id"):null;
+        base=relief&&origin==dest?w.exp.source(w.exp.runs.get(dest)):origin;
+        selected=base;
+    }
+    boolean assault(){
+        return relief||!supply&&!w.siege&&w.owns(dest,1-w.side(p))&&
+            (method.equals("invade")||w.exp.setting("mode").equals("assault"));
+    }
+    String prefix(Sector s){return s==base?"unit.":"from."+s.id+".";}
+    void sources(int pos){
+        Page page=menus.new Page(p);
+        List<Sector> choices=new ArrayList<>();
+        for(Sector s:w.rooms.keySet())if(s!=dest&&w.owns(s,w.side(p))&&!w.rooms.get(s).failed)choices.add(s);
+        menus.list(page,choices,pos,s->{
+            long sum=0;
+            for(Map.Entry<String,Integer> e:amounts.entrySet())if(e.getKey().startsWith(prefix(s)))sum+=e.getValue();
+            return CampaignServer.label(s)+" ×"+sum;
+        },s->{selected=s;pick(true,0);},n->sources(n));
+        page.add("清空部队选择",()->{amounts.keySet().removeIf(k->k.startsWith("unit.")||k.startsWith("from."));show("");});
+        page.add("返回",()->show(""));
+        page.show("多区联合强攻","请从已加载且有己方核心的区块调兵。");
     }
     String label(String id){
         switch(id){
@@ -50,49 +74,71 @@ final class SortieMenu{
             page.pair("登陆方向 · "+label(dir),()->choice("登陆方向",new String[]{"auto","north","east","south","west"},x->dir=x),
                 "侦察",()->show(w.command(p,"scout "+dest.id+" "+core+" "+kit)));
             page.pair("预制阵地 · "+label(kit),()->choice("预制阵地",new String[]{"basic","guard","outpost"},x->kit=x),
-                label(method),()->choice("登陆方式",new String[]{"launch","invade"},x->{method=x;if(x.equals("launch"))amounts.remove("pilots");}));
+                label(method),()->choice("登陆方式",new String[]{"launch","invade"},x->{
+                    method=x;if(x.equals("launch"))amounts.remove("pilots");
+                    if(!assault())amounts.keySet().removeIf(k->k.startsWith("from."));
+                }));
             text.append("\n").append(w.price(core)).append(" + ").append(Expeditions.kitCost(kit));
             if("invade".equals(method))text.append("\n先遣机每架消耗 100 铜、50 铅。");
         }
-        page.pair("携带物资",()->pick(false,0),"携带部队",()->pick(true,0));
+        if(relief)page.pair("登陆方向 · "+label(dir),()->choice("登陆方向",new String[]{"auto","north","east","south","west"},x->dir=x),
+            "携带部队",()->{selected=base;pick(true,0);});
+        else page.pair("携带物资",()->pick(false,0),"携带部队",()->{selected=base;pick(true,0);});
+        if(assault()){
+            if(w.exp.on("joint"))page.add("多区联合强攻",()->sources(0));
+            long sum=amounts.getOrDefault("pilots",0);
+            for(Map.Entry<String,Integer> e:amounts.entrySet())if(e.getKey().startsWith("unit.")||e.getKey().startsWith("from."))sum+=e.getValue();
+            if(relief&&!w.exp.allowed(dest,w.side(p))){parent.show(p,"目标不可用。");return;}
+            int limit=relief?Integer.parseInt(w.exp.runs.get(dest).get("limit")):
+                w.exp.assaultLimit(w.exp.limit(War.loadout(core).findCore().size));
+            text.append("\n双队强攻每批上限 · ").append(sum).append(" / ").append(limit==0?"不限数量":""+limit);
+        }
         if(!supply&&method.equals("invade"))page.add("先遣机",()->amount("pilots",true,0));
         text.append("\n").append(amounts);
-        StringBuilder cmd=new StringBuilder(supply?"reinforce "+dest.id:method+" "+dest.id+" "+core+" dir="+dir+" kit="+kit);
+        StringBuilder cmd=new StringBuilder(supply?"reinforce "+dest.id+(relief?" dir="+dir:""):method+" "+dest.id+" "+core+" dir="+dir+" kit="+kit);
         amounts.forEach((k,n)->cmd.append(" ").append(k).append("=").append(n));
         page.add(supply?"发送增援":"发射核心",()->{
             Page q=menus.new Page(p);
             q.add("[orange]确认",()->{
                 if(w.at(p)!=origin)parent.show(p,"出发区块已变化。");
+                else if(supply&&(relief!=w.exp.front(dest,w.side(p))||relief&&!raid.equals(w.exp.runs.get(dest).get("id"))))parent.show(p,"目标不可用。");
                 else parent.act(p,cmd.toString());
             });
             q.add("取消并返回",()->show(""));
             q.show("确认出发",text+"\n/"+("war "+cmd));
         });
         page.add("返回",()->{if(supply)parent.supply(p,0);else parent.chooseCore(p,dest);});
-        page.show(supply?"后方增援":"远征部署",text.toString());
+        page.show(relief?"前线增援":supply?"后方增援":"远征部署",text.toString());
     }
     void pick(boolean units,int pos){
         List<String> ids=new ArrayList<>();
-        Map<String,Integer> army=units?w.exp.army(p):Collections.emptyMap();
+        String prefix=prefix(selected);
+        Map<String,Integer> army=units?w.exp.army(p,selected):Collections.emptyMap();
         if(units){
-            for(String id:army.keySet())ids.add("unit."+id);
-            for(String id:amounts.keySet())if(id.startsWith("unit.")&&!ids.contains(id))ids.add(id);
+            for(String id:army.keySet())ids.add(prefix+id);
+            for(String id:amounts.keySet())if(id.startsWith(prefix)&&!ids.contains(id))ids.add(id);
         }else for(Item it:mindustry.Vars.content.items())if(Compat.allowed(it,serpulo))ids.add(it.name);
         Page page=menus.new Page(p);
-        menus.list(page,ids,pos,id->(units?id.substring(5)+" ×"+army.getOrDefault(id.substring(5),0):id)+" → "+amounts.getOrDefault(id,0),
+        menus.list(page,ids,pos,id->(units?id.substring(prefix.length())+" ×"+army.getOrDefault(id.substring(prefix.length()),0):id)+" → "+amounts.getOrDefault(id,0),
             id->amount(id,units,pos),n->pick(units,n));
-        page.add("返回",()->show(""));page.show(units?"携带部队":"携带物资",ids.isEmpty()?"可调部队不足。":amounts.toString());
+        if(units&&assault()&&w.exp.on("joint"))page.add("选择其他区块",()->sources(0));
+        page.add("返回",()->show(""));page.show(units?"携带部队 #"+selected.id:"携带物资",ids.isEmpty()?"可调部队不足。":amounts.toString());
     }
     void amount(String key,boolean units,int pos){
         Page page=menus.new Page(p);
-        for(int n:units?new int[]{1,2,4,8}:new int[]{1,10,50,100,500,1000}){
+        for(int n:units?new int[]{1,2,8,32,100,1000}:new int[]{1,10,50,100,500,1000}){
             page.pair("−"+n,()->adjust(key,units,pos,-n),"+"+n,()->adjust(key,units,pos,n));
         }
+        if(units&&!key.equals("pilots"))page.pair("全部出动",()->{
+            int n=w.exp.army(p,selected).getOrDefault(key.substring(prefix(selected).length()),0);
+            if(n>0)amounts.put(key,n);else amounts.remove(key);
+            pick(true,pos);
+        },"清零",()->{amounts.remove(key);pick(true,pos);});
         page.add("返回",()->{if(key.equals("pilots"))show("");else pick(units,pos);});
         page.show(label(key),"×"+amounts.getOrDefault(key,0));
     }
     void adjust(String key,boolean units,int pos,int delta){
-        int value=Math.min(units?32:100000,Math.max(0,amounts.getOrDefault(key,0)+delta));
+        int value=(int)Math.min(units?Integer.MAX_VALUE:100000,Math.max(0L,(long)amounts.getOrDefault(key,0)+delta));
         if(value==0)amounts.remove(key);else amounts.put(key,value);
         amount(key,units,pos);
     }

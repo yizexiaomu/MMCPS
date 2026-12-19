@@ -2,6 +2,8 @@
 
 [简体中文](pvp.md) · [Home](../README.en.md) · [Co-op](guide.en.md) · [Expeditions](expeditions.en.md)
 
+In 0.1.4-dev2, [joint assaults and frontline reinforcements](expeditions.en.md) let several bases attack one enemy sector in duel. Admins can keep, change or remove the standard batch limit.
+
 ## Start a match
 
 1. Start a campaign on a stock dedicated server. If parallel co-op is running, gather everyone with `multi off home`. An idle server console can start a match directly.

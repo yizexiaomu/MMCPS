@@ -2,7 +2,7 @@ name: coop-campaign-server
 displayName: Mindustry 多线程战役与 PvP 服务器 · MMCPS
 author: Campaign server contributors
 description: Mindustry 140 至 160.8 原版专用服务端。输入 campaign 开启或继续，可选 multi 多区块模式与 war 星球对战。Mindustry Multithreaded Campaign & PvP Server.
-version: 0.1.4-dev
+version: 0.1.4-dev2
 minGameVersion: 140
 main: coopcampaign.CampaignPlugin
 java: true

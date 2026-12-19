@@ -1,4 +1,4 @@
-# Sector processes in 0.1.4-dev
+# Sector processes in 0.1.4-dev2
 
 [简体中文](processes.md) · [Home](../README.en.md) · [Operations](operations.en.md) · [Recovery and mods](recovery.en.md) · [Test results](testing-014.en.md)
 
@@ -6,7 +6,7 @@
 
 ## First run
 
-1. Start the stock dedicated server with Java 17. Check for `MMCPS 0.1.4-dev` in the log. The bundled launch scripts already run `campaign`.
+1. Start the stock dedicated server with Java 17. Check for `MMCPS 0.1.4-dev2` in the log. The bundled launch scripts already run `campaign`.
 2. On the planet map open **Sectors → Server management → Sector processes**. Server management is also available in PvP. Stock clients can open `/campops` or use the commands below.
 3. On an idle server started manually, enter these console commands. Skip `campaign` if a campaign is running and skip `multi on` if parallel play is active. The example opens Erekir’s starting sector.
 

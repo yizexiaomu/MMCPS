@@ -17,7 +17,7 @@ final class Beachhead{
     final Battle b;
     final Random rnd=new Random();
     Map<String,String> order;
-    int age,held,side,limit,timeout,goal,signal;
+    int age,held,side,timeout,goal,signal;
     Tile claim;
     // A defeated faction may still have old units on this map. Only the new detachment
     // can secure a landing and only its units are withdrawn when the order expires.
@@ -34,38 +34,52 @@ final class Beachhead{
     }
     void resume(Map<String,String> record){
         order=new LinkedHashMap<>(record);
-        age=number("age");held=number("held");side=number("side");limit=number("limit");
+        age=number("age");held=number("held");side=number("side");
         goal=number("hold")*60;timeout=number("timeout")*60;
-        claim=held==0?null:world.tile(number("x"),number("y"));
+        claim=order.containsKey("x")&&order.containsKey("y")?world.tile(number("x"),number("y")):null;
         if(claim==null)held=0;
         roster.clear();
         if(order.containsKey("mark")){
             long mark=Long.parseLong(order.get("mark"));
+            int saved=number("roster");
+            if(!order.containsKey("roster"))saved=number("limit"); // pre-dev2 orders
+            Map<Integer,String[]> pages=new HashMap<>();
             for(Unit u:Groups.unit)if(u.team==b.teams[side]){
                 int n=(int)(u.flag-mark);
-                if(n>=0&&n<limit&&u.flag==mark+n&&order.containsKey("flag."+n)){
-                    u.flag=Double.parseDouble(order.get("flag."+n));roster.add(u);
+                if(n>=0&&n<saved&&u.flag==mark+n){
+                    String old=order.get("flag."+n);
+                    if(old==null&&order.containsKey("flags."+n/256)){
+                        String[] page=pages.computeIfAbsent(n/256,k->order.get("flags."+k).split(","));
+                        if(n%256<page.length)old=page[n%256];
+                    }
+                    if(old!=null){u.flag=Double.parseDouble(old);roster.add(u);}
                 }
             }
         }
-        b.teams[side].data().unitCap+=limit;
         signal=0;
     }
     void save(Fi file){
         // Units are read before the saved expedition can be attached. Provide a temporary load-time cap.
         int old=state.rules.unitCap;
-        if(!active()){SaveIO.save(file);return;}
-        state.rules.tags.put("coop-load-cap",""+old);state.rules.unitCap=old+limit;
+        // A successful landing can also leave more survivors than the new core can manufacture.
+        if(!active()&&Groups.unit.size()<=old){SaveIO.save(file);return;}
+        state.rules.tags.put("coop-load-cap",""+old);state.rules.unitCap=Math.max(old,Groups.unit.size());
         // Runtime entity IDs are reassigned on load. Use short-lived markers only inside
         // the fenced save, and preserve any pre-existing logic flags in the same checkpoint.
         Map<Unit,Double> previous=new IdentityHashMap<>();
         try{
+            if(!active()){SaveIO.save(file);return;}
             long mark=-100000000000L-(((long)rnd.nextInt())&0xffffffffL)*64;
-            order.put("mark",""+mark);order.keySet().removeIf(k->k.startsWith("flag."));
+            order.put("mark",""+mark);order.keySet().removeIf(k->k.startsWith("flag.")||k.startsWith("flags."));
+            StringBuilder flags=new StringBuilder();
             for(Unit u:roster)if(u.isValid()&&u.team==b.teams[side]){
                 int n=previous.size();previous.put(u,u.flag);
-                order.put("flag."+n,""+u.flag);u.flag=mark+n;
+                if(flags.length()>0)flags.append(',');
+                flags.append(u.flag);u.flag=mark+n;
+                if(n%256==255){order.put("flags."+n/256,flags.toString());flags.setLength(0);}
             }
+            if(flags.length()>0)order.put("flags."+previous.size()/256,flags.toString());
+            order.put("roster",""+previous.size());
             SaveIO.save(file);
         }finally{
             previous.forEach((u,f)->u.flag=f);
@@ -76,6 +90,7 @@ final class Beachhead{
         Map<String,String> v=new LinkedHashMap<>(order);
         v.put("age",""+age);v.put("held",""+held);
         if(claim!=null){v.put("x",""+claim.x);v.put("y",""+claim.y);}
+        else{v.remove("x");v.remove("y");}
         return v;
     }
     static float ammo(Unit u,float... value){
@@ -280,7 +295,7 @@ final class Beachhead{
         List<Unit> remove=new ArrayList<>();
         for(Unit u:roster)if(u.isValid()&&u.team==t&&(!success||loaned(u))&&!u.spawnedByCore)remove.add(u);
         for(Unit u:remove)Call.unitDespawn(u);
-        t.data().unitCap-=limit;roster.clear();order=null;claim=null;held=age=signal=0;
+        roster.clear();order=null;claim=null;held=age=signal=0;
         return true;
     }
     List<Tile> slots(List<String> pack,Team t,Tile center,String dir,int radius,int max,boolean assault){
@@ -308,12 +323,38 @@ final class Beachhead{
                         if(!near)edges.add(tile);
                     }
                 }
-                if(edges.size()>=pack.size()*2)break;
+                if(!dir.equals("auto"))break;
             }
             if(edges.isEmpty())return null;
             Tile anchor=edges.get(rnd.nextInt(edges.size()));
             Collections.shuffle(edges,rnd);
             edges.sort(Comparator.comparingInt(z->(int)(z.dst(anchor)/120)));
+        }
+        // Reserve traversable tiles for ground units before assigning air units.
+        // Each pass advances a cursor instead of rescanning the entire formation per unit.
+        if(assault){
+            Set<Tile> used=new HashSet<>();
+            List<UnitType> types=new ArrayList<>();
+            for(String row:pack){
+                UnitType type=content.unit(row.substring(0,row.indexOf(':')));
+                if(type==null||!b.permits(t,type.name))return null;
+                types.add(type);result.add(null);
+            }
+            for(int pass=0;pass<2;pass++){
+                int cursor=0;
+                for(int n=0;n<types.size();n++){
+                    UnitType type=types.get(n);
+                    if(type.flying!=(pass==1))continue;
+                    while(cursor<edges.size()){
+                        Tile tile=edges.get(cursor++);
+                        if(!type.flying&&(tile.block()!=Blocks.air||!tile.floor().hasSurface()||tile.build!=null))continue;
+                        if(!used.add(tile))continue;
+                        result.set(n,tile);break;
+                    }
+                    if(result.get(n)==null)return null;
+                }
+            }
+            return result;
         }
         for(String row:pack){
             UnitType type=content.unit(row.split(":")[0]);
@@ -321,14 +362,9 @@ final class Beachhead{
             int count=byType.merge(type.name,1,Integer::sum);
             if(type.useUnitCap&&count+t.data().countType(type)>max)return null;
             Tile point=null;
-            for(int k=0;k<(assault?edges.size():950);k++){
-                int x,y;
-                if(assault){
-                    Tile edge=edges.get(k);x=edge.x;y=edge.y;
-                }else{
-                    x=center.x+rnd.nextInt(39)-19;y=center.y+rnd.nextInt(39)-19;
-                    if(Math.abs(x-center.x)<=radius+1&&Math.abs(y-center.y)<=radius+1)continue;
-                }
+            for(int k=0;k<950;k++){
+                int x=center.x+rnd.nextInt(39)-19,y=center.y+rnd.nextInt(39)-19;
+                if(Math.abs(x-center.x)<=radius+1&&Math.abs(y-center.y)<=radius+1)continue;
                 Tile tile=world.tile(x,y);
                 if(tile==null||world.getDarkness(x,y)>=3f||result.contains(tile))continue;
                 if(!type.flying&&(tile.block()!=Blocks.air||!tile.floor().hasSurface()||tile.build!=null))continue;
@@ -353,11 +389,16 @@ final class Beachhead{
         }
     }
     String receive(int i,Map<String,String> rec,List<String> soldiers,Map<String,Integer> cargo){
-        Team t=b.teams[i];boolean supply=rec.get("mode").equals("supply");
+        Team t=b.teams[i];boolean supply=rec.get("mode").equals("supply"),relief=rec.get("mode").equals("relief");
         String core=rec.get("core"),kit=rec.get("kit"),dir=rec.get("dir");
         int r=radius(kit,core),limit=Integer.parseInt(rec.get("limit"));
         Tile center=null;boolean attack=false;
-        if(supply){
+        if(relief){
+            if(b.siege||!active()||side!=i||signal!=0||!order.get("id").equals(rec.get("raid"))||
+                t.core()!=null||!cargo.isEmpty()||soldiers.isEmpty())return "目标不可用。";
+            if(!order.get("limit").equals(rec.get("limit")))return "目标不可用。";
+            attack=true;
+        }else if(supply){
             if(t.core()==null)return "只能增援己方有核心的区块。";
             center=t.core().tile;
             for(Map.Entry<String,Integer> e:cargo.entrySet())
@@ -371,28 +412,42 @@ final class Beachhead{
         }
         List<String> wave=new ArrayList<>(soldiers);
         int pilots=Integer.parseInt(rec.get("pilots"));
+        if(limit>0&&(long)wave.size()+pilots>limit)return "每批兵力上限 "+limit;
         if(pilots>0&&!attack)return "先遣机仅用于强攻。";
         for(int j=0;j<pilots;j++)wave.add("alpha:150:0:0:"+loan);
         if(attack&&wave.isEmpty())return "没有安全的着陆位置。请携兵强攻或选用先遣机。";
         int cap=supply?Units.getCap(t):War.loadout(core).findCore().unitCapModifier+state.rules.unitCap;
-        if(attack)cap=Math.min(limit,cap);
+        if(attack&&b.siege){
+            Map<String,Integer> counts=new HashMap<>();
+            for(String row:wave){
+                UnitType type=content.unit(row.substring(0,row.indexOf(':')));
+                if(type.useUnitCap&&counts.merge(type.name,1,Integer::sum)+t.data().countType(type)>Math.min(limit,cap))
+                    return "无可用投送位置或超出单位上限。";
+            }
+        }
         List<Tile> slots=slots(wave,t,center,dir,r,cap,attack);
         if(slots==null)return "无可用投送位置或超出单位上限。";
-        if(attack)resume(rec);
-        else if(supply)b.give(t,cargo);
+        if(attack){
+            if(!relief)resume(rec); // Relief keeps the deadline, claim, refund and roster.
+        }else if(supply)b.give(t,cargo);
         else deploy(center,t,core,kit,cargo);
-        unload(t,wave,slots);
-        return attack?"attack":"ok";
+        // Only imported units get an admission allowance. Factories and defenders never tick under it.
+        int old=state.rules.unitCap;
+        try{
+            if(attack)state.rules.unitCap=Math.max(old,Math.addExact(Groups.unit.size(),wave.size()));
+            unload(t,wave,slots);
+        }finally{state.rules.unitCap=old;}
+        return attack&&!relief?"attack":"ok";
     }
     @SuppressWarnings("unchecked")
     Object command(String op,int i,Object[] a){
         Team t=b.teams[i];
         switch(op){
             case "war-units":return units(t);
-            case "war-pack":return pack(t,(Map<String,Integer>)a[2]);
-            case "war-commit":commit(t,(List<String>)a[2]);return true;
+            case "war-pack":return AssaultManifest.pages(pack(t,(Map<String,Integer>)a[2]));
+            case "war-commit":commit(t,AssaultManifest.flatten((List<List<String>>)a[2]));return true;
             case "war-scout":return new Survey(i,(Integer)a[2],true).scout();
-            case "war-receive":return receive(i,(Map<String,String>)a[2],(List<String>)a[3],(Map<String,Integer>)a[4]);
+            case "war-receive":return receive(i,(Map<String,String>)a[2],AssaultManifest.flatten((List<List<String>>)a[3]),(Map<String,Integer>)a[4]);
             case "war-resume":resume((Map<String,String>)a[2]);return true;
             case "war-snapshot":return snapshot();
             case "war-finish":return finish((Boolean)a[2],(Map<String,Integer>)a[3]);

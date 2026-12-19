@@ -1,5 +1,7 @@
 # MMCPS server operations
 
+[Joint assaults](expeditions.en.md) · [dev2 combat and multiplayer results](testing-014-dev2.en.md)
+
 [简体中文](operations.md) · [Getting started](guide.en.md) · [Roadmap](../ROADMAP.en.md) · [Recovery](recovery.en.md) · [Process management](processes.en.md) · [0.1.4-dev results](testing-014.en.md) · [0.1.3 results](testing-013.en.md)
 
 ## Installation and upgrades

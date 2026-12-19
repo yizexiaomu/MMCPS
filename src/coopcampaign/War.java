@@ -137,7 +137,11 @@ final class War{
                 Arrays.asList("launch","shrink","invade","reinforce").contains(op)&&!Permissions.can(p,"fight"))return Permissions.denied;
             if(op.equals("join")&&a.length==2)return travel(p,game.resolve(Planets.serpulo,a[1]));
             if(op.equals("targets"))return targets(p);
-            if(op.equals("army"))return "可调部队 "+exp.army(p);
+            if(op.equals("army")&&a.length<=2){
+                Sector s=a.length==1?at(p):game.resolve(Planets.serpulo,a[1]);
+                if(!owns(s,i)||!rooms.containsKey(s))return "请从已加载且有己方核心的区块调兵。";
+                return "可调部队 #"+s.id+" "+exp.army(p,s);
+            }
             if(op.equals("raids"))return exp.status(i);
             if(op.equals("scout")&&a.length>=2&&a.length<=4)return exp.scout(p,game.resolve(Planets.serpulo,a[1]),a.length>2?a[2]:"shard",a.length>3?a[3]:"basic");
             if(op.equals("tree")||op.equals("available"))return techStatus(p);
@@ -211,6 +215,9 @@ final class War{
     }
     Path worldFile(Sector s){return saves.dir.resolve("serpulo-"+s.id+".msav");}
     Room open(Sector s,boolean start,int side,String core)throws Exception{
+        return open(s,start,side,core,Collections.emptySet());
+    }
+    Room open(Sector s,boolean start,int side,String core,Set<Sector> reserved)throws Exception{
         if(rooms.containsKey(s))return rooms.get(s);
         if(owners.containsKey(s)){
             saves.repair(worldFile(s));
@@ -219,7 +226,7 @@ final class War{
         }
         if(rooms.size()>=hub.max){
             Room old=null;
-            for(Room r:rooms.values())if(!r.failed&&r.clients.isEmpty()&&r.sector!=s&&!exp.pinned(r.sector)){old=r;break;}
+            for(Room r:rooms.values())if(!r.failed&&r.clients.isEmpty()&&r.sector!=s&&!reserved.contains(r.sector)&&!exp.pinned(r.sector)){old=r;break;}
             if(old==null)throw new IOException("All active world slots are occupied");
             save(old);rooms.remove(old.sector);old.close();
         }

@@ -1,10 +1,12 @@
-# MMCPS 0.1.4-dev 使用指南
+# MMCPS 0.1.4-dev2 使用指南
 
 Mindustry 多线程战役与 PvP 服务器 · Mindustry Multithreaded Campaign & PvP Server
 
 [发展规划](../ROADMAP.md) · [基础操作](guide.md) · [故障恢复](recovery.md) · [版本测试](testing-013.md) · [English](operations.en.md)
 
 [分区进程管理、热重启与迁移](processes.md) · [0.1.4-dev 验证记录](testing-014.md)
+
+[双队联合强攻](expeditions.md) · [dev2 战斗与联机验证](testing-014-dev2.md)
 
 ## 安装与升级
 

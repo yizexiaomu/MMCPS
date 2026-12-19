@@ -38,7 +38,18 @@ public class Fixture extends Plugin{
                     else room.executor.execute(()->{try{Thread.sleep(a[0].equals("hang")?15000:3200);}catch(InterruptedException ex){Thread.currentThread().interrupt();}});
                     Log.info("INJECTED @",room.name);return;
                 }
-                if(a[0].equals("forces")||a[0].equals("occupy")||a[0].equals("wipe")||a[0].equals("block")||a[0].equals("clear")||a[0].equals("count")){
+                if(a[0].equals("failcommit")){
+                    Room r=game.war.rooms.get(game.resolve(Planets.serpulo,a[1]));
+                    java.lang.reflect.Field field=Room.class.getDeclaredField("entry");field.setAccessible(true);
+                    java.util.function.Function<Object[],Object> fn=r.entry;
+                    field.set(r,(java.util.function.Function<Object[],Object>)(v->{
+                        Object result=fn.apply(v);
+                        if(v[0].equals("war-commit"))throw new IllegalStateException("Injected unit commit failure");
+                        return result;
+                    }));
+                    Log.info("FIXTURE failcommit");return;
+                }
+                if(a[0].startsWith("army:")||a[0].equals("forces")||a[0].equals("occupy")||a[0].equals("wipe")||a[0].equals("block")||a[0].equals("clear")||a[0].equals("count")){
                     Room r=game.war.rooms.get(a[1].equals("first")?game.war.first:game.resolve(Planets.serpulo,a[1]));
                     String value=r.link!=null?(String)r.call("test-army",a[0],Integer.parseInt(a[2])):r.executor.submit(()->(String)r.loader.loadClass("coopcampaign.Fixture").getMethod("army",String.class,int.class).invoke(null,a[0],Integer.parseInt(a[2]))).get();
                     Log.info("FIXTURE @ @ @ @",a[0],a[1],value,r.call("war-stock",Integer.parseInt(a[2])));return;
@@ -88,6 +99,18 @@ public class Fixture extends Plugin{
     }
     public static String army(String op,int side){
         mindustry.game.Team t=side==0?mindustry.game.Team.sharded:mindustry.game.Team.crux;
+        if(op.startsWith("army:")){
+            String[] values=op.split(":");
+            UnitType type=content.unit(values[1]);
+            int count=Integer.parseInt(values[2]),old=state.rules.unitCap;
+            try{
+                state.rules.unitCap=old+count+Groups.unit.size();
+                for(int n=0;n<count;n++){
+                    Unit u=type.spawn(t,t.core().x,t.core().y);
+                    u.flag=1000+n;u.health=u.maxHealth*.75f;
+                }
+            }finally{state.rules.unitCap=old;}
+        }
         if(op.equals("forces")){
             for(int n=0;n<4;n++)UnitTypes.flare.spawn(t,t.core().x,t.core().y).health=63;
         }
@@ -116,7 +139,14 @@ public class Fixture extends Plugin{
         int units=0,belt=0;float hp=0;
         for(Unit u:Groups.unit)if(u.team==t&&!u.spawnedByCore){units++;hp+=u.health;}
         for(Building z:t.data().buildings)if(z.block==Blocks.conveyor)belt++;
-        return "units="+units+" hp="+hp+" belts="+belt+" core="+(t.core()!=null)+" buildings="+t.data().buildings.size;
+        int flags=0;
+        Map<String,Integer> counts=new TreeMap<>();
+        for(Unit u:Groups.unit)if(u.team==t&&!u.spawnedByCore){
+            counts.merge(u.type.name,1,Integer::sum);
+            if(u.flag>=1000&&u.flag<100000)flags++;
+        }
+        return "units="+units+" hp="+hp+" belts="+belt+" core="+(t.core()!=null)+" buildings="+t.data().buildings.size+
+            " flags="+flags+" rulesCap="+state.rules.unitCap+" counts="+counts;
     }
     public static void destroy(int side){
         mindustry.game.Team t=side==0?mindustry.game.Team.sharded:mindustry.game.Team.crux;

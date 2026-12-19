@@ -1210,3 +1210,21 @@ U 单位 · B 建筑 · Q 收发队列 · R 恢复次数	U units · B buildings 
 已更新分区设置	Worker settings updated
 区块热切换完成	Sector handoff complete
 热切换未完成，原区块保持不变。	Handoff failed. The original sector is unchanged.
+双队强攻每批上限	Duel assault batch limit
+多区联合强攻	Joint assault
+沿用每批上限	Use standard limit
+不限数量	Unlimited
+自定义数量	Custom count
+退格	Backspace
+请在双队强攻中开启多区联合强攻。	Enable joint assaults and choose a contested duel target.
+请从已加载且有己方核心的区块调兵。	Choose a loaded sector with a friendly core.
+同一区块的同种单位不能重复选择。	Select each unit type only once per source sector.
+核心建成前只能增援现有部队。	Only existing units can reinforce a landing before a core is built.
+前线增援已抵达	Frontline reinforcements arrived
+前线增援	Frontline reinforcements
+出兵区块	Source sectors
+调兵	Troops sent
+清空部队选择	Clear troop selection
+选择其他区块	Choose another sector
+全部出动	Send all available
+清零	Clear count

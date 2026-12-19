@@ -18,6 +18,26 @@ python tests/smoke.py 160.8
 
 Find `MMCPS-Server-140-160.8.jar` and three `MMCPS-Client-*.jar` bands in `build/`. Copy a matching helper unchanged with a ZIP extension for Android. Internal IDs remain `coop-campaign-server` and `coop-tech-click`.
 
+## 0.1.4-dev2 joint assault tests
+
+[Test results](docs/testing-014-dev2.en.md) · [Joint assault guide](docs/expeditions.en.md)
+
+Build both artifacts and prepare the matching server and desktop JARs. Pass the previous server plugin as the optional second argument to reproduce the combat comparison. The test writes individual results to `build/assault-combat.csv`. Failure injection uses only test copies.
+
+```powershell
+python tests/assault_trial.py 10 /path/to/0.1.4-dev/MMCPS-Server-140-160.8.jar
+python tests/joint.py 140
+python tests/joint.py 157.4
+$env:MMCPS_TEST_PROCESS = '1'
+python tests/joint_buttons.py 160.8
+$env:MMCPS_TEST_ROLLBACK = '1'
+python tests/joint.py 160.8
+Remove-Item Env:MMCPS_TEST_ROLLBACK
+python tests/expedition.py 160.8 duel
+python tests/expedition.py 160.8 siege
+Remove-Item Env:MMCPS_TEST_PROCESS
+```
+
 ## 0.1.4-dev process tests
 
 [Process guide](docs/processes.en.md) · [Test scope](docs/testing-014.en.md)

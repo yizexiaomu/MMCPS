@@ -2,6 +2,26 @@
 
 [English](BUILD.en.md)
 
+## 0.1.4-dev2 双队联合强攻测试
+
+[测试结果](docs/testing-014-dev2.md) · [联合强攻操作](docs/expeditions.md)
+
+先构建双端并准备对应版本的服务端和桌面 JAR。对照试验的第二个参数可选，用来指定上一开发版服务端插件。逐场数据写入 `build/assault-combat.csv`。故障注入只在临时测试副本中启用。
+
+```powershell
+python tests/assault_trial.py 10 /path/to/0.1.4-dev/MMCPS-Server-140-160.8.jar
+python tests/joint.py 140
+python tests/joint.py 157.4
+$env:MMCPS_TEST_PROCESS = '1'
+python tests/joint_buttons.py 160.8
+$env:MMCPS_TEST_ROLLBACK = '1'
+python tests/joint.py 160.8
+Remove-Item Env:MMCPS_TEST_ROLLBACK
+python tests/expedition.py 160.8 duel
+python tests/expedition.py 160.8 siege
+Remove-Item Env:MMCPS_TEST_PROCESS
+```
+
 ## 0.1.4-dev 多进程测试
 
 [分区进程指南](docs/processes.md) · [实测范围](docs/testing-014.md)

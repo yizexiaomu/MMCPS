@@ -20,6 +20,8 @@ final class WarMenu{
             page.pair("队伍科技",()->tree(p,0),"己方区块",()->sectors(p,false,0));
             if(!war.siege||war.side(p)==0)page.add("发射核心",()->sectors(p,true,0));
             page.pair("核心库存",()->act(p,"stock"),"后方增援",()->supply(p,0));
+            if(war.exp.front(war.at(p),war.side(p)))
+                page.add("前线增援",()->new SortieMenu(this,p,war.at(p),null).show(""));
             if(war.exp.allowed(war.at(p),war.side(p)))
                 page.pair("远征进度",()->show(p,war.exp.status(war.side(p))),"缩为仅核心",()->confirm(p,"shrink","缩为仅核心"));
             else page.add("远征进度",()->show(p,war.exp.status(war.side(p))));
@@ -73,6 +75,8 @@ final class WarMenu{
             case "assault":return "强攻";
             case "direct":return "仅安全着陆";
             case "core":return "按核心等级";
+            case "inherit":return "沿用每批上限";
+            case "unlimited":return "不限数量";
             default:return id;
         }
     }
@@ -82,16 +86,31 @@ final class WarMenu{
         menus.list(page,new ArrayList<>(Expeditions.options.keySet()),pos,k->Expeditions.names.get(k)+" · "+modeName(war.exp.setting(k)),k->{
             Page q=menus.new Page(p);
             for(String v:Expeditions.options.get(k))q.add(modeName(v),()->expSettings(p,war.command(p,"exp "+k+" "+v),pos));
+            if(k.equals("attacksize"))q.add("自定义数量",()->customLimit(p,"",pos));
             q.add("返回",()->expSettings(p,"",pos));q.show(Expeditions.names.get(k),modeName(war.exp.setting(k)));
         },n->expSettings(p,"",n));
         page.add("返回",()->settings(p,""));page.show("远征设置",notice);
     }
+    void customLimit(Player p,String digits,int pos){
+        if(!Permissions.can(p,"war"))return;
+        Page page=menus.new Page(p);
+        for(int i=0;i<10;i+=2){
+            String a=digits+i,b=digits+(i+1);
+            page.pair(""+i,()->customLimit(p,Expeditions.positive(a)>0?a:digits,pos),
+                ""+(i+1),()->customLimit(p,Expeditions.positive(b)>0?b:digits,pos));
+        }
+        page.pair("退格",()->customLimit(p,digits.isEmpty()?"":digits.substring(0,digits.length()-1),pos),
+            "返回",()->expSettings(p,"",pos));
+        if(!digits.isEmpty())page.add("确认",()->expSettings(p,war.command(p,"exp attacksize "+digits),pos));
+        page.show("双队强攻每批上限","× "+digits);
+    }
     void supply(Player p,int pos){
         Page page=menus.new Page(p);
         List<Sector> choices=new ArrayList<>();
-        for(Sector s:war.owners.keySet())if(s!=war.at(p)&&war.owns(s,war.side(p)))choices.add(s);
-        menus.list(page,choices,pos,CampaignServer::label,s->new SortieMenu(this,p,s,null).show(""),n->supply(p,n));
-        page.add("返回",()->show(p,""));page.show("后方增援","只能增援己方有核心的区块。");
+        for(Sector s:war.owners.keySet())if((s!=war.at(p)&&war.owns(s,war.side(p)))||war.exp.front(s,war.side(p)))choices.add(s);
+        menus.list(page,choices,pos,s->(war.exp.front(s,war.side(p))?"前线增援 · ":"")+CampaignServer.label(s),
+            s->new SortieMenu(this,p,s,null).show(""),n->supply(p,n));
+        page.add("返回",()->show(p,""));page.show("后方增援",war.siege?"只能增援己方有核心的区块。":"核心建成前只能增援现有部队。");
     }
     void numbers(Player p,String op,int min,int max){
         List<String> list=new ArrayList<>();for(int i=min;i<=max;i++)list.add(""+i);choose(p,op,list);

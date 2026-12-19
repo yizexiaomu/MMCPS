@@ -30,6 +30,8 @@ final class Expeditions{
         setting("timeout","强攻时限秒数","300 60 120 180 600 900");
         setting("retry","重试冷却秒数","180 30 60 120 300 600");
         setting("size","每批兵力上限","core 4 8 12 16 24 32");
+        setting("attacksize","双队强攻每批上限","inherit 32 64 128 256 512 unlimited");
+        setting("joint","多区联合强攻","on off");
     }
     Expeditions(War w){this.w=w;}
     String setting(String k){return w.get("exp-"+k,options.get(k).get(0));}
@@ -38,7 +40,9 @@ final class Expeditions{
     String settings(String[] a,boolean admin){
         if(a.length>1){
             if(!admin)return "仅管理员可以修改对战设置。";
-            if(a.length!=3||!options.containsKey(a[1])||!options.get(a[1]).contains(a[2]))return "/war exp "+options;
+            if(a.length!=3||!options.containsKey(a[1]))return "/war exp "+options;
+            if(!options.get(a[1]).contains(a[2])&&!(a[1].equals("attacksize")&&positive(a[2])>0))
+                return a[1].equals("attacksize")?"/war exp attacksize inherit | unlimited | N":"/war exp "+options;
             if(a[1].equals("hold")&&Integer.parseInt(a[2])>=seconds("timeout")||a[1].equals("timeout")&&Integer.parseInt(a[2])<=seconds("hold"))return "控制时间必须小于强攻时限。";
             if(a[1].equals("mode")&&a[2].equals("assault")&&!on("troops")||
                 a[1].equals("troops")&&a[2].equals("off")&&setting("mode").equals("assault"))return "强攻需要开启携带部队。";
@@ -48,6 +52,16 @@ final class Expeditions{
         return String.join(" · ",out);
     }
     int limit(int size){return setting("size").equals("core")?size<=3?8:size==4?16:24:seconds("size");}
+    static int positive(String text){
+        if(!text.matches("[1-9][0-9]{0,9}"))return -1;
+        try{return Integer.parseInt(text);}catch(NumberFormatException ex){return -1;}
+    }
+    // Zero is an order policy only. It is never added to the engine's unit cap.
+    int assaultLimit(int fallback){
+        String s=setting("attacksize");
+        return w.siege||s.equals("inherit")?fallback:s.equals("unlimited")?0:Integer.parseInt(s);
+    }
+    boolean front(Sector s,int side){return !w.siege&&allowed(s,side)&&on("joint")&&on("supply")&&on("troops");}
     void reset(){runs.clear();ticks=0;scouting.clear();}
     Sector source(Map<String,String> v){return Planets.serpulo.sectors.get(Integer.parseInt(v.get("from")));}
     int side(Map<String,String> v){return Integer.parseInt(v.get("side"));}
@@ -149,8 +163,11 @@ final class Expeditions{
         return s.length()==0?"暂无先遣队。":s.toString();
     }
     Map<String,Integer> army(Player p){
-        Room r=w.rooms.get(w.at(p));
-        return r==null||!w.owns(r.sector,w.side(p))?Collections.emptyMap():(Map<String,Integer>)r.call("war-units",w.side(p));
+        return army(p,w.at(p));
+    }
+    Map<String,Integer> army(Player p,Sector s){
+        Room r=w.rooms.get(s);
+        return r==null||r.failed||!w.owns(s,w.side(p))?Collections.emptyMap():(Map<String,Integer>)r.call("war-units",w.side(p));
     }
     String scout(Player p,Sector s,String core,String kit)throws Exception{
         int i=w.side(p);
@@ -183,9 +200,11 @@ final class Expeditions{
     String send(Player p,Sector to,String[] a)throws Exception{
         boolean supply=a[0].equalsIgnoreCase("reinforce"),forced=a[0].equalsIgnoreCase("invade");
         Sector from=w.at(p);int i=w.side(p);
+        boolean relief=supply&&front(to,i);
+        if(relief&&from==to)from=source(runs.get(to));
         if(from==null||to==null||from==to||!w.owns(from,i))return "目标不可用。";
         if(supply){
-            if(!on("supply")||!w.owns(to,i))return "只能增援己方有核心的区块。";
+            if(!relief&&(!on("supply")||!w.owns(to,i)))return "只能增援己方有核心的区块。";
         }else{
             if(!w.reachable(from,to,i))return "只能发往相邻区块或已研究的主线区块。";
             if(runs.containsKey(to))return "已有先遣队。";
@@ -195,6 +214,7 @@ final class Expeditions{
         int cd=remaining(to,i,supply);
         if(cd>0)return "冷却剩余 "+cd+"s";
         Room src=w.rooms.get(from);
+        if(src==null||src.failed)return "目标区块暂不可用。";
         Object size=src.call("war-size",i);
         if(!(size instanceof Integer))return "出发基地已失守。";
         int start=supply?2:3;
@@ -202,9 +222,12 @@ final class Expeditions{
         Schematic load=War.loadout(core);
         if(load==null||!supply&&!w.unlocked(i,load.findCore().name))return "所选核心尚未解锁。";
         if(!supply&&(Integer)size<load.findCore().size)return "发射基地的核心过小。";
-        int max=limit(supply?(Integer)size:load.findCore().size),pilots=0,n=0;
+        boolean assault=!w.siege&&!supply&&w.owns(to,1-i)&&(forced||setting("mode").equals("assault"));
+        int normal=limit(supply?(Integer)size:load.findCore().size),pilots=0;
+        int max=relief?Integer.parseInt(runs.get(to).get("limit")):assault?assaultLimit(normal):normal;
+        AssaultManifest manifest=new AssaultManifest(w,from,to,i,relief||assault&&on("joint"));
         int cap=(int)((supply?War.loadout((Integer)size>=5?"nucleus":(Integer)size==4?"foundation":"shard"):load).findCore().itemCapacity*to.planet.launchCapacityMultiplier);
-        Map<String,Integer> cargo=new LinkedHashMap<>(),price=new LinkedHashMap<>(),troops=new LinkedHashMap<>();
+        Map<String,Integer> cargo=new LinkedHashMap<>(),price=new LinkedHashMap<>();
         if(!supply)load.requirements().each((item,count)->{if(count>0)price.put(item.name,count);});
         Set<String> seen=new HashSet<>();
         for(int j=start;j<a.length;j++){
@@ -212,16 +235,21 @@ final class Expeditions{
             if(pair.length!=2||!seen.add(key))return "物资格式或数量无效。";
             String value=pair[1];
             if(!supply&&key.equals("kit")&&Arrays.asList("basic","guard","outpost").contains(value)){kit=value;continue;}
-            if(!supply&&key.equals("dir")&&(value.equals("auto")||Arrays.asList(Beachhead.directions).contains(value))){dir=value;continue;}
-            int count=Strings.parseInt(value,-1);
+            if((!supply||relief)&&key.equals("dir")&&(value.equals("auto")||Arrays.asList(Beachhead.directions).contains(value))){dir=value;continue;}
+            if(key.startsWith("unit.")||key.startsWith("from.")){
+                String error=manifest.add(key,value);if(error!=null)return error;
+                continue;
+            }
+            if(relief)return "核心建成前只能增援现有部队。";
+            int count=positive(value);
             if(count<1||count>cap)return "物资格式或数量无效。";
-            if(key.startsWith("unit.")&&content.unit(key.substring(5))!=null){n+=count;troops.put(key.substring(5),count);}
-            else if(!supply&&key.equals("pilots")){pilots=count;n+=count;}
+            if(!supply&&key.equals("pilots"))pilots=count;
             else if(content.item(key)!=null&&Compat.allowed(content.item(key),Planets.serpulo)){cargo.put(key,count);price.merge(key,count,Integer::sum);}
             else return "物资格式或数量无效。";
         }
-        if(n>max||n>0&&!on("troops"))return "每批兵力上限 "+(on("troops")?max:0);
-        if(supply&&n==0&&cargo.isEmpty())return "请先选择部队或物资。";
+        String check=manifest.check(max,manifest.requested+pilots);
+        if(check!=null)return check;
+        if(supply&&manifest.requests.isEmpty()&&cargo.isEmpty())return "请先选择部队或物资。";
         if(!kit.equals("basic")){
             if(!on("kits"))return "预制阵地已关闭。";
             for(String part:Beachhead.layout(kit).split(";")){
@@ -234,49 +262,60 @@ final class Expeditions{
         order.put("id",UUID.randomUUID().toString());order.put("from",""+from.id);order.put("side",""+i);
         order.put("core",core);order.put("kit",kit);order.put("dir",dir);order.put("pilots",""+pilots);
         order.put("limit",""+max);order.put("hold",setting("hold"));order.put("timeout",setting("timeout"));
-        order.put("mode",supply?"supply":forced?"assault":setting("mode"));
+        order.put("mode",relief?"relief":supply?"supply":forced?"assault":setting("mode"));
+        if(relief)order.put("raid",runs.get(to).get("id"));
         saveAmounts(order,"refund",price);
         if(pilots>0){price.merge("copper",100*pilots,Integer::sum);price.merge("lead",50*pilots,Integer::sum);}
         Object stock=src.call("war-stock",i);
         if(!(stock instanceof Map))return "出发基地已失守。";
         for(Map.Entry<String,Integer> e:price.entrySet())if(((Map<String,Integer>)stock).getOrDefault(e.getKey(),0)<e.getValue())return "发射物资不足 "+price;
-        if(!w.rooms.containsKey(to)&&w.rooms.size()>=w.hub.max&&w.rooms.values().stream().noneMatch(r->r.clients.isEmpty()&&!pinned(r.sector)))return "已达并行区块上限。";
+        Set<Sector> sources=new LinkedHashSet<>(manifest.requests.keySet());sources.add(from);
+        if(!w.rooms.containsKey(to)&&w.rooms.size()>=w.hub.max&&w.rooms.values().stream().noneMatch(r->r.clients.isEmpty()&&!pinned(r.sector)&&!sources.contains(r.sector)))return "已达并行区块上限。";
         boolean fresh=!w.owners.containsKey(to);
-        Room dst=w.open(to,false,i,"stage");
-        src.hold();dst.hold();
+        Room dst=w.open(to,false,i,"stage",sources);
+        List<Room> scope=new ArrayList<>();
+        for(Sector s:sources)scope.add(w.rooms.get(s));
+        scope.add(dst);
+        Room[] affected=scope.toArray(new Room[0]);
         boolean accepted=false,writing=false;
+        SectorBatch locked=null;
         try{
-            src.fence();dst.fence();
-            if(src.failed||dst.failed)return "目标区块暂不可用。";
+            locked=new SectorBatch(scope);
             int live=dst.refreshMask();w.owners.put(to,live);
+            if(assault&&live!=(1<<(1-i)))return "目标不可用。";
+            if(relief&&(dst.assault!=0||!allowed(to,i)))return "目标不可用。";
             if(!supply&&(live&(1<<(1-i)))!=0){
                 int bonus=Integer.parseInt(w.get("aid","0"));
                 if(bonus>0)for(String item:new String[]{"copper","lead"})cargo.put(item,Math.min(load.findCore().itemCapacity,cargo.getOrDefault(item,0)+bonus));
             }
             saveAmounts(order,"cargo",cargo);
-            List<String> pack=(List<String>)src.call("war-pack",i,troops);
-            if(pack==null)return "可调部队不足。";
-            if(!(Boolean)src.call("war-pay",i,price))return "发射物资不足 "+price;
+            String error=manifest.prepare(max,pilots);
+            if(error!=null)return error;
+            // A failed handoff must restore freshly manufactured units too, even before autosave.
+            if(assault||relief)w.save(affected);
             writing=true;
-            String result=(String)dst.call("war-receive",i,order,pack,cargo);
+            if(!(Boolean)src.call("war-pay",i,price)){writing=false;return "发射物资不足 "+price;}
+            String result=(String)dst.call("war-receive",i,order,manifest.wave,cargo);
             if(!result.equals("attack")&&!result.equals("ok")){
                 src.call("war-give",i,price);writing=false;return result;
             }
-            src.call("war-commit",i,pack);
+            manifest.commit();
             accepted=true;
             if(result.equals("attack"))runs.put(to,order);
             else if(supply||live!=0)stamp(to,i,true);
             w.owners.put(to,dst.refreshMask());w.reconcile=true;
-            w.save(src,dst);writing=false;
+            w.save(affected);writing=false;
+            String summary=" · 调兵 "+manifest.total+" · 出兵区块 "+manifest.packs.size();
             if(result.equals("attack")){
                 w.hub.announce("先遣队来袭 #"+to.id);
-                return "先遣队已抵达 · /war join "+to.id;
+                return "先遣队已抵达 · /war join "+to.id+summary;
             }
+            if(relief)return "前线增援已抵达 #"+to.id+summary;
             if(!supply&&live!=0)w.hub.announce(w.team(i)+" · 已着陆 #"+to.id);
             return (supply?"增援已抵达 ":"已着陆 ")+CampaignServer.label(to)+" · /war join "+to.id;
         }finally{
-            if(writing)w.abort(src,dst);
-            src.release();dst.release();
+            if(writing)w.abort(affected);
+            if(locked!=null)locked.close();
             if(fresh&&!accepted&&!writing){w.owners.remove(to);w.rooms.remove(to);dst.close();}
         }
     }

@@ -9,7 +9,7 @@ def run(v='160.8'):
     z.writestr('mod.json',json.dumps(dict(name=name,version=version,minGameVersion='140',dependencies=deps)))
   def host():
    s=Process(tmp,log,'-Xmx1400m','-jar',stock/(v+'.jar'),'config port '+available_port())
-   s.expect('MMCPS 0.1.4-dev',40);return s
+   s.expect('MMCPS 0.1.4-dev2',40);return s
   sample('alpha','1',[]);sample('beta','1',[])
   s=host()
   try:s.cmd('campmods','模组诊断');s.expect('alpha · 1');s.expect('beta · 1')
