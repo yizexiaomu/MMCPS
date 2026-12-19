@@ -49,7 +49,7 @@ public class Fixture extends Plugin{
                     }));
                     Log.info("FIXTURE failcommit");return;
                 }
-                if(a[0].startsWith("army:")||a[0].equals("forces")||a[0].equals("occupy")||a[0].equals("wipe")||a[0].equals("block")||a[0].equals("clear")||a[0].equals("count")){
+                if(a[0].startsWith("army:")||a[0].equals("lose")||a[0].equals("forces")||a[0].equals("occupy")||a[0].equals("wipe")||a[0].equals("block")||a[0].equals("clear")||a[0].equals("count")){
                     Room r=game.war.rooms.get(a[1].equals("first")?game.war.first:game.resolve(Planets.serpulo,a[1]));
                     String value=r.link!=null?(String)r.call("test-army",a[0],Integer.parseInt(a[2])):r.executor.submit(()->(String)r.loader.loadClass("coopcampaign.Fixture").getMethod("army",String.class,int.class).invoke(null,a[0],Integer.parseInt(a[2]))).get();
                     Log.info("FIXTURE @ @ @ @",a[0],a[1],value,r.call("war-stock",Integer.parseInt(a[2])));return;
@@ -63,6 +63,27 @@ public class Fixture extends Plugin{
                         String cmd=String.join(" ",Arrays.copyOfRange(a,2,a.length));Log.info("RESULT @",game.war.command(p,cmd));return;
                     }
                     throw new IllegalStateException("unknown side");
+                }
+                if(a[0].equals("terminal")){
+                    Room r=game.war.open(SectorPresets.planetaryTerminal.sector,false,0,"stage");
+                    try(SectorBatch batch=new SectorBatch(Collections.singleton(r))){
+                        if(r.link!=null)r.call("test-army","terminal",1);
+                        else r.executor.submit(()->r.loader.loadClass("coopcampaign.Fixture").getMethod("army",String.class,int.class).invoke(null,"terminal",1)).get();
+                        if(r.refreshMask()!=1)throw new IllegalStateException("Terminal must be yellow");
+                    }
+                    Log.info("FIXTURE terminal");return;
+                }
+                if(a[0].equals("simultaneous")){
+                    try(SectorBatch batch=new SectorBatch(game.war.rooms.values())){
+                        for(Room r:batch.members){
+                            for(int team:new int[]{0,1}){
+                                if(r.link!=null)r.call("test-destroy",team);
+                                else r.executor.submit(()->r.loader.loadClass("coopcampaign.Fixture").getMethod("destroy",int.class).invoke(null,team)).get();
+                            }
+                            r.refreshMask();
+                        }
+                    }
+                    Log.info("FIXTURE simultaneous");return;
                 }
                 if(a[0].equals("destroy")){
                     int side=Integer.parseInt(a[1]);
@@ -99,6 +120,12 @@ public class Fixture extends Plugin{
     }
     public static String army(String op,int side){
         mindustry.game.Team t=side==0?mindustry.game.Team.sharded:mindustry.game.Team.crux;
+        if(op.equals("lose"))destroy(side);
+        if(op.equals("terminal")){
+            mindustry.world.Tile at=t.core().tile;
+            destroy(side);
+            at.setBlock(Blocks.coreShard,mindustry.game.Team.sharded);
+        }
         if(op.startsWith("army:")){
             String[] values=op.split(":");
             UnitType type=content.unit(values[1]);

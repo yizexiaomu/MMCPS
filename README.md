@@ -6,7 +6,7 @@ Mindustry Multithreaded Campaign & PvP Server
 
 > **当前分支为 0.1.4-dev2，本地开发版。** 下方 GitHub 下载链接仍是 0.1.3。试用新功能请使用本地开发包或[从源码构建](BUILD.md)，并备份完整的 `config`。
 >
-> **双队联合强攻** 可从多个已加载基地一次调兵。打开 **PvP → 对战设置 → 远征设置 → 下一页 → 双队强攻每批上限**，选择 **不限数量**，或输入 `/war exp attacksize unlimited`。默认沿用原上限。参见[部署与增援](docs/expeditions.md)和[防线对照测试](docs/testing-014-dev2.md)。
+> **双队联合强攻** 可从多个已加载基地一次调兵。打开 **PvP → 对战设置 → 远征设置 → 下一页 → 双队强攻每批上限**，选择 **不限数量**，或输入 `/war exp attacksize unlimited`。默认沿用原上限。参见[部署与增援](docs/expeditions.md)、[防线对照测试](docs/testing-014-dev2.md)和[攻防平衡复测与修复记录](docs/balance-dev2.md)。
 >
 > 在 **服务器管理 → 分区进程管理** 选择运行方式，或输入 `/campprocess mode process`。默认保留多线程，切换默认值只影响新建和唤醒的分区。已开放的额外区块可单独热重启或迁移。详见[多进程指南](docs/processes.md)和[开发版实测](docs/testing-014.md)。
 

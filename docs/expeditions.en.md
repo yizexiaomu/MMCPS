@@ -32,13 +32,15 @@ This example sends 24 Zeniths from the current sector, 16 from Frozen Forest and
 - Unlimited deployment still requires available troops and legal arrival tiles. Survivors can stay above the normal production cap. Factories keep their usual restrictions. Larger forces increase simulation, network and save costs. Try a finite limit first.
 - The setting applies to explicit assaults against enemy-held sectors in duel, including a server policy requiring assault. Automatic landings, normal friendly resupply and siege retain their standard limits. Troops arrive in one batch. There is no simulated inter-sector flight or interception.
 
-[See the 90 controlled trials and multiplayer checks](testing-014-dev2.en.md)
+If the original launch base falls, use **Joint assault** or `from.sector.type` to select another loaded friendly base from the front. `unit.type` never silently draws from another base. No reinforcement or downsizing is allowed after a wipeout, timeout or pending settlement. The first assault leaves the reinforcement timer unused. A successful relief shipment starts that timer, so the batch limit does not cap total troops on the battlefield.
+
+[See the 90 controlled trials and multiplayer checks](testing-014-dev2.en.md) · [Balance review](balance-dev2.en.md)
 
 ## How the modes differ
 
 Both modes share landing checks, advance parties and prefab costs. Duel also allows joint assaults and reinforcements before a core lands.
 
-- **Duel** starts both teams far apart in the same sector without an AI faction. Both teams can launch into neutral territory, attack occupied sectors and retake lost bases. A second front can put an opponent’s launch base at risk. The last team with a core wins.
+- **Duel** starts both teams far apart in the same sector without an AI faction. Both teams can launch into neutral territory, attack occupied sectors and retake lost bases. A second front can put an opponent’s launch base at risk. The last team with a core wins. If both teams lose all cores in the same adjudication, the match ends in a draw.
 - **Siege** begins in Ground Zero. Yellow launches the campaign. Red inherits the original enemy structures and gets a core where the map lacks one. New sectors are defended from the first visit. Red can transfer reinforcements between open sectors with surviving red cores. It cannot open a new front or rebuild a lost base by launching into a yellow sector. Yellow must hold the Planetary Launch Terminal alone. Red wins by destroying every yellow core.
 
 ## Launch and control

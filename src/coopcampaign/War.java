@@ -68,6 +68,29 @@ final class War{
     void put(String k,String v){Core.settings.put("coop-war-"+k,v);Core.settings.forceSave();}
     int limit(){return Math.max(1,Math.min(12,Strings.parseInt(get("fronts","2"),2)));}
     String team(int i){return i==0?"[accent]黄队[]":"[scarlet]红队[]";}
+    static final int draw=2;
+    String verdict(){return winner==draw?"平局 · 双方核心均已摧毁。":"胜方 "+team(winner);}
+    int outcome(){
+        int alive=0;for(int m:owners.values())alive|=m;
+        if(!siege&&alive==0)return draw;
+        if((alive&1)==0)return 1;
+        if(siege?mask(SectorPresets.planetaryTerminal.sector)==1:alive==1)return 0;
+        return -1;
+    }
+    void adjudicate(){
+        // Asynchronous samples can straddle a mutual kill. Synchronize only a potential
+        // end of match, and leave a failed sector's verdict pending until recovery.
+        if(outcome()<0||rooms.values().stream().anyMatch(r->r.failed))return;
+        try(SectorBatch batch=new SectorBatch(rooms.values())){
+            for(Room r:batch.members)owners.put(r.sector,r.refreshMask());
+            winner=outcome();
+            if(winner>=0){
+                paused=true;
+                for(Room r:batch.members)r.time("1,1,admin",1f);
+            }
+        }catch(RuntimeException ex){reconcile=true;Log.err(ex);return;}
+        if(winner>=0)hub.announce(verdict());
+    }
     String key(Player p){return "member."+Lang.id(p);}
     int side(Player p){return Integer.parseInt(data.getProperty(key(p),"-1"));}
     int mask(Sector s){return owners.getOrDefault(s,0);}
@@ -79,7 +102,7 @@ final class War{
         if(!active)return "星球对战未开启。war start duel | siege";
         StringBuilder b=new StringBuilder("PvP ").append(siege?"攻防":"双队").append(" · ").append(first.id)
             .append(" · 交火 ").append(fights()).append("/").append(fronts).append(" · ").append(paused?"暂停":"运行");
-        if(winner>=0)b.append(" · 胜方 ").append(team(winner));
+        if(winner>=0)b.append(" · ").append(verdict());
         for(Sector s:owners.keySet()){
             Room r=rooms.get(s);int m=mask(s);
             b.append("\n#").append(s.id).append(" ").append(exp.runs.containsKey(s)?"先遣作战":m==3?"交火":m==1?team(0):m==2?team(1):"无人占领")
@@ -159,7 +182,7 @@ final class War{
         if(game.running()&&!game.checkpointSafe())return "战役存档失败。";
         epoch="w"+Long.toUnsignedString(System.nanoTime(),36);
         data.clear();owners.clear();exp.reset();for(Set<String> set:tech)set.clear();
-        winner=-1;paused=false;reconcile=false;unresolved=false;fronts=limit();
+        winner=-1;paused=false;reconcile=resume;unresolved=false;fronts=limit();
         String id=resume?get("last",""):UUID.randomUUID().toString();
         if(!id.matches("[0-9a-f-]{36}"))return "没有可恢复的对战。";
         dataDirectory.child("campaign-workers").mkdirs();
@@ -443,11 +466,8 @@ final class War{
             if(mask(r.sector)!=r.mask){owners.put(r.sector,r.mask);changed=true;}
         }
         if(changed&&winner<0){
-            int alive=0;for(int m:owners.values())alive|=m;
-            if((alive&1)==0)winner=1;
-            else if(!siege&&alive==1||siege&&mask(SectorPresets.planetaryTerminal.sector)==1)winner=0;
-            if(winner>=0){paused=true;hub.announce("胜方 "+team(winner));}
-            else for(Player p:new ArrayList<>(hub.players()))if(at(p)!=null&&!mayJoin(at(p),side(p))){moves.remove(p.con);admit(p);}
+            adjudicate();
+            if(winner<0)for(Player p:new ArrayList<>(hub.players()))if(at(p)!=null&&!mayJoin(at(p),side(p))){moves.remove(p.con);admit(p);}
         }
         if(changed||Time.millis()-lastSave>60000)try{save();}catch(Exception e){
             lastSave=Time.millis();

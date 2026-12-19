@@ -201,8 +201,11 @@ final class Expeditions{
         boolean supply=a[0].equalsIgnoreCase("reinforce"),forced=a[0].equalsIgnoreCase("invade");
         Sector from=w.at(p);int i=w.side(p);
         boolean relief=supply&&front(to,i);
-        if(relief&&from==to)from=source(runs.get(to));
-        if(from==null||to==null||from==to||!w.owns(from,i))return "目标不可用。";
+        // A commander on the beachhead can draw solely from an explicitly named
+        // surviving base. Unqualified unit.* always means the original launch base.
+        boolean onFront=relief&&from==to;
+        if(onFront)from=source(runs.get(to));
+        if(from==null||to==null||from==to||!onFront&&!w.owns(from,i))return "目标不可用。";
         if(supply){
             if(!relief&&(!on("supply")||!w.owns(to,i)))return "只能增援己方有核心的区块。";
         }else{
@@ -213,33 +216,35 @@ final class Expeditions{
         }
         int cd=remaining(to,i,supply);
         if(cd>0)return "冷却剩余 "+cd+"s";
+        boolean assault=!w.siege&&!supply&&w.owns(to,1-i)&&(forced||setting("mode").equals("assault"));
+        AssaultManifest manifest=new AssaultManifest(w,from,to,i,relief||assault&&on("joint"));
+        Map<String,String> fields=new LinkedHashMap<>();
+        for(int j=supply?2:3;j<a.length;j++){
+            String[] pair=a[j].split("=",-1);String key=pair[0];
+            if(pair.length!=2)return "物资格式或数量无效。";
+            if(key.startsWith("unit.")||key.startsWith("from.")){
+                if(onFront&&key.startsWith("unit.")&&!w.owns(from,i))return "目标不可用。";
+                String error=manifest.add(key,pair[1]);if(error!=null)return error;
+            }else if(fields.putIfAbsent(key,pair[1])!=null)return "物资格式或数量无效。";
+        }
+        if(onFront&&!manifest.requests.isEmpty())from=manifest.requests.keySet().iterator().next();
         Room src=w.rooms.get(from);
         if(src==null||src.failed)return "目标区块暂不可用。";
         Object size=src.call("war-size",i);
         if(!(size instanceof Integer))return "出发基地已失守。";
-        int start=supply?2:3;
         String core=supply||a.length<3?"shard":a[2],kit="basic",dir="auto";
         Schematic load=War.loadout(core);
         if(load==null||!supply&&!w.unlocked(i,load.findCore().name))return "所选核心尚未解锁。";
         if(!supply&&(Integer)size<load.findCore().size)return "发射基地的核心过小。";
-        boolean assault=!w.siege&&!supply&&w.owns(to,1-i)&&(forced||setting("mode").equals("assault"));
         int normal=limit(supply?(Integer)size:load.findCore().size),pilots=0;
         int max=relief?Integer.parseInt(runs.get(to).get("limit")):assault?assaultLimit(normal):normal;
-        AssaultManifest manifest=new AssaultManifest(w,from,to,i,relief||assault&&on("joint"));
         int cap=(int)((supply?War.loadout((Integer)size>=5?"nucleus":(Integer)size==4?"foundation":"shard"):load).findCore().itemCapacity*to.planet.launchCapacityMultiplier);
         Map<String,Integer> cargo=new LinkedHashMap<>(),price=new LinkedHashMap<>();
         if(!supply)load.requirements().each((item,count)->{if(count>0)price.put(item.name,count);});
-        Set<String> seen=new HashSet<>();
-        for(int j=start;j<a.length;j++){
-            String[] pair=a[j].split("=",-1);String key=pair[0];
-            if(pair.length!=2||!seen.add(key))return "物资格式或数量无效。";
-            String value=pair[1];
+        for(Map.Entry<String,String> field:fields.entrySet()){
+            String key=field.getKey(),value=field.getValue();
             if(!supply&&key.equals("kit")&&Arrays.asList("basic","guard","outpost").contains(value)){kit=value;continue;}
             if((!supply||relief)&&key.equals("dir")&&(value.equals("auto")||Arrays.asList(Beachhead.directions).contains(value))){dir=value;continue;}
-            if(key.startsWith("unit.")||key.startsWith("from.")){
-                String error=manifest.add(key,value);if(error!=null)return error;
-                continue;
-            }
             if(relief)return "核心建成前只能增援现有部队。";
             int count=positive(value);
             if(count<1||count>cap)return "物资格式或数量无效。";

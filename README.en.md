@@ -6,7 +6,7 @@
 
 > **This branch contains the local 0.1.4-dev2 build.** GitHub download links below still point to 0.1.3. Use the local artifacts or [build from source](BUILD.en.md). Back up the entire `config` directory first.
 >
-> **Joint assaults in duel** combine troops from several loaded sectors. Under **PvP → Match settings → Expedition settings → Next → Duel assault batch limit**, select **Unlimited** or enter `/war exp attacksize unlimited`. The standard limit remains the default. See [deployment and reinforcements](docs/expeditions.en.md) and [combat trials](docs/testing-014-dev2.en.md).
+> **Joint assaults in duel** combine troops from several loaded sectors. Under **PvP → Match settings → Expedition settings → Next → Duel assault batch limit**, select **Unlimited** or enter `/war exp attacksize unlimited`. The standard limit remains the default. See [deployment and reinforcements](docs/expeditions.en.md), [combat trials](docs/testing-014-dev2.en.md) and the [balance review and fixes](docs/balance-dev2.en.md).
 >
 > Open **Server management → Sector processes** or use `/campprocess mode process`. Threads remain the default. A policy change affects new and waking workers. Migrate or restart an active worker separately. See [process management](docs/processes.en.md) and [development results](docs/testing-014.en.md).
 

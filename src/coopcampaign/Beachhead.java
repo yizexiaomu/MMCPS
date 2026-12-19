@@ -56,7 +56,7 @@ final class Beachhead{
                 }
             }
         }
-        signal=0;
+        signal=age>=timeout?-1:number("signal");
     }
     void save(Fi file){
         // Units are read before the saved expedition can be attached. Provide a temporary load-time cap.
@@ -88,7 +88,7 @@ final class Beachhead{
     }
     Map<String,String> snapshot(){
         Map<String,String> v=new LinkedHashMap<>(order);
-        v.put("age",""+age);v.put("held",""+held);
+        v.put("age",""+age);v.put("held",""+held);v.put("signal",""+signal);
         if(claim!=null){v.put("x",""+claim.x);v.put("y",""+claim.y);}
         else{v.remove("x");v.remove("y");}
         return v;
@@ -170,8 +170,17 @@ final class Beachhead{
                     float range=gun.range;
                     if(z instanceof BaseTurret.BaseTurretBuild)range=Math.max(range,((BaseTurret.BaseTurretBuild)z).range());
                     float[] v={z.x/8,z.y/8,range/8+2};
-                    if(!(gun instanceof Turret)||((Turret)gun).targetGround)threats.add(v);
-                    if(!(gun instanceof Turret)||((Turret)gun).targetAir)aa.add(v);
+                    // A point defense intercepts projectiles. A tractor beam can only
+                    // threaten the unit classes enabled by its actual targeting flags.
+                    if(gun instanceof PointDefenseTurret)continue;
+                    if(gun instanceof TractorBeamTurret){
+                        TractorBeamTurret beam=(TractorBeamTurret)gun;
+                        if(beam.targetGround)threats.add(v);
+                        if(beam.targetAir)aa.add(v);
+                    }else{
+                        if(!(gun instanceof Turret)||((Turret)gun).targetGround)threats.add(v);
+                        if(!(gun instanceof Turret)||((Turret)gun).targetAir)aa.add(v);
+                    }
                 }
             }
             for(Unit u:Groups.unit)if(u.isValid()){
@@ -220,6 +229,18 @@ final class Beachhead{
                 int x=rnd.nextInt(w),y=rnd.nextInt(h),dir=direction(x,y);
                 if(safe(x,y,true)&&rnd.nextInt(++seen[dir])==0)spots[dir]=world.tile(x,y);
             }
+            // A missed bearing is not proof that it is blocked. Start at a random
+            // offset and check every remaining candidate at most once. The summed
+            // occupancy grid rejects rock, water and buildings in constant time.
+            int missing=0;
+            for(Tile spot:spots)if(spot==null)missing++;
+            if(missing>0){
+                int cells=w*h,start=rnd.nextInt(cells);
+                for(int j=0;j<cells&&missing>0;j++){
+                    int pos=(start+j)%cells,x=pos%w,y=pos/w,dir=direction(x,y);
+                    if(spots[dir]==null&&safe(x,y,true)){spots[dir]=world.tile(x,y);missing--;}
+                }
+            }
             return spots;
         }
         Tile choose(String dir){
@@ -251,6 +272,11 @@ final class Beachhead{
     }
     boolean near(Tile site,Team t){
         for(Unit u:roster)if(u.team==t&&u.isValid()&&u.dst(site)<8*22)return true;
+        return false;
+    }
+    boolean canReinforce(int i){
+        if(!active()||i!=side||signal!=0||age>=timeout)return false;
+        for(Unit u:roster)if(u.team==b.teams[i]&&u.isValid()&&!u.spawnedByCore)return true;
         return false;
     }
     void pilot(Player p){
@@ -394,7 +420,7 @@ final class Beachhead{
         int r=radius(kit,core),limit=Integer.parseInt(rec.get("limit"));
         Tile center=null;boolean attack=false;
         if(relief){
-            if(b.siege||!active()||side!=i||signal!=0||!order.get("id").equals(rec.get("raid"))||
+            if(b.siege||!canReinforce(i)||!order.get("id").equals(rec.get("raid"))||
                 t.core()!=null||!cargo.isEmpty()||soldiers.isEmpty())return "目标不可用。";
             if(!order.get("limit").equals(rec.get("limit")))return "目标不可用。";
             attack=true;
@@ -453,7 +479,7 @@ final class Beachhead{
             case "war-finish":return finish((Boolean)a[2],(Map<String,Integer>)a[3]);
             case "war-progress":return progress();
             case "war-shrink":
-                if(!active()||i!=side)return false;
+                if(!canReinforce(i)||order.get("kit").equals("basic"))return false;
                 order.put("kit","basic");held=signal=0;claim=null;
                 for(Map.Entry<String,Integer> e:((Map<String,Integer>)a[2]).entrySet()){
                     String key="refund."+e.getKey();order.put(key,""+(number(key)-e.getValue()));

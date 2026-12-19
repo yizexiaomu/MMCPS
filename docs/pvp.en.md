@@ -49,7 +49,7 @@ Launch from a friendly core to an adjacent eligible sector or a purchased mainli
 
 Native schematics determine core cost and cargo capacity. In 160.8 Shard costs 1,000 copper and 800 lead. It carries up to 2,000 of each extra item. Choose `shard`, `foundation` or `nucleus` within your unlocks and the largest source core. Payment and cargo must both be available.
 
-A direct landing needs space at least 52 tiles and 32% of the shorter side from hostile cores and at least 34 tiles from enemy buildings. Unsafe direct landings are rejected and refunded. [Advance parties](expeditions.en.md) can fight for a site. A contested sector consumes a front even with no players. Loss of a local core sends players to surviving friendly bases. Losing every core loses the match. The host pauses and saves the outcome.
+A direct landing needs space at least 52 tiles and 32% of the shorter side from hostile cores and at least 34 tiles from enemy buildings. Unsafe direct landings are rejected and refunded. [Advance parties](expeditions.en.md) can fight for a site. A contested sector consumes a front even with no players. Loss of a local core sends players to surviving friendly bases. A team loses if only its opponent has cores left. If the host confirms that both teams have lost all cores in the same adjudication, the duel ends in a draw. The host pauses and saves the outcome.
 
 ### Destination prices
 

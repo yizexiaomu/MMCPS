@@ -359,6 +359,8 @@
 双队	Duel
 交火	Contested
 胜方	Winner
+平局	Draw
+双方核心均已摧毁。	Both teams lost all their cores.
 无人占领	Unclaimed
 休眠	Dormant
 初始科技	Starting tech
